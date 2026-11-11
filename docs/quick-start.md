@@ -1,0 +1,196 @@
+# CraftPanel — Quick Start (v0.1 alpha)
+
+CraftPanel generates a complete CRUD admin panel from YAML blueprints, **inside
+your own Laravel app**. The generated code is plain Laravel + Livewire: after
+generation the app has **zero runtime dependency** on CraftPanel, so you can
+remove the package and keep the panel.
+
+- PHP `^8.3`
+- Laravel `^12.0 || ^13.0`
+- Livewire 3 + Tailwind (the `livewire` stack)
+
+> The package is still in alpha and is not on Packagist yet. Until `0.1.0` is
+> published, install it from a clone of this monorepo with Composer path
+> repositories (step 1).
+
+## 1. Install
+
+```bash
+# In the app you want to add a panel to
+composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
+composer require craftpanel/stack-livewire craftpanel/themes
+```
+
+`craftpanel/stack-livewire` pulls in `livewire/livewire` and
+`spatie/laravel-permission`; `craftpanel/themes` ships the Asil theme.
+
+Add an auth scaffold so the panel has a login page (the generated routes use
+the `auth` middleware). [Breeze](https://laravel.com/docs/starter-kits) is the
+fastest option:
+
+```bash
+composer require laravel/breeze --dev
+php artisan breeze:install blade
+npm install && npm run build
+```
+
+## 2. Install CraftPanel into the app
+
+```bash
+php artisan craft:install
+```
+
+This command:
+
+- creates `craft.yaml` and `craft/modules/` if they are missing,
+- publishes the Asil theme into `resources/views/craft/` and
+  `resources/css/craft.css`,
+- registers `App\Providers\CraftPanelServiceProvider`, which loads
+  `routes/craft/*.php` and the spatie middleware aliases,
+- adds `HasRoles` to `App\Models\User` (skip with `--skip-user-patch`),
+- adds `resources/css/craft.css` to the Vite inputs.
+
+Use `--stack=livewire` and `--theme=asil` to choose a stack/theme explicitly.
+
+## 3. Describe your modules
+
+`craft.yaml` holds project-wide settings:
+
+```yaml
+schema: 1
+project:
+  name: CraftFlow
+  stack: livewire
+  theme: asil
+  locales: [en, ar]
+  default_locale: en
+```
+
+Each module lives in `craft/modules/{Module}.yaml`. A minimal module:
+
+```yaml
+schema: 1
+module: Project
+permissions: [view, create, update, delete]
+fields:
+  - name: name
+    type: string
+    rules: [required, max:120]
+    list: {show: true, searchable: true, sortable: true}
+    label: {en: Name, ar: الاسم}
+
+  - name: status
+    type: enum
+    options: [planning, active, done]
+    default: planning
+    rules: [required]
+    list: {show: true, badge: true, filter: true}
+    label: {en: Status, ar: الحالة}
+
+relations:
+  - type: belongsTo
+    related: Client
+    display: name
+```
+
+You can also scaffold one quickly and generate it immediately:
+
+```bash
+php artisan craft:make Project --fields="name:string, status:enum?options=draft|done"
+```
+
+See [the blueprint specification](plan/04-blueprint-spec.md) for every field
+type, relation and option.
+
+## 4. Generate
+
+```bash
+php artisan craft:validate   # friendly errors with file + line
+php artisan craft:diff       # dry run: what would change?
+php artisan craft:generate   # write the panel
+```
+
+For each module CraftPanel writes migrations, models, enums, policies,
+factories, FormRequests, Livewire table/form components, Blade views, routes,
+translations, a generated Pest test and the permissions seeder. It also writes
+the project-level navigation, global translations, `CraftPermissionsSeeder`
+and `tests/Craft/CraftTestSupport.php`.
+
+Then:
+
+```bash
+php artisan migrate
+php artisan db:seed --class=CraftPermissionsSeeder
+
+# The seeder creates an `admin` role with every generated permission.
+php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
+
+php artisan serve
+# → http://127.0.0.1:8000/craft/projects
+```
+
+## 5. Regenerate safely
+
+CraftPanel classifies every file it writes:
+
+| Kind | Meaning |
+|---|---|
+| `GENERATED` | Owned by the generator. Hand edits are detected as conflicts. |
+| `HYBRID` | Regenerated, but anything inside `// @craft:custom start/end` markers survives. |
+| `USER` | Created once (e.g. `tests/Craft/CraftTestSupport.php`) and never touched again. |
+
+```bash
+php artisan craft:generate          # update the panel
+php artisan craft:generate --dry-run
+php artisan craft:generate --force  # back up conflicting files (.bak) and overwrite
+php artisan craft:rollback Project  # remove one module's generated files
+```
+
+`craft:generate` reuses the migration timestamps recorded in
+`.craft/manifest.json`, so regenerating on a later day does not create duplicate
+migrations.
+
+## 6. Themes and locales
+
+The theme owns only Blade views and CSS; switching it never changes generated
+PHP:
+
+```bash
+php artisan craft:install --theme=asil
+npm run build
+```
+
+Set `APP_LOCALE=ar` to get the RTL layout, Arabic labels (when provided in the
+blueprint) and Arabic flash messages. `locales`/`default_locale` in
+`craft.yaml` control the generated translation files.
+
+## 7. Tests
+
+Every module gets a Pest feature test (list, create, update, delete, restore,
+guest redirect) using `RefreshDatabase` and `CraftTestSupport`:
+
+```bash
+php artisan test --filter=ProjectTest
+```
+
+The generated panel does not need CraftPanel at runtime, so the suite keeps
+working after you remove the package.
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `craft:install` | Publish the theme, register routes/provider, patch User + Vite |
+| `craft:make {Module}` | Create a blueprint (optionally with `--fields=`) and generate it |
+| `craft:validate` | Validate blueprints with file/line errors |
+| `craft:generate [module]` | Generate or safely regenerate (`--dry-run`, `--force`) |
+| `craft:diff [module]` | Preview the plan without writing |
+| `craft:rollback {module}` | Delete a module's generated files (keeps `.bak`) |
+
+## Zero-Runtime promise
+
+The generated app references only `App\...`, `Database\...`, `Tests\...` and
+third-party packages (Livewire, spatie). Nothing in `app/`, `database/`,
+`resources/`, `routes/`, `lang/` or `tests/` imports `CraftPanel\`. The
+kitchen-sink CI scenario boots the generated app with the CraftPanel providers
+removed and re-runs the whole generated test suite to prove it.

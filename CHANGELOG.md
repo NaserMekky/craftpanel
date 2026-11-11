@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to CraftPanel are documented here. The project follows
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0-alpha.1] — unreleased
+
+The first public alpha: generate a complete Livewire 3 + Tailwind admin panel
+from YAML, then keep it with zero runtime dependency.
+
+### Added
+
+- **Core engine** — blueprint loader and validator (file/line errors), field
+  registry, resolver, relation graph with cycle detection, stub renderer with
+  protected regions, manifest store and the generation pipeline.
+- **Commands** — `craft:install`, `craft:make`, `craft:validate`,
+  `craft:generate` (`--dry-run`, `--force`), `craft:diff`, `craft:rollback`.
+- **Livewire stack** — migrations, models, enums, policies, factories,
+  FormRequests, Livewire table/form components, Blade views, routes,
+  translations, navigation, permissions seeder and generated Pest tests.
+- **Fields** — string, text, email, phone, url, color, boolean, date, datetime,
+  time, integer, decimal, currency, enum, uuid, password, rich editor and more.
+- **Relations** — `belongsTo`, `hasMany`, `belongsToMany` (with pivot columns)
+  and `morphMany`/`morphTo`.
+- **Soft deletes** — generated restore action, "show deleted" toggle and
+  restore test, guarded by the `*.restore` permission.
+- **i18n** — bilingual labels and flash messages (EN/AR) with an RTL layout.
+- **Asil theme** — RTL-first Tailwind theme, published into the app so it can
+  be edited freely.
+- **Safe regeneration** — generated/hybrid/user file classification, custom
+  region preservation, conflict detection with `.bak` backups, stable migration
+  timestamps across runs.
+- **Kitchen-sink E2E** — a throwaway Laravel app is generated, migrated, seeded,
+  tested, and then booted with the CraftPanel providers disabled to prove the
+  Zero-Runtime promise.
+- **CI** — Pint, engine tests on PHP 8.3/8.4/8.5, ≥70% coverage gate and the
+  kitchen-sink scenario.
+
+### Known limitations
+
+- `unique` validation rules are deferred to v0.2 (update would fail on the
+  current row); pivot data is exposed on the model but not editable in the UI.
+- One stack per project; `blade`, `api`, `filament` and `inertia` stacks are
+  planned for later phases.
+- The UI Builder is a placeholder package in this release.
