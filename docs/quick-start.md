@@ -156,9 +156,13 @@ The theme owns only Blade views and CSS; switching it never changes generated
 PHP:
 
 ```bash
-php artisan craft:install --theme=asil
+php artisan craft:install --theme=asil --force
 npm run build
 ```
+
+`craft:install` never overwrites an already-published theme by default, so
+your edits survive. `--force` re-publishes the selected theme (it overwrites
+the layout and CSS, so commit or back up your edits first).
 
 Set `APP_LOCALE=ar` to get the RTL layout, Arabic labels (when provided in the
 blueprint) and Arabic flash messages. `locales`/`default_locale` in

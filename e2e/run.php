@@ -516,6 +516,10 @@ step('Migrating and seeding SQLite');
 
 runProcess([PHP_BINARY, 'artisan', 'migrate', '--seed', '--force'], $app);
 
+step('Re-running the permissions seeder (idempotency)');
+
+runProcess([PHP_BINARY, 'artisan', 'db:seed', '--class=CraftPermissionsSeeder', '--force'], $app);
+
 step('Listing generated routes');
 
 runProcess([PHP_BINARY, 'artisan', 'route:list', '--path=craft'], $app);

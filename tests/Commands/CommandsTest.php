@@ -284,6 +284,23 @@ it('is safe to run craft:install twice', function () {
     ))->toBe(1);
 });
 
+it('keeps edited theme files unless --force is given', function () {
+    unlink(base_path('craft.yaml'));
+
+    $this->artisan('craft:install')->assertExitCode(0);
+
+    $layout = base_path('resources/views/craft/layouts/app.blade.php');
+    file_put_contents($layout, '{{-- my custom layout --}}');
+
+    $this->artisan('craft:install')->assertExitCode(0);
+
+    expect(file_get_contents($layout))->toBe('{{-- my custom layout --}}');
+
+    $this->artisan('craft:install', ['--force' => true])->assertExitCode(0);
+
+    expect(file_get_contents($layout))->toContain('Asil');
+});
+
 // ── helpers ─────────────────────────────────────────────────────────────────
 
 function craft_remove_path(string $path): void

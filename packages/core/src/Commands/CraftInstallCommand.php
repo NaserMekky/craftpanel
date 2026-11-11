@@ -11,6 +11,7 @@ final class CraftInstallCommand extends CraftCommand
     protected $signature = 'craft:install
         {--stack=livewire : Stack to use}
         {--theme=asil : Theme to use}
+        {--force : Overwrite already-published theme files (use when switching themes)}
         {--skip-user-patch : Skip patching the User model with HasRoles}';
 
     protected $description = 'Install CraftPanel: blueprint skeleton, theme assets, route provider, User patch';
@@ -43,7 +44,15 @@ final class CraftInstallCommand extends CraftCommand
         }
 
         // 2. Theme assets ------------------------------------------------------
-        $this->call('vendor:publish', ['--tag' => 'craft-theme-'.$this->option('theme'), '--force' => true]);
+        // Publishing is non-destructive by default: existing (possibly edited)
+        // theme files are kept. Pass --force when switching themes.
+        $publish = ['--tag' => 'craft-theme-'.$this->option('theme')];
+
+        if ($this->option('force')) {
+            $publish['--force'] = true;
+        }
+
+        $this->call('vendor:publish', $publish);
 
         // 3. Vite input patch ---------------------------------------------------
         $this->patchViteConfig();

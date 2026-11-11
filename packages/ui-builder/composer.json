@@ -12,13 +12,6 @@
             "CraftPanel\\Builder\\": "src/"
         }
     },
-    "extra": {
-        "laravel": {
-            "providers": [
-                "CraftPanel\\Builder\\BuilderServiceProvider"
-            ]
-        }
-    },
     "config": {
         "sort-packages": true
     }

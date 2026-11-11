@@ -25,7 +25,7 @@ class CraftPermissionsSeeder extends Seeder
         // A ready-to-use role so the first login can reach the panel:
         //   $user->assignRole('admin');
         $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
-        $role->syncPermissions($names);
+        $role->givePermissionTo($names);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
