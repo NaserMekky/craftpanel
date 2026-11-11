@@ -56,7 +56,7 @@ it('deletes a {{ variable }}', function () {
 
     expect({{ module }}::find(${{ variable }}->id))->toBeNull();
 });
-
+{{ restoreTest }}
 it('blocks guests from the panel', function () {
     {{ module }}::factory()->create();
 

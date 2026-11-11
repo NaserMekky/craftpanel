@@ -1,0 +1,33 @@
+                        <td class="whitespace-nowrap px-4 py-3 text-end">
+                            @if (${{ variable }}->trashed())
+                                <span class="me-3 inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-xs font-medium text-red-700">
+                                    {{ __('craft/global.trashed') }}
+                                </span>
+                                @can('restore', ${{ variable }})
+                                    <button
+                                        wire:click="restore({{ ${{ variable }}->id }})"
+                                        class="font-medium text-emerald-600 hover:text-emerald-900"
+                                    >
+                                        {{ __('craft/global.restore') }}
+                                    </button>
+                                @endcan
+                            @else
+                                @can('update', ${{ variable }})
+                                    <a
+                                        href="{{ route('craft.{{ pluralSnake }}.edit', ${{ variable }}) }}"
+                                        class="font-medium text-indigo-600 hover:text-indigo-900"
+                                    >
+                                        {{ __('craft/global.edit') }}
+                                    </a>
+                                @endcan
+                                @can('delete', ${{ variable }})
+                                    <button
+                                        wire:click="delete({{ ${{ variable }}->id }})"
+                                        wire:confirm="{{ __('craft/global.confirm_delete') }}"
+                                        class="ms-3 font-medium text-red-600 hover:text-red-900"
+                                    >
+                                        {{ __('craft/global.delete') }}
+                                    </button>
+                                @endcan
+                            @endif
+                        </td>

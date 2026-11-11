@@ -18,7 +18,7 @@ class Table extends Component
     public string $sortField = 'id';
 
     public string $sortDirection = 'asc';
-{{ filterProps }}
+{{ filterProps }}{{ softDeleteProps }}
     /**
      * Columns that may be sorted through the table header.
      *
@@ -47,15 +47,13 @@ class Table extends Component
 
     protected function query()
     {
-        return {{ module }}::query()
-{{ eagerLoads }}
+        return {{ queryStart }}{{ eagerLoads }}
             ->when($this->search !== '', function ($query): void {
                 $query->where(function ($query): void {
 {{ searchLines }}
                 });
             })
-{{ filterLines }}
-            ->when(in_array($this->sortField, $this->sortable, true), function ($query): void {
+{{ filterLines }}            ->when(in_array($this->sortField, $this->sortable, true), function ($query): void {
                 $query->orderBy($this->sortField, $this->sortDirection);
             });
     }
@@ -70,7 +68,7 @@ class Table extends Component
 
         session()->flash('craft.message', __('craft/{{ pluralSnake }}.flash_deleted'));
     }
-
+{{ restoreMethod }}
     public function render()
     {
         return view('livewire.{{ pluralSnake }}.table', [

@@ -661,12 +661,40 @@ final class ModuleFileSet
 
         $pagination = '            \''.Str::camel($module->pluralVariable).'\' => $this->query()->paginate(10),';
 
+        $softDeletes = $module->softDeletes;
+
+        $softDeleteProps = $softDeletes
+            ? "    public bool \$showTrashed = false;\n\n"
+                ."    public function updatingShowTrashed(): void\n"
+                ."    {\n"
+                ."        \$this->resetPage();\n"
+                ."    }\n"
+            : '';
+
+        $queryStart = $softDeletes
+            ? '$this->showTrashed ? '.$module->module.'::onlyTrashed() : '.$module->module.'::query()'
+            : $module->module.'::query()';
+
+        $restoreMethod = $softDeletes
+            ? "\n"
+                ."    public function restore(int \$id): void\n"
+                ."    {\n"
+                .'        $'.$module->variable.' = '.$module->module."::onlyTrashed()->findOrFail(\$id);\n\n"
+                ."        Gate::authorize('restore', \$".$module->variable.");\n\n"
+                .'        $'.$module->variable."->restore();\n\n"
+                ."        session()->flash('craft.message', __('craft/".$this->pluralSnake().".flash_restored'));\n"
+                ."    }\n"
+            : '';
+
         return [
             'module' => $module->module,
             'pluralStudly' => $this->pluralStudly(),
             'pluralVariable' => $module->pluralVariable,
             'pluralSnake' => $this->pluralSnake(),
             'variable' => $module->variable,
+            'softDeleteProps' => $softDeleteProps,
+            'queryStart' => $queryStart,
+            'restoreMethod' => $restoreMethod,
             'filterProps' => $filterProps === [] ? '' : implode("\n\n", $filterProps)."\n",
             'filterLines' => $filterLines === [] ? '' : implode("\n", $filterLines)."\n",
             'searchLines' => $searchLines === [] ? '' : implode("\n", $searchLines),
@@ -789,6 +817,18 @@ final class ModuleFileSet
             ]);
         }
 
+        $actionsCell = $this->renderer->renderSub(
+            $this->stubPath.'/table/'.($this->module->softDeletes ? 'action-cell-soft-delete' : 'action-cell').'.stub',
+            [
+                'variable' => $this->module->variable,
+                'pluralSnake' => $this->pluralSnake(),
+            ],
+        );
+
+        $trashedToggle = $this->module->softDeletes
+            ? $this->renderer->renderSub($this->stubPath.'/table/trashed-toggle.stub', [])
+            : '';
+
         return [
             'pluralVariable' => $this->module->pluralVariable,
             'variable' => $this->module->variable,
@@ -798,10 +838,10 @@ final class ModuleFileSet
             'module' => $this->module->variable,
             'headerCells' => implode("\n", $headerCells),
             'bodyCells' => implode("\n", $bodyCells),
+            'actionsCell' => $actionsCell,
+            'trashedToggle' => $trashedToggle,
             'colspan' => (string) (count($cells) + 1),
             'filters' => $filters === [] ? '' : implode("\n", $filters),
-            'deletePermission' => 'delete',
-            'editPermission' => 'update',
         ];
     }
 
@@ -1071,6 +1111,7 @@ final class ModuleFileSet
 
         $saved = $locale === 'ar' ? 'تم الحفظ بنجاح.' : 'Saved successfully.';
         $deleted = $locale === 'ar' ? 'تم الحذف بنجاح.' : 'Deleted successfully.';
+        $restored = $locale === 'ar' ? 'تمت الاستعادة بنجاح.' : 'Restored successfully.';
         $create = $locale === 'ar' ? 'إضافة' : 'Create';
         $edit = $locale === 'ar' ? 'تعديل' : 'Edit';
 
@@ -1082,6 +1123,7 @@ final class ModuleFileSet
             'fieldLabels' => implode("\n", $fields),
             'flashSaved' => $saved,
             'flashDeleted' => $deleted,
+            'flashRestored' => $restored,
         ];
     }
 
@@ -1111,6 +1153,18 @@ final class ModuleFileSet
             $requiredSets[] = "            ->set('".$belongsTo['column']."', $".Str::camel($related).'->id)';
         }
 
+        $restoreTest = $module->softDeletes
+            ? "\nit('restores a ".$module->variable."', function () {\n"
+                .'    $'.$module->variable.' = '.$module->module."::factory()->create();\n"
+                .'    $'.$module->variable."->delete();\n\n"
+                ."    Livewire::actingAs(CraftTestSupport::user('".$this->permissionPrefix().".restore'))\n"
+                ."        ->test(Table::class)\n"
+                ."        ->call('restore', \$".$module->variable."->id)\n"
+                ."        ->assertOk();\n\n"
+                .'    expect($'.$module->variable."->fresh()->trashed())->toBeFalse();\n"
+                ."});\n"
+            : '';
+
         return [
             'module' => $module->module,
             'pluralStudly' => $this->pluralStudly(),
@@ -1124,6 +1178,7 @@ final class ModuleFileSet
             'factoryClass' => 'Database\\Factories\\'.$module->module.'Factory',
             'clientSetup' => implode("\n", $clientSetup),
             'requiredSets' => implode("\n", $requiredSets),
+            'restoreTest' => $restoreTest,
         ];
     }
 

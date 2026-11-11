@@ -2,12 +2,15 @@
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 class="text-2xl font-bold text-gray-900">{{ __('craft/{{ pluralSnake }}.title') }}</h1>
 
-        <a
-            href="{{ route('craft.{{ pluralSnake }}.create') }}"
-            class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
-        >
-            {{ __('craft/{{ pluralSnake }}.create') }}
-        </a>
+        <div class="flex items-center gap-2">
+{{ trashedToggle }}
+            <a
+                href="{{ route('craft.{{ pluralSnake }}.create') }}"
+                class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+            >
+                {{ __('craft/{{ pluralSnake }}.create') }}
+            </a>
+        </div>
     </div>
 
     <div class="mb-4 flex flex-wrap items-end gap-3">
@@ -34,25 +37,7 @@
                 @forelse (${{ pluralVariable }} as ${{ variable }})
                     <tr class="transition hover:bg-gray-50">
 {{ bodyCells }}
-                        <td class="whitespace-nowrap px-4 py-3 text-end">
-                            @can('{{ editPermission }}', ${{ variable }})
-                                <a
-                                    href="{{ route('craft.{{ pluralSnake }}.edit', ${{ variable }}) }}"
-                                    class="font-medium text-indigo-600 hover:text-indigo-900"
-                                >
-                                    {{ __('craft/global.edit') }}
-                                </a>
-                            @endcan
-                            @can('{{ deletePermission }}', ${{ variable }})
-                                <button
-                                    wire:click="delete({{ ${{ variable }}->id }})"
-                                    wire:confirm="{{ __('craft/global.confirm_delete') }}"
-                                    class="ms-3 font-medium text-red-600 hover:text-red-900"
-                                >
-                                    {{ __('craft/global.delete') }}
-                                </button>
-                            @endcan
-                        </td>
+{{ actionsCell }}
                     </tr>
                 @empty
                     <tr>

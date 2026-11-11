@@ -357,6 +357,35 @@ it('wires permissions into policies, routes and the seeder', function () {
         ->not->toContain("'tag.restore',"); // tags have no softDeletes
 });
 
+it('generates soft-delete restore UI only for soft-deleting modules', function () {
+    $component = file_get_contents($this->outputDir.'/app/Livewire/Clients/Table.php');
+    $view = file_get_contents($this->outputDir.'/resources/views/livewire/clients/table.blade.php');
+    $test = file_get_contents($this->outputDir.'/tests/Feature/Craft/ClientTest.php');
+    $lang = file_get_contents($this->outputDir.'/lang/en/craft/clients.php');
+    $global = file_get_contents($this->outputDir.'/lang/en/craft/global.php');
+
+    expect($component)
+        ->toContain('public bool $showTrashed = false;')
+        ->toContain('Client::onlyTrashed()')
+        ->toContain("Gate::authorize('restore'")
+        ->toContain('flash_restored')
+        ->and($view)
+        ->toContain("wire:click=\"\$toggle('showTrashed')\"")
+        ->toContain('wire:click="restore(')
+        ->toContain('craft/global.trashed')
+        ->and($test)->toContain("it('restores a client'")
+        ->and($lang)->toContain("'flash_restored' => 'Restored successfully.'")
+        ->and($global)->toContain("'show_trashed' => 'Show deleted'");
+
+    $tagComponent = file_get_contents($this->outputDir.'/app/Livewire/Tags/Table.php');
+    $tagView = file_get_contents($this->outputDir.'/resources/views/livewire/tags/table.blade.php');
+
+    expect($tagComponent)
+        ->not->toContain('showTrashed')
+        ->not->toContain('onlyTrashed()')
+        ->and($tagView)->not->toContain('showTrashed');
+});
+
 it('bakes navigation links for every module', function () {
     $navigation = file_get_contents($this->outputDir.'/resources/views/craft/navigation.blade.php');
 

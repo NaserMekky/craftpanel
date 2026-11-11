@@ -67,5 +67,7 @@ php artisan craft:diff           # dry-run — shows what would change
 - The `note` pivot column on Project ↔ Tag is stored in the pivot table and
   exposed on the model (`withPivot`), but editing pivot data in the UI ships
   in v0.2.
+- Modules with `softDeletes` (Client, Project) get a **Show deleted** toggle
+  and a **Restore** action, guarded by the generated `*.restore` permission.
 - Switch to Arabic: set `APP_LOCALE=ar` — the Asil layout flips to RTL
   automatically.

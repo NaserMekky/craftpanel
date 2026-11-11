@@ -1,0 +1,19 @@
+                        <td class="whitespace-nowrap px-4 py-3 text-end">
+                            @can('update', ${{ variable }})
+                                <a
+                                    href="{{ route('craft.{{ pluralSnake }}.edit', ${{ variable }}) }}"
+                                    class="font-medium text-indigo-600 hover:text-indigo-900"
+                                >
+                                    {{ __('craft/global.edit') }}
+                                </a>
+                            @endcan
+                            @can('delete', ${{ variable }})
+                                <button
+                                    wire:click="delete({{ ${{ variable }}->id }})"
+                                    wire:confirm="{{ __('craft/global.confirm_delete') }}"
+                                    class="ms-3 font-medium text-red-600 hover:text-red-900"
+                                >
+                                    {{ __('craft/global.delete') }}
+                                </button>
+                            @endcan
+                        </td>

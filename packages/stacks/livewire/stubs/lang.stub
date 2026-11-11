@@ -7,6 +7,7 @@ return [
     'edit' => '{{ edit }}',
     'flash_saved' => '{{ flashSaved }}',
     'flash_deleted' => '{{ flashDeleted }}',
+    'flash_restored' => '{{ flashRestored }}',
     'fields' => [
 {{ fieldLabels }}
     ],

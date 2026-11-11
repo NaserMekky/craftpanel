@@ -45,6 +45,24 @@ jobs:
       - name: Run the engine test suite
         run: vendor/bin/pest
 
+  coverage:
+    name: Engine coverage (>= 70%)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, curl, libxml, mbstring, zip, sqlite3, pdo_sqlite
+          coverage: pcov
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Run the engine suite with coverage
+        run: vendor/bin/pest --coverage --min=70
+
   kitchen-sink:
     name: Kitchen sink E2E (generate + migrate + generated tests)
     runs-on: ubuntu-latest
