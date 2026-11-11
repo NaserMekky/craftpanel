@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Store{{ module }}Request;
+use App\Http\Requests\Update{{ module }}Request;
+use App\Http\Resources\{{ module }}Resource;
+use App\Models\{{ module }};
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+
+class {{ module }}Controller extends Controller
+{
+    /**
+     * Columns that may be sorted through the query string.
+     *
+     * @var list<string>
+     */
+    protected array $sortable = [
+{{ sortableList }}
+    ];
+
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        Gate::authorize('viewAny', {{ module }}::class);
+
+        $search = (string) $request->query('search', '');
+        $sortField = (string) $request->query('sort', 'id');
+        $sortDirection = $request->query('direction') === 'desc' ? 'desc' : 'asc';
+        $trashed = $request->boolean('trashed');
+
+        ${{ pluralVariable }} = ({{ queryStart }}){{ eagerLoads }}
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+{{ searchLines }}
+                });
+            })
+{{ filterLines }}            ->when(in_array($sortField, $this->sortable, true), function ($query) use ($sortField, $sortDirection): void {
+                $query->orderBy($sortField, $sortDirection);
+            })
+            ->paginate(15)
+            ->withQueryString();
+
+        return {{ module }}Resource::collection(${{ pluralVariable }});
+    }
+
+    public function store(Store{{ module }}Request $request): JsonResponse
+    {
+        $validated = $request->validated();
+
+        ${{ variable }} = {{ module }}::create(collect($validated)->except({{ pivotExcept }})->all());
+{{ storeTail }}
+        return (new {{ module }}Resource(${{ variable }}))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    public function show({{ module }} ${{ variable }}): {{ module }}Resource
+    {
+        Gate::authorize('view', ${{ variable }});
+
+{{ loadLine }}        return new {{ module }}Resource(${{ variable }});
+    }
+
+    public function update(Update{{ module }}Request $request, {{ module }} ${{ variable }}): {{ module }}Resource
+    {
+        Gate::authorize('update', ${{ variable }});
+
+        $validated = $request->validated();
+
+        ${{ variable }}->update(collect($validated)->except({{ pivotExcept }})->all());
+{{ updateTail }}
+        return new {{ module }}Resource(${{ variable }}->refresh(){{ refreshLoad }});
+    }
+
+    public function destroy({{ module }} ${{ variable }}): Response
+    {
+        Gate::authorize('delete', ${{ variable }});
+
+        ${{ variable }}->delete();
+
+        return response()->noContent();
+    }
+{{ restoreMethod }}
+    // @craft:custom start
+    // Add your own methods here — they survive every regeneration.
+    // @craft:custom end
+}

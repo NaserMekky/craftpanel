@@ -2,6 +2,8 @@
 
 namespace CraftPanel\Commands;
 
+use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Traits\HasRoles;
@@ -9,16 +11,17 @@ use Spatie\Permission\Traits\HasRoles;
 final class CraftInstallCommand extends CraftCommand
 {
     protected $signature = 'craft:install
-        {--stack=livewire : Stack to use}
+        {--stack=livewire : Stack to use (livewire, blade or api)}
         {--theme=asil : Theme to use}
         {--force : Overwrite already-published theme files (use when switching themes)}
-        {--skip-user-patch : Skip patching the User model with HasRoles}';
+        {--skip-user-patch : Skip patching the User model with the required traits}';
 
     protected $description = 'Install CraftPanel: blueprint skeleton, theme assets, route provider, User patch';
 
     public function handle(): int
     {
         $paths = $this->craftPaths();
+        $stack = (string) $this->option('stack');
 
         // 1. Blueprint skeleton -------------------------------------------------
         $blueprint = base_path($paths['blueprint']);
@@ -44,23 +47,30 @@ final class CraftInstallCommand extends CraftCommand
         }
 
         // 2. Theme assets ------------------------------------------------------
-        // Publishing is non-destructive by default: existing (possibly edited)
-        // theme files are kept. Pass --force when switching themes.
-        $publish = ['--tag' => 'craft-theme-'.$this->option('theme')];
+        // The API stack is headless: it generates no views or CSS, so there is
+        // nothing to publish. Visual stacks get the non-destructive theme
+        // publish, layout partials and Vite input patch.
+        if ($stack === 'api') {
+            $this->components->info('API stack: skipping theme assets (no views are generated).');
+        } else {
+            // Publishing is non-destructive by default: existing (possibly edited)
+            // theme files are kept. Pass --force when switching themes.
+            $publish = ['--tag' => 'craft-theme-'.$this->option('theme')];
 
-        if ($this->option('force')) {
-            $publish['--force'] = true;
+            if ($this->option('force')) {
+                $publish['--force'] = true;
+            }
+
+            $this->call('vendor:publish', $publish);
+
+            // 2b. Stack-specific layout partials -------------------------------
+            // The theme layout includes these with @includeIf, so a Blade-only
+            // app never needs Livewire installed.
+            $this->writeStackPartials($stack);
+
+            // 3. Vite input patch ----------------------------------------------
+            $this->patchViteConfig();
         }
-
-        $this->call('vendor:publish', $publish);
-
-        // 2b. Stack-specific layout partials -----------------------------------
-        // The theme layout includes these with @includeIf, so a Blade-only
-        // app never needs Livewire installed.
-        $this->writeStackPartials((string) $this->option('stack'));
-
-        // 3. Vite input patch ---------------------------------------------------
-        $this->patchViteConfig();
 
         // 4. Route provider ----------------------------------------------------
         $providerPath = app_path('Providers/CraftPanelServiceProvider.php');
@@ -93,6 +103,12 @@ final class CraftInstallCommand extends CraftCommand
                             require $craftRoute;
                         }
                     });
+
+                    Route::middleware('api')->prefix('api')->group(function (): void {
+                        foreach (glob(base_path('routes/api-craft/*.php')) ?: [] as $craftRoute) {
+                            require $craftRoute;
+                        }
+                    });
                 }
             }
             PHP."\n");
@@ -100,6 +116,10 @@ final class CraftInstallCommand extends CraftCommand
             $this->info('✔ Created app/Providers/CraftPanelServiceProvider.php');
         } else {
             $this->ensureProviderMiddlewareAliases($providerPath);
+
+            if ($stack === 'api') {
+                $this->ensureProviderApiRoutes($providerPath);
+            }
         }
 
         // 5. Register the provider --------------------------------------------
@@ -125,8 +145,12 @@ final class CraftInstallCommand extends CraftCommand
         }
 
         // 7. Dependency checks --------------------------------------------------
-        if ($this->option('stack') === 'livewire' && ! class_exists(Livewire::class)) {
+        if ($stack === 'livewire' && ! class_exists(Livewire::class)) {
             $this->components->warn('Livewire is not installed: composer require livewire/livewire');
+        }
+
+        if ($stack === 'api' && ! class_exists(Sanctum::class)) {
+            $this->components->warn('Sanctum is not installed: composer require laravel/sanctum');
         }
 
         if (! class_exists(Permission::class)) {
@@ -216,6 +240,54 @@ final class CraftInstallCommand extends CraftCommand
     }
 
     /**
+     * Add the API route group to a provider created by an older install.
+     * Without it, generated `routes/api-craft/*.php` files would never load.
+     */
+    protected function ensureProviderApiRoutes(string $path): void
+    {
+        $content = (string) file_get_contents($path);
+
+        if (str_contains($content, 'routes/api-craft')) {
+            return;
+        }
+
+        $needle = "Route::middleware('web')->group(function (): void {";
+        $start = strpos($content, $needle);
+
+        if ($start === false) {
+            $this->components->warn(
+                'Could not add the API route group automatically — load routes/api-craft/*.php from your provider.',
+            );
+
+            return;
+        }
+
+        $end = strpos($content, '        });', $start);
+
+        if ($end === false) {
+            $this->components->warn(
+                'Could not add the API route group automatically — load routes/api-craft/*.php from your provider.',
+            );
+
+            return;
+        }
+
+        $insertAt = $end + strlen('        });');
+
+        $apiBlock = "\n\n        Route::middleware('api')->prefix('api')->group(function (): void {\n"
+            ."            foreach (glob(base_path('routes/api-craft/*.php')) ?: [] as \$craftRoute) {\n"
+            ."                require \$craftRoute;\n"
+            ."            }\n"
+            .'        });';
+
+        $content = substr($content, 0, $insertAt).$apiBlock.substr($content, $insertAt);
+
+        file_put_contents($path, $content);
+
+        $this->info('✔ Added the API route group to app/Providers/CraftPanelServiceProvider.php');
+    }
+
+    /**
      * Best-effort: register resources/css/craft.css as a Vite build input.
      */
     protected function patchViteConfig(): void
@@ -276,41 +348,88 @@ final class CraftInstallCommand extends CraftCommand
         $path = app_path('Models/User.php');
 
         if (! is_file($path)) {
-            $this->components->warn('Could not find app/Models/User.php — add the HasRoles trait manually.');
+            $this->components->warn('Could not find app/Models/User.php — add the required traits manually.');
 
             return;
         }
 
         $content = (string) file_get_contents($path);
+        $original = $content;
 
-        if (str_contains($content, 'HasRoles')) {
+        /** @var array<string, string> $candidates trait name => import */
+        $candidates = [];
+
+        if (trait_exists(HasRoles::class)) {
+            $candidates['HasRoles'] = 'Spatie\Permission\Traits\HasRoles';
+        }
+
+        if ($this->option('stack') === 'api' && trait_exists(HasApiTokens::class)) {
+            $candidates['HasApiTokens'] = 'Laravel\Sanctum\HasApiTokens';
+        }
+
+        if ($candidates === []) {
             return;
         }
 
-        $original = $content;
+        // 1. Add the imports when they are missing.
+        foreach ($candidates as $import) {
+            if (str_contains($content, 'use '.$import.';')) {
+                continue;
+            }
 
-        if (str_contains($content, 'use HasFactory, Notifiable;')) {
-            $content = str_replace(
-                'use HasFactory, Notifiable;',
-                'use HasFactory, HasRoles, Notifiable;',
-                $content,
-            );
-        }
+            if (str_contains($content, 'use Illuminate\Notifications\Notifiable;')) {
+                $content = str_replace(
+                    'use Illuminate\Notifications\Notifiable;',
+                    "use Illuminate\Notifications\Notifiable;\n\nuse {$import};",
+                    $content,
+                );
 
-        if (! str_contains($content, 'Spatie\Permission\Traits\HasRoles')) {
+                continue;
+            }
+
             $content = preg_replace(
-                '/(use Illuminate\\\\Notifications\\\\Notifiable;)/',
-                "$1\n\nuse Spatie\\Permission\\Traits\\HasRoles;",
+                '/(^use [^;]+;\n)(?!.*^use [^;]+;)/ms',
+                "$1\nuse {$import};\n",
                 $content,
                 1,
             ) ?? $content;
         }
 
-        if ($content !== $original) {
-            file_put_contents($path, $content);
-            $this->info('✔ Patched app/Models/User.php with the HasRoles trait.');
-        } else {
-            $this->components->warn('Could not patch app/Models/User.php automatically — add the HasRoles trait manually.');
+        // 2. Add the trait names to the class `use ...;` line.
+        $names = array_keys($candidates);
+
+        $content = preg_replace_callback(
+            '/^(\s{4})use\s+([^;]+);/m',
+            static function (array $matches) use ($names): string {
+                $existing = array_map('trim', explode(',', $matches[2]));
+
+                foreach ($names as $name) {
+                    if (! in_array($name, $existing, true)) {
+                        $existing[] = $name;
+                    }
+                }
+
+                return $matches[1].'use '.implode(', ', $existing).';';
+            },
+            $content,
+            1,
+            $count,
+        ) ?? $content;
+
+        if ($count === 0) {
+            $this->components->warn(
+                'Could not patch app/Models/User.php automatically — add the required traits manually.',
+            );
+
+            return;
         }
+
+        if ($content === $original) {
+            return; // Already patched.
+        }
+
+        file_put_contents($path, $content);
+
+        $this->info('✔ Patched app/Models/User.php with the '.implode(' and ', $names).' trait'.(count($names) > 1 ? 's' : '').'.');
     }
 }

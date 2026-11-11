@@ -1,0 +1,32 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+class CraftPermissionsSeeder extends Seeder
+{
+    /**
+     * Every CraftPanel permission, one row per module ability.
+     */
+    public function run(): void
+    {
+        $names = [
+{{ permissionLines }}
+        ];
+
+        foreach ($names as $name) {
+            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
+        }
+
+        // A ready-to-use role so the first login can reach the panel:
+        //   $user->assignRole('admin');
+        $role = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $role->givePermissionTo($names);
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+}

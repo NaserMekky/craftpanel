@@ -15,7 +15,7 @@
 schema: 1
 project:
   name: TaskFlow
-  stack: livewire          # livewire (MVP) | blade (م.3) | filament | inertia (لاحقًا) — ستاك واحد لكل مشروع
+  stack: livewire          # livewire | blade | api | filament | inertia (لاحقًا) — ستاك واحد لكل مشروع
   theme: asil              # asil (افتراضي RTL-first) | tabler-lite | windmill … — التبديل = إعادة توليد آمنة
   locale:
     default: en

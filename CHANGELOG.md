@@ -5,8 +5,9 @@ All notable changes to CraftPanel are documented here. The project follows
 
 ## [0.1.0-alpha.1] — unreleased
 
-The first public alpha: generate a complete Livewire 3 or classic Blade +
-Tailwind admin panel from YAML, then keep it with zero runtime dependency.
+The first public alpha: generate a complete Livewire 3, classic Blade +
+Tailwind, or headless JSON API admin panel from YAML, then keep it with zero
+runtime dependency.
 
 ### Added
 
@@ -23,9 +24,16 @@ Tailwind admin panel from YAML, then keep it with zero runtime dependency.
   (`index/create/store/show/edit/update/destroy` plus soft-delete `restore`),
   FormRequests, Blade views and HTTP feature tests. No JavaScript framework is
   required; the panel works without Livewire installed.
-- **Multi-stack pipeline** — `craft:install --stack=livewire|blade` records the
-  stack in `craft.yaml`, writes stack-appropriate layout partials, and the
-  theme layout includes them with `@includeIf` so one theme serves both stacks.
+- **API stack** — the same blueprints generate JSON API controllers
+  (`index/store/show/update/destroy` plus soft-delete `restore`), API Resources,
+  Sanctum-guarded routes under `/api/craft/{resource}`, per-action permissions
+  and JSON feature tests. It writes no views, navigation or translations, so any
+  SPA, mobile app or service can consume the panel. `craft:install --stack=api`
+  skips the theme/Vite steps and adds `HasApiTokens` to `App\Models\User`.
+- **Multi-stack pipeline** — `craft:install --stack=livewire|blade|api` records
+  the stack in `craft.yaml`, writes stack-appropriate layout partials, and the
+  theme layout includes them with `@includeIf` so one theme serves the visual
+  stacks.
 - **Shared codegen** — `BuildsModuleCode`/`BuildsProjectCode` traits keep
   naming, models, policies, requests, enums, factories, translations and
   project files identical across stacks.
@@ -50,7 +58,7 @@ Tailwind admin panel from YAML, then keep it with zero runtime dependency.
   tested, and then booted with the CraftPanel providers disabled to prove the
   Zero-Runtime promise. The runner takes a stack argument.
 - **CI** — Pint, engine tests on PHP 8.3/8.4/8.5, ≥70% coverage gate and the
-  kitchen-sink scenario for both `livewire` and `blade`.
+  kitchen-sink scenario for `livewire`, `blade` and `api`.
 
 ### Fixed
 
@@ -62,7 +70,8 @@ Tailwind admin panel from YAML, then keep it with zero runtime dependency.
 
 - `unique` validation rules are deferred to v0.2 (update would fail on the
   current row); pivot data is exposed on the model but not editable in the UI.
-- One stack per project; the `api`, `filament` and `inertia` stacks are
-  planned for later phases.
+- One stack per project; the `filament` and `inertia` stacks are planned for
+  later phases. The `api` stack is headless: it ships no UI, auth screens or
+  token-management endpoints (issue tokens from your own code).
 - The UI Builder does not rename modules or edit `navigation`, `unique`,
   `help`, `placeholder` or `rows` yet (existing values are preserved).

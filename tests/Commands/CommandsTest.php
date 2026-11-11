@@ -58,6 +58,7 @@ afterEach(function () {
         'resources/views/livewire',
         'resources/css/craft.css',
         'routes/craft',
+        'routes/api-craft',
         'tests/Feature/Craft',
         'tests/Craft',
         'lang/en/craft',
@@ -328,6 +329,75 @@ it('writes inert layout partials for the blade stack', function () {
         ->and(is_file($scripts))->toBeTrue()
         ->and(file_get_contents($styles))->not->toContain('@livewireStyles')
         ->and(file_get_contents($scripts))->not->toContain('@livewireScripts');
+});
+
+it('installs the api stack with sanctum routes and user tokens', function () {
+    unlink(base_path('craft.yaml'));
+
+    if (! is_file(base_path('app/Models/User.php'))) {
+        @mkdir(base_path('app/Models'), 0777, true);
+
+        file_put_contents(base_path('app/Models/User.php'), <<<'PHP'
+<?php
+
+namespace App\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    use HasFactory, Notifiable;
+}
+PHP);
+    }
+
+    $this->artisan('craft:install', ['--stack' => 'api'])->assertExitCode(0);
+
+    $provider = (string) file_get_contents(base_path('app/Providers/CraftPanelServiceProvider.php'));
+    $user = (string) file_get_contents(base_path('app/Models/User.php'));
+
+    expect(file_get_contents(base_path('craft.yaml')))->toContain('stack: api')
+        ->and($provider)->toContain('routes/api-craft')
+        ->and($provider)->toContain("Route::middleware('api')->prefix('api')")
+        ->and($user)->toContain('HasApiTokens')
+        ->and($user)->toContain('HasRoles');
+
+    expect(is_file(base_path('resources/views/craft/layouts/app.blade.php')))->toBeFalse()
+        ->and(is_file(base_path('resources/css/craft.css')))->toBeFalse();
+});
+
+it('adds the api route group to an existing provider', function () {
+    unlink(base_path('craft.yaml'));
+
+    @mkdir(base_path('app/Providers'), 0777, true);
+
+    file_put_contents(base_path('app/Providers/CraftPanelServiceProvider.php'), <<<'PHP'
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+
+class CraftPanelServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        Route::middleware('web')->group(function (): void {
+            foreach (glob(base_path('routes/craft/*.php')) ?: [] as $craftRoute) {
+                require $craftRoute;
+            }
+        });
+    }
+}
+PHP);
+
+    $this->artisan('craft:install', ['--stack' => 'api'])->assertExitCode(0);
+
+    expect(file_get_contents(base_path('app/Providers/CraftPanelServiceProvider.php')))
+        ->toContain('routes/api-craft')
+        ->toContain("Route::middleware('api')->prefix('api')");
 });
 
 // ── helpers ─────────────────────────────────────────────────────────────────

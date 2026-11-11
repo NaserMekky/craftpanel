@@ -496,4 +496,122 @@ trait BuildsModuleCode
             default => "'A test value'",
         };
     }
+
+    // ── Shared test / relation helpers ─────────────────────────────────────
+
+    /**
+     * Relation names the generated controllers eager-load.
+     *
+     * @return list<string>
+     */
+    protected function eagerLoadNames(): array
+    {
+        $names = [];
+
+        foreach ($this->module->belongsTo as $belongsTo) {
+            $names[] = Str::camel(Str::singular($belongsTo['relation']->related ?? ''));
+        }
+
+        foreach ($this->module->belongsToMany as $belongsToMany) {
+            $relation = $belongsToMany['relation'];
+
+            $names[] = $relation->field ?? Str::camel(Str::pluralStudly($relation->related ?? ''));
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    /**
+     * The belongsToMany field names submitted with the form.
+     *
+     * @return list<string>
+     */
+    protected function pivotFields(): array
+    {
+        $fields = [];
+
+        foreach ($this->module->belongsToMany as $belongsToMany) {
+            $relation = $belongsToMany['relation'];
+
+            $fields[] = $relation->field ?? Str::camel(Str::pluralStudly($relation->related ?? ''));
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    /**
+     * The request payload lines shared by HTTP and API feature tests.
+     */
+    protected function testPayloadLines(bool $updated): string
+    {
+        $lines = [];
+
+        $changed = $updated ? $this->firstUpdatableField()?->definition->name : null;
+
+        foreach ($this->module->fields as $field) {
+            if ($field->migrationLine === null || $field->nullable) {
+                continue;
+            }
+
+            $name = $field->definition->name;
+
+            $value = $changed === $name
+                ? "'Updated value'"
+                : $this->testValue($field);
+
+            $lines[] = '            '.var_export($name, true).' => '.$value.',';
+        }
+
+        foreach ($this->module->belongsTo as $belongsTo) {
+            $related = Str::studly($belongsTo['relation']->related ?? '');
+
+            $lines[] = '            '.var_export($belongsTo['column'], true).' => $'.Str::camel($related).'->id,';
+        }
+
+        foreach ($this->module->belongsToMany as $belongsToMany) {
+            $related = Str::studly($belongsToMany['relation']->related ?? '');
+
+            $field = $belongsToMany['relation']->field ?? Str::camel(Str::pluralStudly($related));
+
+            $lines[] = '            '.var_export($field, true).' => [$'.Str::camel(Str::singular($related)).'->id],';
+        }
+
+        return implode("\n", $lines);
+    }
+
+    protected function firstUpdatableField(): ?ResolvedField
+    {
+        foreach ($this->module->fields as $field) {
+            if ($field->migrationLine === null || $field->nullable) {
+                continue;
+            }
+
+            if (! in_array($field->definition->type, ['string', 'text', 'email', 'url', 'phone'], true)) {
+                continue;
+            }
+
+            $max = $field->definition->numericMax();
+
+            if ($max !== null && $max < 13) {
+                continue;
+            }
+
+            return $field;
+        }
+
+        return null;
+    }
+
+    /**
+     * Replace the %module%, %variable%, %plural% and %permission% tokens.
+     */
+    protected function fill(string $template): string
+    {
+        return strtr($template, [
+            '%module%' => $this->module->module,
+            '%variable%' => $this->module->variable,
+            '%plural%' => $this->pluralSnake(),
+            '%permission%' => $this->permissionPrefix(),
+        ]);
+    }
 }

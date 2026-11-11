@@ -7,15 +7,17 @@ package and keep the panel.
 
 - PHP `^8.3`
 - Laravel `^12.0 || ^13.0`
-- Tailwind (both stacks)
+- Tailwind (the visual stacks)
 - Livewire 3 (the `livewire` stack only)
+- Sanctum (the `api` stack only)
 
-Two stacks ship in the alpha:
+Three stacks ship in the alpha:
 
-| Stack | Shape | Needs Livewire? |
-|---|---|---|
-| `livewire` | Livewire table/form components + Blade views | Yes |
-| `blade` | Resource controllers, FormRequests and Blade views | No |
+| Stack | Shape | Needs Livewire? | Auth |
+|---|---|---|---|
+| `livewire` | Livewire table/form components + Blade views | Yes | session |
+| `blade` | Resource controllers, FormRequests and Blade views | No | session |
+| `api` | JSON API controllers + API Resources, no views | No | Sanctum tokens |
 
 > The package is still in alpha and is not on Packagist yet. Until `0.1.0` is
 > published, install it from a clone of this monorepo with Composer path
@@ -30,10 +32,13 @@ composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
 # Pick one stack
 composer require craftpanel/stack-livewire craftpanel/themes
 # or: composer require craftpanel/stack-blade craftpanel/themes
+# or: composer require craftpanel/stack-api
 ```
 
-`craftpanel/stack-livewire` pulls in `livewire/livewire`; both stack packages
-pull in `spatie/laravel-permission`. `craftpanel/themes` ships the Asil theme.
+`craftpanel/stack-livewire` pulls in `livewire/livewire`; every stack package
+pulls in `spatie/laravel-permission`, and `craftpanel/stack-api` pulls in
+`laravel/sanctum`. `craftpanel/themes` ships the Asil theme and is only needed
+by the visual stacks.
 
 Add an auth scaffold so the panel has a login page (the generated routes use
 the `auth` middleware). [Breeze](https://laravel.com/docs/starter-kits) is the
@@ -48,23 +53,27 @@ npm install && npm run build
 ## 2. Install CraftPanel into the app
 
 ```bash
-php artisan craft:install --stack=blade   # or --stack=livewire
+php artisan craft:install --stack=blade   # or --stack=livewire, --stack=api
 ```
 
 This command:
 
 - creates `craft.yaml` and `craft/modules/` if they are missing,
-- publishes the Asil theme into `resources/views/craft/` and
-  `resources/css/craft.css`,
-- writes `resources/views/craft/partials/livewire-{styles,scripts}.blade.php`
-  (Livewire tags for the `livewire` stack, harmless comments for `blade`),
+- for the visual stacks, publishes the Asil theme into
+  `resources/views/craft/` and `resources/css/craft.css`, writes
+  `resources/views/craft/partials/livewire-{styles,scripts}.blade.php`
+  (Livewire tags for `livewire`, harmless comments for `blade`) and adds
+  `resources/css/craft.css` to the Vite inputs,
 - registers `App\Providers\CraftPanelServiceProvider`, which loads
-  `routes/craft/*.php` and the spatie middleware aliases,
-- adds `HasRoles` to `App\Models\User` (skip with `--skip-user-patch`),
-- adds `resources/css/craft.css` to the Vite inputs.
+  `routes/craft/*.php` under `web` and `routes/api-craft/*.php` under
+  `/api`,
+- adds `HasRoles` to `App\Models\User` (and `HasApiTokens` for `api`; skip
+  the patch with `--skip-user-patch`).
 
-Use `--stack=livewire|blade` and `--theme=asil` to choose a stack/theme
+Use `--stack=livewire|blade|api` and `--theme=asil` to choose a stack/theme
 explicitly. The stack is stored in `craft.yaml`; generation always follows it.
+The `api` stack is headless, so `craft:install` skips the theme publish, layout
+partials and Vite patch.
 
 ## 3. Describe your modules
 
@@ -153,9 +162,14 @@ permissions seeder. The stack decides the UI layer:
 - `livewire` — Livewire table/form components and their Blade views.
 - `blade` — resource controller (`index/create/store/show/edit/update/destroy`,
   plus `restore`) and Blade views (list, form, show).
+- `api` — JSON controller (`index/store/show/update/destroy`, plus `restore`)
+  and an API Resource per module. Routes live in `routes/api-craft/{modules}.php`
+  under `/api/craft/{modules}` and use `auth:sanctum` plus the same
+  `permission:{module}.{ability}` middleware.
 
-CraftPanel also writes the project-level navigation, global translations,
-`CraftPermissionsSeeder` and `tests/Craft/CraftTestSupport.php`.
+The visual stacks also write the project-level navigation and global
+translations. Every stack writes `CraftPermissionsSeeder` and
+`tests/Craft/CraftTestSupport.php`.
 
 Then:
 
@@ -169,6 +183,20 @@ php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
 php artisan serve
 # → http://127.0.0.1:8000/craft/projects
 ```
+
+With the `api` stack, issue a token and call the JSON endpoints instead:
+
+```php
+$token = App\Models\User::first()->createToken('mobile')->plainTextToken;
+```
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8000/api/craft/projects?search=alpha&sort=name&direction=asc"
+```
+
+List endpoints support `search`, `sort`, `direction`, field filters and
+`trashed=1`; they paginate 15 records per page.
 
 ## 5. Regenerate safely
 
@@ -212,7 +240,9 @@ blueprint) and Arabic flash messages. `locales`/`default_locale` in
 ## 7. Tests
 
 Every module gets a Pest feature test (list, create, update, delete, restore,
-guest redirect) using `RefreshDatabase` and `CraftTestSupport`:
+guest handling) using `RefreshDatabase` and `CraftTestSupport`. The `api`
+stack generates JSON tests that authenticate with `Sanctum::actingAs(...)` and
+assert status codes and payloads:
 
 ```bash
 php artisan test --filter=ProjectTest
@@ -225,7 +255,7 @@ working after you remove the package.
 
 | Command | Description |
 |---|---|
-| `craft:install` | Publish the theme, register routes/provider, patch User + Vite |
+| `craft:install` | Publish the theme (visual stacks), register routes/provider, patch User + Vite |
 | `craft:make {Module}` | Create a blueprint (optionally with `--fields=`) and generate it |
 | `craft:validate` | Validate blueprints with file/line errors |
 | `craft:generate [module]` | Generate or safely regenerate (`--dry-run`, `--force`) |
@@ -236,7 +266,8 @@ working after you remove the package.
 ## Zero-Runtime promise
 
 The generated app references only `App\...`, `Database\...`, `Tests\...` and
-third-party packages (spatie, plus Livewire for the `livewire` stack). Nothing in `app/`, `database/`,
-`resources/`, `routes/`, `lang/` or `tests/` imports `CraftPanel\`. The
-kitchen-sink CI scenario boots the generated app with the CraftPanel providers
-removed and re-runs the whole generated test suite to prove it.
+third-party packages (spatie, plus Livewire for `livewire` and Sanctum for
+`api`). Nothing in `app/`, `database/`, `resources/`, `routes/`, `lang/` or
+`tests/` imports `CraftPanel\`. The kitchen-sink CI scenario boots the
+generated app with the CraftPanel providers removed and re-runs the whole
+generated test suite to prove it.

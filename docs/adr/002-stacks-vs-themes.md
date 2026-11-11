@@ -8,8 +8,8 @@
   some generators do — makes "switch UI kit" mean "rewrite everything".
 - **Decision:**
   - A **stack** defines the code shape and owns generation:
-    `CraftPanel\Support\Stack` implementations (`livewire` MVP; `blade`,
-    `api` Phase 3; `filament`/`inertia` Phase 5). Stacks register themselves
+    `CraftPanel\Support\Stack` implementations (`livewire`, `blade` and
+    `api` in alpha 0.1; `filament`/`inertia` Phase 5). Stacks register themselves
     into `CraftPanel\Support\StackRegistry` via their own service
     providers.
   - A **theme** defines only the visual layer (layout + CSS), published

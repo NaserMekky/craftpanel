@@ -27,8 +27,8 @@ if (! is_dir($demo)) {
     exit(1);
 }
 
-if (! in_array($stack, ['livewire', 'blade'], true)) {
-    fwrite(STDERR, "Unknown stack [{$stack}]. Expected livewire or blade.\n");
+if (! in_array($stack, ['livewire', 'blade', 'api'], true)) {
+    fwrite(STDERR, "Unknown stack [{$stack}]. Expected livewire, blade or api.\n");
     exit(1);
 }
 
@@ -405,6 +405,13 @@ copy(
     $app.'/database/migrations/0001_01_01_000001_create_permission_tables.php',
 );
 
+if ($stack === 'api') {
+    copy(
+        $repo.'/vendor/laravel/sanctum/database/migrations/2019_12_14_000001_create_personal_access_tokens_table.php',
+        $app.'/database/migrations/0001_01_01_000002_create_personal_access_tokens_table.php',
+    );
+}
+
 writeFile($app.'/database/seeders/DatabaseSeeder.php', <<<'PHP'
 <?php
 
@@ -615,6 +622,11 @@ writeFile($packagesFile, '<?php return '.var_export($manifest, true).';'."\n");
 $generatedDirs = ['app', 'database', 'lang', 'resources/views', 'routes', 'tests'];
 
 foreach ($generatedDirs as $directory) {
+    // Headless stacks (api) generate no lang/ or craft views at all.
+    if (! is_dir($app.'/'.$directory)) {
+        continue;
+    }
+
     $iterator = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($app.'/'.$directory, FilesystemIterator::SKIP_DOTS),
     );

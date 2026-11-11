@@ -1,0 +1,30 @@
+<?php
+
+use App\Http\Controllers\Api\{{ module }}Controller;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth:sanctum'])
+    ->prefix('craft/{{ pluralSnake }}')
+    ->name('api.craft.{{ pluralSnake }}.')
+    ->group(function (): void {
+        Route::get('/', [{{ module }}Controller::class, 'index'])
+            ->name('index')
+            ->middleware('permission:{{ permission }}.view');
+
+        Route::post('/', [{{ module }}Controller::class, 'store'])
+            ->name('store')
+            ->middleware('permission:{{ permission }}.create');
+
+        Route::get('/{{ routeParam }}', [{{ module }}Controller::class, 'show'])
+            ->name('show')
+            ->middleware('permission:{{ permission }}.view');
+
+        Route::match(['put', 'patch'], '/{{ routeParam }}', [{{ module }}Controller::class, 'update'])
+            ->name('update')
+            ->middleware('permission:{{ permission }}.update');
+
+        Route::delete('/{{ routeParam }}', [{{ module }}Controller::class, 'destroy'])
+            ->name('destroy')
+            ->middleware('permission:{{ permission }}.delete');
+{{ restoreRoute }}
+    });

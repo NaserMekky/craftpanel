@@ -1,0 +1,33 @@
+<?php
+
+namespace Tests\Craft;
+
+use App\Models\User;
+use Spatie\Permission\Models\Permission;
+
+/**
+ * CraftPanel test helpers — this file is yours. CraftPanel created it once
+ * and will never touch it again (classify: user-owned).
+ */
+class CraftTestSupport
+{
+    /**
+     * Create a user granted the given CraftPanel permissions.
+     *
+     * Example: CraftTestSupport::user('projects.view', 'projects.create')
+     *
+     * @param  string ...$permissions  Fully-qualified names, e.g. "project.view"
+     */
+    public static function user(string ...$permissions): User
+    {
+        $user = User::factory()->create();
+
+        foreach ($permissions as $permission) {
+            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
+        }
+
+        $user->givePermissionTo($permissions);
+
+        return $user;
+    }
+}

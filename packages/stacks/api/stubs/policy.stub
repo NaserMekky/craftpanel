@@ -1,0 +1,11 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\{{ module }};
+use App\Models\User;
+
+class {{ module }}Policy
+{
+{{ methods }}
+}

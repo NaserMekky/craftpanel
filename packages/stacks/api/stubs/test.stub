@@ -1,0 +1,74 @@
+<?php
+
+use App\Models\{{ module }};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+it('lists {{ pluralSnake }}', function () {
+    {{ module }}::factory()->count(3)->create();
+
+    Sanctum::actingAs(CraftTestSupport::user('{{ permission }}.view'));
+
+    $this->getJson(route('api.craft.{{ pluralSnake }}.index'))
+        ->assertOk()
+        ->assertJsonCount(3, 'data');
+});
+
+it('shows a {{ variable }}', function () {
+    ${{ variable }} = {{ module }}::factory()->create();
+
+    Sanctum::actingAs(CraftTestSupport::user('{{ permission }}.view'));
+
+    $this->getJson(route('api.craft.{{ pluralSnake }}.show', ${{ variable }}))
+        ->assertOk()
+        ->assertJsonPath('data.id', ${{ variable }}->id);
+});
+
+it('creates a {{ variable }}', function () {
+{{ clientSetup }}    Sanctum::actingAs(CraftTestSupport::user('{{ permission }}.create'));
+
+    $this->postJson(route('api.craft.{{ pluralSnake }}.store'), [
+{{ createPayload }}
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.id', {{ module }}::first()->id);
+
+    expect({{ module }}::count())->toBe(1);
+});
+
+it('updates a {{ variable }}', function () {
+    ${{ variable }} = {{ module }}::factory()->create();
+{{ clientSetup }}    Sanctum::actingAs(CraftTestSupport::user('{{ permission }}.update'));
+
+    $this->putJson(route('api.craft.{{ pluralSnake }}.update', ${{ variable }}), [
+{{ updatePayload }}
+    ])
+        ->assertOk();
+{{ updateAssertion }}
+});
+
+it('deletes a {{ variable }}', function () {
+    ${{ variable }} = {{ module }}::factory()->create();
+
+    Sanctum::actingAs(CraftTestSupport::user('{{ permission }}.delete'));
+
+    $this->deleteJson(route('api.craft.{{ pluralSnake }}.destroy', ${{ variable }}))
+        ->assertNoContent();
+
+    expect({{ module }}::find(${{ variable }}->id))->toBeNull();
+});
+{{ restoreTest }}
+it('rejects guests', function () {
+    $this->getJson(route('api.craft.{{ pluralSnake }}.index'))
+        ->assertUnauthorized();
+});
+
+it('forbids users without the permission', function () {
+    Sanctum::actingAs(CraftTestSupport::user());
+
+    $this->getJson(route('api.craft.{{ pluralSnake }}.index'))
+        ->assertForbidden();
+});

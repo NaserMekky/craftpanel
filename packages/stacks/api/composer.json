@@ -1,0 +1,27 @@
+{
+    "name": "craftpanel/stack-api",
+    "description": "CraftPanel API stack — JSON API Resources + Sanctum (the code is yours after generation)",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "craftpanel/core": "^0.1|^1.0",
+        "laravel/sanctum": "^4.0",
+        "spatie/laravel-permission": "^6.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "CraftPanel\\Stacks\\Api\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "CraftPanel\\Stacks\\Api\\ApiStackServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

@@ -4,6 +4,7 @@ namespace CraftPanel\Tests;
 
 use CraftPanel\Builder\BuilderServiceProvider;
 use CraftPanel\CraftServiceProvider;
+use CraftPanel\Stacks\Api\ApiStackServiceProvider;
 use CraftPanel\Stacks\Blade\BladeStackServiceProvider;
 use CraftPanel\Stacks\Livewire\LivewireStackServiceProvider;
 use CraftPanel\Themes\ThemesServiceProvider;
@@ -24,6 +25,7 @@ abstract class TestCase extends Testbench
             CraftServiceProvider::class,
             LivewireStackServiceProvider::class,
             BladeStackServiceProvider::class,
+            ApiStackServiceProvider::class,
             ThemesServiceProvider::class,
             BuilderServiceProvider::class,
             LivewireServiceProvider::class,

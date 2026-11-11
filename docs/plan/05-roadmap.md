@@ -65,7 +65,7 @@ Phase 5                                   ∞ (Filament stack, AI, L14)
 
 + **سبرنت خاص: Laravel 14 Day-One** فور صدوره (~فبراير–مارس 2027): إضافة stub set، تحديث المصفوفة، منشور مدونة إنجليزي/عربي — دليل حي على وعد "الحداثة دائمًا".
 
-**معايير القبول:** API module يولّد endpoints تجتاز اختبارات feature لكل موديول؛ **نفس الـ kitchen-sink blueprints تتولد بالستاكين livewire وblade بنجاح في CI**؛ تبديل الثيم وإعادة التوليد يحفظان تعديلات المستخدم اليدوية؛ beta يُعلن على Laravel News و Reddit.
+**معايير القبول:** API module يولّد endpoints تجتاز اختبارات feature لكل موديول؛ **نفس الـ kitchen-sink blueprints تتولد بالستاكات livewire وblade وapi بنجاح في CI**؛ تبديل الثيم وإعادة التوليد يحفظان تعديلات المستخدم اليدوية؛ beta يُعلن على Laravel News و Reddit.
 
 ## المرحلة 4 — PRO والإطلاق التجاري (6 أسابيع) → `v1.0`
 
