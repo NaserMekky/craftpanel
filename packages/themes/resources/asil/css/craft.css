@@ -1,0 +1,35 @@
+/*
+    Asil — CraftPanel default theme (MIT).
+    Published into your app as resources/css/craft.css — it is yours now.
+
+    Tailwind v4: the @source lines guarantee the generated panel views,
+    the Livewire components and Laravel's pagination views are scanned,
+    even in apps where automatic content detection skips them.
+*/
+
+@import "tailwindcss";
+
+@source "../views/**/*.{blade.php,php}";
+@source "../../app/Livewire/**/*.php";
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/views/*.blade.php";
+
+@theme {
+    /* Latin first, then Arabic-friendly fallbacks — no webfont downloads. */
+    --font-sans: "Inter", "Segoe UI", "Cairo", "Tajawal", "Noto Sans Arabic",
+        ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Alpine: hide elements until Alpine has booted. */
+[x-cloak] {
+    display: none !important;
+}
+
+/* Keep the scrollbar space stable in both directions. */
+html {
+    scrollbar-gutter: stable;
+}
+
+/* Digits line up in tables for both locales. */
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}

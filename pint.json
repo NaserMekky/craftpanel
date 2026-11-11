@@ -1,0 +1,4 @@
+{
+    "preset": "laravel",
+    "paths": ["packages", "tests", "e2e"]
+}

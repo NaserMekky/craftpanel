@@ -1,0 +1,464 @@
+<?php
+
+use CraftPanel\Blueprint\BlueprintLoader;
+use CraftPanel\Fields\FieldRegistry;
+use CraftPanel\Manifest\ManifestStore;
+use CraftPanel\Pipeline\Generator;
+use CraftPanel\Render\StubRenderer;
+use CraftPanel\Resolve\Resolver;
+use CraftPanel\Support\StackRegistry;
+
+/**
+ * The kitchen-sink scenario: the demo-app blueprints through the real
+ * Livewire stack, asserting the generated panel end to end.
+ */
+beforeEach(function () {
+    $this->demo = dirname(__DIR__, 2).'/demo-app';
+
+    $this->stacks = $this->app->make(StackRegistry::class);
+    $this->stack = $this->stacks->get('livewire');
+
+    $this->generator = new Generator(
+        new BlueprintLoader($this->demo),
+        new FieldRegistry,
+        new Resolver(new FieldRegistry),
+        $this->stacks,
+        new StubRenderer,
+    );
+
+    [$this->config, $this->modules] = $this->generator->load();
+
+    $this->outputDir = $this->tempDir('/app');
+
+    $this->manifest = new ManifestStore($this->outputDir.'/.craft/manifest.json');
+
+    $this->result = generate_panel();
+});
+
+/**
+ * Run one full generation pass against the demo blueprints.
+ */
+function generate_panel()
+{
+    $test = test();
+
+    $plan = $test->generator->plan($test->config, $test->modules, null, $test->manifest);
+
+    return $test->generator->execute($test->outputDir, $test->stack, $plan, $test->manifest);
+}
+
+/**
+ * The contents of the generated migration whose name contains $needle.
+ */
+function migration_named(string $needle): string
+{
+    $matches = glob(test()->outputDir.'/database/migrations/*'.$needle.'*.php') ?: [];
+
+    expect($matches)->toHaveCount(1);
+
+    return (string) file_get_contents($matches[0]);
+}
+
+/**
+ * @return array<string, string> relative path => sha1 of contents
+ */
+function snapshot_panel(): array
+{
+    $files = [];
+
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator(test()->outputDir, FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile()) {
+            continue;
+        }
+
+        $relative = str_replace(test()->outputDir.'/', '', $file->getPathname());
+
+        // The manifest records a generation timestamp, so it is expected to
+        // change on every run; only the generated panel must be stable.
+        if (str_starts_with($relative, '.craft/')) {
+            continue;
+        }
+
+        $files[$relative] = sha1_file($file->getPathname());
+    }
+
+    ksort($files);
+
+    return $files;
+}
+
+it('generates the whole kitchen-sink panel without conflicts', function () {
+    expect($this->result->conflicts)->toBe([])
+        ->and($this->result->created)->not->toBeEmpty()
+        ->and($this->result->skipped)->toBe([]);
+});
+
+it('writes the expected file set for every module and the project', function () {
+    $expected = [
+        // Client
+        'app/Models/Client.php',
+        'app/Policies/ClientPolicy.php',
+        'database/factories/ClientFactory.php',
+        'app/Livewire/Clients/Table.php',
+        'app/Livewire/Clients/Form.php',
+        'resources/views/livewire/clients/table.blade.php',
+        'resources/views/livewire/clients/form.blade.php',
+        'routes/craft/clients.php',
+        'tests/Feature/Craft/ClientTest.php',
+        'app/Http/Requests/StoreClientRequest.php',
+        'app/Http/Requests/UpdateClientRequest.php',
+        'lang/en/craft/clients.php',
+        'lang/ar/craft/clients.php',
+        // Project (relations + enums + pivot)
+        'app/Models/Project.php',
+        'app/Policies/ProjectPolicy.php',
+        'database/factories/ProjectFactory.php',
+        'app/Livewire/Projects/Table.php',
+        'app/Livewire/Projects/Form.php',
+        'resources/views/livewire/projects/table.blade.php',
+        'resources/views/livewire/projects/form.blade.php',
+        'routes/craft/projects.php',
+        'tests/Feature/Craft/ProjectTest.php',
+        'app/Http/Requests/StoreProjectRequest.php',
+        'app/Http/Requests/UpdateProjectRequest.php',
+        'app/Enums/ProjectStatus.php',
+        'lang/en/craft/projects.php',
+        'lang/ar/craft/projects.php',
+        // Task
+        'app/Models/Task.php',
+        'app/Policies/TaskPolicy.php',
+        'database/factories/TaskFactory.php',
+        'app/Livewire/Tasks/Table.php',
+        'app/Livewire/Tasks/Form.php',
+        'resources/views/livewire/tasks/table.blade.php',
+        'resources/views/livewire/tasks/form.blade.php',
+        'routes/craft/tasks.php',
+        'tests/Feature/Craft/TaskTest.php',
+        'app/Http/Requests/StoreTaskRequest.php',
+        'app/Http/Requests/UpdateTaskRequest.php',
+        'app/Enums/TaskPriority.php',
+        'lang/en/craft/tasks.php',
+        'lang/ar/craft/tasks.php',
+        // Tag (no pivot migration — declared on Project)
+        'app/Models/Tag.php',
+        'app/Policies/TagPolicy.php',
+        'database/factories/TagFactory.php',
+        'app/Livewire/Tags/Table.php',
+        'app/Livewire/Tags/Form.php',
+        'resources/views/livewire/tags/table.blade.php',
+        'resources/views/livewire/tags/form.blade.php',
+        'routes/craft/tags.php',
+        'tests/Feature/Craft/TagTest.php',
+        'app/Http/Requests/StoreTagRequest.php',
+        'app/Http/Requests/UpdateTagRequest.php',
+        'lang/en/craft/tags.php',
+        'lang/ar/craft/tags.php',
+        // Comment (morphTo)
+        'app/Models/Comment.php',
+        'app/Policies/CommentPolicy.php',
+        'database/factories/CommentFactory.php',
+        'app/Livewire/Comments/Table.php',
+        'app/Livewire/Comments/Form.php',
+        'resources/views/livewire/comments/table.blade.php',
+        'resources/views/livewire/comments/form.blade.php',
+        'routes/craft/comments.php',
+        'tests/Feature/Craft/CommentTest.php',
+        'app/Http/Requests/StoreCommentRequest.php',
+        'app/Http/Requests/UpdateCommentRequest.php',
+        'lang/en/craft/comments.php',
+        'lang/ar/craft/comments.php',
+        // Project-level files
+        'database/seeders/CraftPermissionsSeeder.php',
+        'resources/views/craft/navigation.blade.php',
+        'tests/Craft/CraftTestSupport.php',
+        'lang/en/craft/global.php',
+        'lang/ar/craft/global.php',
+    ];
+
+    foreach ($expected as $path) {
+        expect(is_file($this->outputDir.'/'.$path))->toBeTrue("missing [{$path}]");
+    }
+
+    // One migration per table — and exactly one pivot.
+    $migrations = array_map(
+        static fn (string $name): string => preg_replace('/^\d{4}_\d{2}_\d{2}_\d{6}_/', '', $name) ?? $name,
+        array_map('basename', glob($this->outputDir.'/database/migrations/*.php') ?: []),
+    );
+
+    expect($migrations)->toHaveCount(6)
+        ->toContain('create_clients_table.php')
+        ->toContain('create_comments_table.php')
+        ->toContain('create_projects_table.php')
+        ->toContain('create_tasks_table.php')
+        ->toContain('create_tags_table.php')
+        ->toContain('create_project_tag_table.php');
+
+    // No stub placeholder (`{{ word }}`) ever leaks into generated code —
+    // while genuine blade echoes (`{{ $var }}`, `{{ __('...') }}`) remain.
+    $generated = array_merge(
+        glob($this->outputDir.'/{app,database,routes,tests,lang}/**/*.php', GLOB_BRACE) ?: [],
+        glob($this->outputDir.'/resources/views/livewire/**/*.blade.php') ?: [],
+    );
+
+    expect($generated)->not->toBeEmpty();
+
+    foreach ($generated as $file) {
+        expect(preg_match('/\{\{ [a-zA-Z_][a-zA-Z0-9_]* \}\}/', (string) file_get_contents($file)))
+            ->toBe(0, "placeholder leaked into [{$file}]");
+    }
+});
+
+it('orders migrations so foreign keys always target existing tables', function () {
+    $sequenceOf = static function (string $needle): int {
+        foreach (glob(test()->outputDir.'/database/migrations/*.php') ?: [] as $file) {
+            $name = basename($file);
+
+            if (str_contains($name, $needle)) {
+                return (int) substr($name, 11, 6);
+            }
+        }
+
+        return PHP_INT_MAX;
+    };
+
+    expect($sequenceOf('create_clients_table'))->toBeLessThan($sequenceOf('create_projects_table'))
+        ->and($sequenceOf('create_tags_table'))->toBeLessThan($sequenceOf('create_project_tag_table'))
+        ->and($sequenceOf('create_projects_table'))->toBeLessThan($sequenceOf('create_project_tag_table'))
+        ->and($sequenceOf('create_projects_table'))->toBeLessThan($sequenceOf('create_tasks_table'));
+});
+
+it('builds models with relations, casts, fillable and soft deletes', function () {
+    $project = file_get_contents($this->outputDir.'/app/Models/Project.php');
+
+    expect($project)
+        ->toContain('class Project extends Model')
+        ->toContain('use HasFactory;')
+        ->toContain('use SoftDeletes;')
+        ->toContain("protected \$table = 'projects';")
+        ->toContain("'name',")
+        ->toContain("'budget',")
+        ->toContain("'client_id',")
+        ->toContain("'status' => \App\Enums\ProjectStatus::class,")
+        ->not->toContain("'is_active'"); // belongs to Client, not Project
+
+    // Relations.
+    expect($project)
+        ->toContain('public function client(): BelongsTo')
+        ->toContain('return $this->belongsTo(Client::class);')
+        ->toContain('public function tags(): BelongsToMany')
+        ->toContain("->withPivot(['note'])")
+        ->toContain('public function tasks(): HasMany')
+        ->toContain('public function comments(): MorphMany')
+        ->toContain("morphMany(Comment::class, 'commentable')");
+
+    $client = file_get_contents($this->outputDir.'/app/Models/Client.php');
+
+    expect($client)
+        ->toContain("'is_active',")
+        ->toContain('public function projects(): HasMany');
+
+    $comment = file_get_contents($this->outputDir.'/app/Models/Comment.php');
+
+    expect($comment)
+        ->toContain('public function commentable(): MorphTo')
+        ->toContain('return $this->morphTo();')
+        ->toContain("'body',")
+        ->toContain("'is_internal',");
+});
+
+it('declares morphs and belongsTo columns on the right migrations', function () {
+    $comments = migration_named('create_comments_table');
+
+    expect($comments)
+        ->toContain('$table->id();')
+        ->toContain("\$table->text('body');")
+        ->toContain("\$table->boolean('is_internal')->default(false);")
+        ->toContain("\$table->nullableMorphs('commentable');")
+        ->not->toContain('softDeletes'); // comments have no softDeletes
+
+    $projects = migration_named('create_projects_table');
+
+    expect($projects)
+        ->toContain("\$table->string('name', 120);")
+        ->toContain("\$table->string('status')->default('planning');")
+        ->toContain("\$table->decimal('budget', 10, 2)->nullable();")
+        ->toContain("\$table->date('start_date')->nullable();")
+        ->toContain("\$table->foreignId('client_id')->constrained('clients');")
+        ->toContain('$table->softDeletes();');
+
+    $clients = migration_named('create_clients_table');
+
+    expect($clients)
+        ->toContain("\$table->string('email', 120);")
+        ->toContain("\$table->boolean('is_active')->default(true);")
+        ->not->toContain("\$table->string('status')");
+
+    $pivot = migration_named('create_project_tag_table');
+
+    expect($pivot)
+        ->toContain("\$table->foreignId('project_id')->constrained('projects')->cascadeOnDelete();")
+        ->toContain("\$table->foreignId('tag_id')->constrained('tags')->cascadeOnDelete();")
+        ->toContain("\$table->string('note')->default('');");
+});
+
+it('generates backing enums for enum fields', function () {
+    $status = file_get_contents($this->outputDir.'/app/Enums/ProjectStatus.php');
+    $priority = file_get_contents($this->outputDir.'/app/Enums/TaskPriority.php');
+
+    expect($status)
+        ->toContain('enum ProjectStatus: string')
+        ->toContain("case Planning = 'planning';")
+        ->toContain("case Active = 'active';")
+        ->toContain("case OnHold = 'on_hold';")
+        ->toContain("case Done = 'done';")
+        ->toContain("case Cancelled = 'cancelled';")
+        ->and($priority)
+        ->toContain('enum TaskPriority: string')
+        ->toContain("case Low = 'low';")
+        ->toContain("case Medium = 'medium';")
+        ->toContain("case High = 'high';")
+        ->toContain("case Urgent = 'urgent';");
+});
+
+it('wires permissions into policies, routes and the seeder', function () {
+    $policy = file_get_contents($this->outputDir.'/app/Policies/ClientPolicy.php');
+
+    expect($policy)
+        ->toContain("return \$user->can('client.view');")
+        ->toContain("return \$user->can('client.create');")
+        ->toContain("return \$user->can('client.restore');")
+        ->toContain('public function viewAny(User $user): bool')
+        ->toContain('public function delete(User $user, Client $client): bool');
+
+    $routes = file_get_contents($this->outputDir.'/routes/craft/projects.php');
+
+    expect($routes)
+        ->toContain('permission:project.view')
+        ->toContain("->prefix('craft/projects')")
+        ->toContain("->name('craft.projects.')")
+        ->toContain('permission:project.create')
+        ->toContain('permission:project.update');
+
+    $seeder = file_get_contents($this->outputDir.'/database/seeders/CraftPermissionsSeeder.php');
+
+    foreach (['client', 'comment', 'project', 'tag', 'task'] as $module) {
+        expect($seeder)->toContain("'{$module}.view',");
+    }
+
+    expect($seeder)
+        ->toContain("'client.restore',")
+        ->toContain("'project.delete',")
+        ->toContain("'comment.create',")
+        ->not->toContain("'tag.restore',"); // tags have no softDeletes
+});
+
+it('bakes navigation links for every module', function () {
+    $navigation = file_get_contents($this->outputDir.'/resources/views/craft/navigation.blade.php');
+
+    foreach (['clients', 'projects', 'tasks', 'tags', 'comments'] as $link) {
+        expect($navigation)->toContain("craft/{$link}.title");
+    }
+});
+
+it('generates bilingual language files with field labels', function () {
+    $en = file_get_contents($this->outputDir.'/lang/en/craft/projects.php');
+    $ar = file_get_contents($this->outputDir.'/lang/ar/craft/projects.php');
+
+    expect($en)
+        ->toContain("'title' => 'Projects'")
+        ->toContain("'name' => 'Project name'")
+        ->toContain("'status' => 'Status'")
+        ->toContain("'client_id' => 'Clients'")
+        ->toContain("'tags' => 'Tags'")
+        ->toContain("'flash_saved' => 'Saved successfully.'")
+        ->and($ar)
+        ->toContain("'name' => 'اسم المشروع'")
+        ->toContain("'client_id' => 'Client'")
+        ->toContain("'flash_saved' => 'تم الحفظ بنجاح.'");
+
+    $globalEn = file_get_contents($this->outputDir.'/lang/en/craft/global.php');
+    $globalAr = file_get_contents($this->outputDir.'/lang/ar/craft/global.php');
+
+    expect($globalEn)->toContain("'logout' => 'Log out'")
+        ->and($globalAr)->toContain("'logout' => 'تسجيل الخروج'");
+});
+
+it('generates factories covering every column including morph parents', function () {
+    $project = file_get_contents($this->outputDir.'/database/factories/ProjectFactory.php');
+
+    expect($project)
+        ->toContain("'status' => fake()->randomElement(")
+        ->toContain("'client_id' => \App\Models\Client::factory(),")
+        ->toContain("'start_date' => fake()->date()");
+
+    $comment = file_get_contents($this->outputDir.'/database/factories/CommentFactory.php');
+
+    expect($comment)
+        ->toContain("'commentable_type' => 'App\\Models\\Project',")
+        ->toContain("'commentable_id' => \App\Models\Project::factory(),");
+});
+
+it('generates validation rules for every required column', function () {
+    $request = file_get_contents($this->outputDir.'/app/Http/Requests/StoreProjectRequest.php');
+
+    expect($request)
+        ->toContain("'name' => ['required', 'string', 'max:120']")
+        ->toContain("'status' => ['required', 'string', 'in:planning,active,on_hold,done,cancelled']")
+        ->toContain("'client_id' => ['required', 'integer', 'exists:clients,id']")
+        ->toContain("'budget' => ['nullable', 'numeric']")
+        ->toContain("'tags' => ['present', 'array']")
+        ->toContain("'tags.*' => ['integer', 'exists:tags,id']");
+});
+
+it('regenerates idempotently with stable migration names', function () {
+    $before = snapshot_panel();
+
+    $result = generate_panel();
+
+    expect($result->created)->toBe([])
+        ->and($result->conflicts)->toBe([])
+        ->and($result->updated)->not->toBeEmpty()
+        ->and(snapshot_panel())->toBe($before);
+});
+
+it('preserves custom regions across regeneration', function () {
+    $model = $this->outputDir.'/app/Models/Project.php';
+
+    file_put_contents($model, str_replace(
+        '// Anything you write between these markers survives `php artisan craft:generate`.',
+        'public function isLate(): bool { return true; }',
+        (string) file_get_contents($model),
+    ));
+
+    generate_panel();
+
+    expect(file_get_contents($model))->toContain('public function isLate(): bool { return true; }');
+});
+
+it('refuses to clobber hand-edited generated files and reports conflicts', function () {
+    $policy = $this->outputDir.'/app/Policies/ProjectPolicy.php';
+
+    file_put_contents($policy, '<?php // hand-edited');
+
+    $result = generate_panel();
+
+    expect($result->conflicts)->toBe(['app/Policies/ProjectPolicy.php'])
+        ->and(file_get_contents($policy))->toBe('<?php // hand-edited');
+});
+
+it('keeps the theme layout untouched by generation', function () {
+    // The Asil layout is published by craft:install, never generated —
+    // generation must not write into resources/views/craft/layouts at all.
+    expect(is_dir($this->outputDir.'/resources/views/craft/layouts'))->toBeFalse();
+
+    $manifest = $this->manifest->read();
+
+    expect($manifest['stack'])->toBe('livewire')
+        ->and($manifest['theme'])->toBe('asil')
+        ->and($manifest['files'])->toHaveKey('app/Models/Project.php')
+        ->and($manifest['files']['app/Models/Project.php']['module'])->toBe('project');
+});

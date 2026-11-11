@@ -1,0 +1,12 @@
+# CraftFlow — CraftPanel kitchen-sink blueprint
+#
+# Copy this folder into a fresh Laravel 12/13 app (see README.md),
+# run `php artisan craft:install` + `php artisan craft:generate`,
+# and you get a bilingual (EN/AR) project-tracking panel.
+schema: 1
+project:
+  name: CraftFlow
+  stack: livewire        # one stack per project (v1)
+  theme: asil            # see THEMES.md — switching is safe
+  locales: [en, ar]
+  default_locale: en

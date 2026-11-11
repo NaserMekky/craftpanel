@@ -1,0 +1,13 @@
+<div class="col-span-12 sm:col-span-{{ span }}">
+    <label for="{{ name }}" class="mb-1 block text-sm font-medium text-gray-700">
+        {{ label }}
+    </label>
+    <input
+        id="{{ name }}"
+        type="color"
+        wire:model="{{ name }}"
+        class="h-10 w-20 cursor-pointer rounded-lg border border-gray-300 bg-white p-1"
+    >
+{{ help }}
+    @error('{{ name }}') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+</div>

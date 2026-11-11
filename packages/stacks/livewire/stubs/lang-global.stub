@@ -1,0 +1,17 @@
+<?php
+
+return [
+    'panel' => '{{ panelTitle }}',
+    'dashboard' => '{{ dashboard }}',
+    'search' => '{{ search }}',
+    'actions' => '{{ actions }}',
+    'create' => '{{ create }}',
+    'edit' => '{{ edit }}',
+    'save' => '{{ save }}',
+    'cancel' => '{{ cancel }}',
+    'delete' => '{{ delete }}',
+    'confirm_delete' => '{{ confirmDelete }}',
+    'empty' => '{{ empty }}',
+    'logout' => '{{ logout }}',
+    'no_results' => '{{ noResults }}',
+];

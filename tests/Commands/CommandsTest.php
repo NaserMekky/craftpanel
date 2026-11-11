@@ -1,0 +1,300 @@
+<?php
+
+use Illuminate\Support\Facades\File;
+
+/**
+ * Command-level tests run real artisan commands against the testbench
+ * skeleton, so every test must leave the skeleton exactly as it found it.
+ */
+beforeEach(function () {
+    // Snapshot the two skeleton files craft:install is allowed to patch.
+    $this->providersBackup = is_file(base_path('bootstrap/providers.php'))
+        ? file_get_contents(base_path('bootstrap/providers.php'))
+        : null;
+    $this->userBackup = is_file(base_path('app/Models/User.php'))
+        ? file_get_contents(base_path('app/Models/User.php'))
+        : null;
+
+    // A fresh blueprint to generate from.
+    $this->writeProjectConfig(base_path(), ['name' => 'Command App']);
+    $this->writeModule(base_path(), 'project.yaml', $this->baseModule('Project', [
+        'fields' => [
+            ['name' => 'name', 'type' => 'string', 'rules' => ['required', 'max:120']],
+            ['name' => 'code', 'type' => 'string', 'nullable' => true, 'rules' => ['max:30']],
+            ['name' => 'status', 'type' => 'enum', 'options' => ['draft', 'done'], 'rules' => ['required']],
+        ],
+    ]));
+    $this->writeModule(base_path(), 'tag.yaml', $this->baseModule('Tag'));
+});
+
+afterEach(function () {
+    // 1. Remove every generated file listed in the manifest (+ .bak).
+    $manifestPath = base_path('.craft/manifest.json');
+
+    if (is_file($manifestPath)) {
+        $manifest = json_decode((string) file_get_contents($manifestPath), true) ?: [];
+
+        foreach (array_keys($manifest['files'] ?? []) as $path) {
+            foreach ([base_path($path), base_path($path.'.bak')] as $target) {
+                if (is_file($target)) {
+                    @unlink($target);
+                }
+            }
+        }
+    }
+
+    // 2. Remove non-generated / installed paths the commands may own.
+    foreach ([
+        'craft.yaml',
+        'craft',
+        '.craft',
+        'app/Providers/CraftPanelServiceProvider.php',
+        'app/Enums',
+        'app/Livewire',
+        'app/Policies',
+        'database/seeders/CraftPermissionsSeeder.php',
+        'database/factories',
+        'resources/views/craft',
+        'resources/views/livewire',
+        'resources/css/craft.css',
+        'routes/craft',
+        'tests/Feature/Craft',
+        'tests/Craft',
+        'lang/en/craft',
+        'lang/ar',
+    ] as $relative) {
+        craft_remove_path(base_path($relative));
+    }
+
+    foreach (['lang/en', 'lang', 'database/seeders', 'database/migrations', 'tests/Feature', 'app/Http/Requests'] as $maybeEmpty) {
+        @rmdir(base_path($maybeEmpty));
+    }
+
+    // 3. Restore the patched skeleton files.
+    if ($this->providersBackup !== null) {
+        file_put_contents(base_path('bootstrap/providers.php'), $this->providersBackup);
+    }
+
+    if ($this->userBackup !== null) {
+        file_put_contents(base_path('app/Models/User.php'), $this->userBackup);
+    } elseif (is_file(base_path('app/Models/User.php'))) {
+        @unlink(base_path('app/Models/User.php'));
+    }
+
+    @rmdir(base_path('app/Models'));
+});
+
+it('validates healthy blueprints', function () {
+    $this->artisan('craft:validate')
+        ->expectsOutputToContain('Blueprints are valid')
+        ->assertExitCode(0);
+});
+
+it('reports friendly validation failures', function () {
+    $this->writeModule(base_path(), 'broken.yaml', $this->baseModule('Broken', [
+        'fields' => [['name' => 'mood', 'type' => 'vibe']],
+    ]));
+
+    $this->artisan('craft:validate')
+        ->expectsOutputToContain('unknown type [vibe]')
+        ->assertExitCode(1);
+});
+
+it('creates a blueprint via craft:make and generates it immediately', function () {
+    $this->artisan('craft:make', [
+        'module' => 'Task',
+        '--fields' => 'title:string, priority:enum?options=low|high',
+    ])->assertExitCode(0);
+
+    $blueprint = (string) file_get_contents(base_path('craft/modules/task.yaml'));
+
+    expect($blueprint)
+        ->toContain('module: Task')
+        ->toContain('{name: title, type: string')
+        ->toContain('type: enum')
+        ->toContain('options: [low, high]')
+        ->and(is_file(base_path('app/Models/Task.php')))->toBeTrue()
+        ->and(is_file(base_path('app/Enums/TaskPriority.php')))->toBeTrue()
+        ->and(is_file(base_path('app/Livewire/Tasks/Table.php')))->toBeTrue()
+        ->and(is_file(base_path('routes/craft/tasks.php')))->toBeTrue();
+});
+
+it('refuses to overwrite an existing blueprint via craft:make', function () {
+    $this->artisan('craft:make', ['module' => 'Project'])
+        ->expectsOutputToContain('already exists')
+        ->assertExitCode(1);
+});
+
+it('rejects invalid module names via craft:make', function () {
+    $this->artisan('craft:make', ['module' => '123'])
+        ->expectsOutputToContain('not a valid StudlyCase')
+        ->assertExitCode(1);
+});
+
+it('generates every module file plus the manifest', function () {
+    $this->artisan('craft:generate')
+        ->expectsOutputToContain('0 conflicts')
+        ->assertExitCode(0);
+
+    expect(is_file(base_path('app/Models/Project.php')))->toBeTrue()
+        ->and(is_file(base_path('app/Enums/ProjectStatus.php')))->toBeTrue()
+        ->and(is_file(base_path('app/Policies/TagPolicy.php')))->toBeTrue()
+        ->and(is_file(base_path('routes/craft/projects.php')))->toBeTrue()
+        ->and(is_file(base_path('lang/en/craft/global.php')))->toBeTrue()
+        ->and(is_file(base_path('tests/Craft/CraftTestSupport.php')))->toBeTrue()
+        ->and(is_file(base_path('.craft/manifest.json')))->toBeTrue();
+
+    $manifest = json_decode((string) file_get_contents(base_path('.craft/manifest.json')), true);
+
+    expect($manifest['stack'])->toBe('livewire')
+        ->and(array_keys($manifest['files']))->toContain('app/Models/Project.php');
+});
+
+it('generates a single module when given its name', function () {
+    $this->artisan('craft:generate', ['module' => 'tag'])->assertExitCode(0);
+
+    expect(is_file(base_path('app/Models/Tag.php')))->toBeTrue()
+        ->and(is_file(base_path('app/Models/Project.php')))->toBeFalse();
+});
+
+it('writes nothing on dry runs', function () {
+    $this->artisan('craft:generate', ['--dry-run' => true])
+        ->expectsOutputToContain('Dry run')
+        ->assertExitCode(0);
+
+    expect(is_file(base_path('app/Models/Project.php')))->toBeFalse()
+        ->and(is_file(base_path('.craft/manifest.json')))->toBeFalse();
+});
+
+it('regenerates idempotently instead of creating duplicates', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    $before = json_decode((string) file_get_contents(base_path('.craft/manifest.json')), true)['files'];
+    $modelBefore = file_get_contents(base_path('app/Models/Project.php'));
+
+    // A zero exit code means the command found no conflicts; it returns
+    // FAILURE as soon as any generated file was modified by hand.
+    $this->artisan('craft:generate')
+        ->expectsOutputToContain('0 created')
+        ->assertExitCode(0);
+
+    $after = json_decode((string) file_get_contents(base_path('.craft/manifest.json')), true)['files'];
+
+    expect(array_keys($after))->toBe(array_keys($before))
+        ->and(file_get_contents(base_path('app/Models/Project.php')))->toBe($modelBefore);
+});
+
+it('fails loudly when a generated file was hand-edited, and --force recovers', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    file_put_contents(base_path('app/Models/Project.php'), '<?php // hand-edited');
+
+    $this->artisan('craft:generate')
+        ->expectsOutputToContain('1 conflicts')
+        ->assertExitCode(1);
+
+    // The hand edit survived untouched.
+    expect(file_get_contents(base_path('app/Models/Project.php')))->toBe('<?php // hand-edited');
+
+    $this->artisan('craft:generate', ['--force' => true])
+        ->expectsOutputToContain('0 conflicts')
+        ->assertExitCode(0);
+
+    expect(file_get_contents(base_path('app/Models/Project.php')))->not->toBe('<?php // hand-edited')
+        ->and(is_file(base_path('app/Models/Project.php.bak')))->toBeTrue()
+        ->and(file_get_contents(base_path('app/Models/Project.php.bak')))->toBe('<?php // hand-edited');
+});
+
+it('fails when the configured stack is not installed', function () {
+    $this->writeProjectConfig(base_path(), ['stack' => 'bogus']);
+
+    $this->artisan('craft:generate')
+        ->expectsOutputToContain('Stack [bogus] is not installed')
+        ->assertExitCode(1);
+});
+
+it('previews the plan via craft:diff', function () {
+    $this->artisan('craft:diff')
+        ->expectsOutputToContain('app/Models/Project.php')
+        ->assertExitCode(0);
+});
+
+it('rolls back one module while leaving others intact', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    $this->artisan('craft:rollback', ['module' => 'project'])
+        ->assertExitCode(0);
+
+    expect(is_file(base_path('app/Models/Project.php')))->toBeFalse()
+        ->and(is_file(base_path('app/Models/Project.php.bak')))->toBeTrue()
+        ->and(is_file(base_path('app/Models/Tag.php')))->toBeTrue()
+        ->and(is_file(base_path('lang/en/craft/global.php')))->toBeTrue(); // project-level file survives
+
+    $manifest = json_decode((string) file_get_contents(base_path('.craft/manifest.json')), true);
+
+    expect(array_keys($manifest['files']))->not->toContain('app/Models/Project.php')
+        ->and(array_keys($manifest['files']))->toContain('app/Models/Tag.php');
+});
+
+it('installs the theme, provider and registration into the skeleton', function () {
+    unlink(base_path('craft.yaml'));
+    File::deleteDirectory(base_path('craft'));
+
+    // The testbench skeleton ships without an application User model.
+    if (! is_file(base_path('app/Models/User.php'))) {
+        @mkdir(base_path('app/Models'), 0777, true);
+
+        file_put_contents(base_path('app/Models/User.php'), <<<'PHP'
+<?php
+
+namespace App\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    use HasFactory, Notifiable;
+}
+PHP);
+    }
+
+    $this->artisan('craft:install')
+        ->assertExitCode(0);
+
+    expect(is_file(base_path('craft.yaml')))->toBeTrue()
+        ->and(is_file(base_path('resources/views/craft/layouts/app.blade.php')))->toBeTrue()
+        ->and(is_file(base_path('resources/css/craft.css')))->toBeTrue()
+        ->and(is_file(base_path('app/Providers/CraftPanelServiceProvider.php')))->toBeTrue();
+
+    expect(file_get_contents(base_path('bootstrap/providers.php')))
+        ->toContain('CraftPanelServiceProvider')
+        ->and(file_get_contents(base_path('app/Models/User.php')))->toContain('HasRoles');
+});
+
+it('is safe to run craft:install twice', function () {
+    unlink(base_path('craft.yaml'));
+
+    $this->artisan('craft:install')->assertExitCode(0);
+    $this->artisan('craft:install')->assertExitCode(0);
+
+    expect(substr_count(
+        (string) file_get_contents(base_path('bootstrap/providers.php')),
+        'CraftPanelServiceProvider::class',
+    ))->toBe(1);
+});
+
+// ── helpers ─────────────────────────────────────────────────────────────────
+
+function craft_remove_path(string $path): void
+{
+    if (is_dir($path)) {
+        File::deleteDirectory($path);
+
+        return;
+    }
+
+    if (is_file($path)) {
+        @unlink($path);
+    }
+}

@@ -1,0 +1,169 @@
+# 4️⃣ مواصفات صيغة الـ Blueprint (v1)
+
+---
+
+## 1. الفلسفة
+
+- **YAML لأنها:** بشرية القراءة والتحرير، diff-friendly في الـ Git، بدون حالة خفية.
+- ملف واحد لكل موديول في `craft/modules/<module>.yaml` + ملف `craft.yaml` عام للمشروع.
+- الصيغة **مُرقّمة** (`schema: 1`) مع مسار ترقية (`craft:upgrade-blueprints`) — لن نكسر ملفات المستخدمين أبدًا.
+
+## 2. مثال كامل موثّق (موديول Project بعلاقات)
+
+```yaml
+# craft.yaml — إعدادات المشروع العامة
+schema: 1
+project:
+  name: TaskFlow
+  stack: livewire          # livewire (MVP) | blade (م.3) | filament | inertia (لاحقًا) — ستاك واحد لكل مشروع
+  theme: asil              # asil (افتراضي RTL-first) | tabler-lite | windmill … — التبديل = إعادة توليد آمنة
+  locale:
+    default: en
+    extra: [ar]            # يولّد lang/en + lang/ar لكل موديول
+  auth:
+    scaffold: true         # يولّد تسجيل دخول/استعادة كلمة مرور لوحة الإدارة
+  navigation:
+    brand: TaskFlow Admin
+```
+
+```yaml
+# craft/modules/project.yaml
+schema: 1
+module: Project            # مفرد — يُشتق منه كل الأسماء تلقائيًا
+table: projects            # اختياري — يُستنبط
+model: App\Models\Project  # اختياري — يُستنبط
+softDeletes: true
+timestamps: true
+uuid: false                # أو ulid: true
+permissions: [view, create, update, delete, restore]   # أو all
+navigation:
+  group: Operations
+  icon: heroicon-o-folder-open
+  order: 10
+fields:
+  - name: title
+    type: string           # انظر جدول الأنواع أدناه
+    length: 191
+    unique: true
+    rules: [required, min:3, max:191]
+    list:                  # إعدادات عمود الجدول
+      show: true
+      searchable: true
+      sortable: true
+    form:
+      colSpan: 2           # من 12 (شبكة Tailwind)
+    label:                 # ترجمات — تلقائية عند الغياب
+      en: Title
+      ar: العنوان
+  - name: description
+    type: rich-editor      # محرر نصوص غني
+    list: {show: false}
+    rules: [nullable]
+  - name: status
+    type: enum
+    options: [draft, active, archived]
+    default: draft
+    list: {show: true, badge: true}
+    rules: [required]
+  - name: deadline
+    type: date
+    nullable: true
+    list: {sortable: true}
+  - name: budget
+    type: currency         # decimal 10,2 + تنسيق عرض
+    nullable: true
+  - name: client_id        # علاقة → حقل select
+    type: relation
+    relation: belongsTo
+    related: Client
+    display: name          # الحقل المعروض في القائمة المنسدلة
+    foreignKey: client_id
+    rules: [required]
+  - name: tags
+    type: relation
+    relation: belongsToMany
+    related: Tag
+    display: name
+    pivot:                # إصلاح ضعف QuickAdminPanel الشهير
+      fields:
+        - {name: order, type: integer, default: 0}
+    list: {show: false}
+  - name: attachments
+    type: file             # spatie medialibrary عند تفعيل موديول الوسائط
+    multiple: true
+    list: {show: false}
+  - name: is_featured
+    type: boolean
+    default: false
+    list: {show: true}
+relations:                # علاقات بدون حقول نموذج (تظهر كـ tabs داخلية)
+  - type: hasMany
+    related: Task
+    foreignKey: project_id
+    tab: {label: Tasks, order: 1}    # إدارة تفاصيل المهام داخل صفحة المشروع
+  - type: morphMany
+    related: Comment
+    name: comments
+```
+
+## 3. جدول أنواع الحقول (الـ MVP بالخط العريض)
+
+| النوع | عمود DB | Widget في النموذج | عمود القائمة | ملاحظات |
+|---|---|---|---|---|
+| **string** | varchar(n) | input text | نص | |
+| **text** | text | textarea | نص مقطوع | |
+| **rich-editor** | longText | محرر تيني/تريكس | HTML آمن | |
+| **markdown** | longText | محرر ماركداون | rendered | |
+| **integer** / **decimal** / **currency** | int / decimal | number / currency input | قيمة منسّقة | currency يدعم رموز عربية |
+| **boolean** | boolean | toggle | ✓/✗ | |
+| **date** / **datetime** / **time** | date / dateTime / time | picker | منسّق حسب اللocale | عرض هجري اختياري |
+| **enum** | string + PHP Enum | select | badge ملوّن | يولّد `app/Enums/*` |
+| **select** (من مصفوفة) | string | select | نص | بدون Enum |
+| **multiselect** / **tags** | json | checkboxes / tags-input | عدد | |
+| **email** / **phone** / **url** / **password** | varchar | inputs مخصصة | قيمة | phone بتحقق عربي اختياري |
+| **image** / **file** | — (medialibrary) | upload + preview | thumbnail | يحتاج موديول الوسائط |
+| **relation** | FK حسب العلاقة | select / multiselect | اسم العرض | انظر جدول العلاقات |
+| **color** | char(7) | color picker | نقطة لون | |
+| **json** | json | key-value editor | — | |
+| **uuid** | uuid | نص للقراءة | نص | |
+
+> الأنواع المتبقية للمرحلة 2–3 (key-value مركّب، repeater، builder blocks، computed (readonly من accessor)…)
+
+## 4. العلاقات المدعومة في MVP
+
+| العلاقة | توليد DB | توليد نموذج | توليد واجهة |
+|---|---|---|---|
+| belongsTo | عمود FK (+ index) | دالة علاقة | select في النموذج، عمود عرض في الجدول |
+| hasMany | عمود FK في الجانب الآخر | دالة علاقة | tab تفاصيل داخل صفحة العرض/التعديل |
+| belongsToMany | جدول pivot (+pivot fields ✅) | دالة + withPivot | multiselect مع تحرير pivot |
+| hasOne | عمود FK فريد | دالة علاقة | حقول مضمّنة في نفس النموذج |
+| morphMany / morphTo (م.3) | أعمدة morph | دالة علاقة | عرض مبسّط |
+
+**قواعد ذكية في مرحلة Resolve:** اكتشاف التبعيات الدائرية بين الجداول، ترتيب الترحيلات topologically، منع FK لجدول غير معرف، اقتراح `index()` تلقائيًا لكل عمود FK وحقول البحث.
+
+## 5. من `rules` إلى كل شيء (مبدأ المصدر الواحد)
+
+كتابة الحقل مرة واحدة تولّد:
+1. **قيد الترحيل:** `required` → ليس nullable؛ `unique` → فهرس فريد؛ `min/max` → طول العمود؛ `in:…` → enum.
+2. **قواعد الـ Request:** حرفيًا + قواعد علاقة (`exists:clients,id`).
+3. **تحقق الواجهة (Livewire):** `#[Validate]` attributes أو rules property.
+4. **ملفات الترجمة:** مفاتيح الأسماء والرسائل لكل لغة مفعّلة.
+
+## 6. أوامر الـ CLI (عقد الواجهة للمطور)
+
+| الأمر | الوظيفة |
+|---|---|
+| `craft:install` | تثبيت الأساس (config, providers, Tailwind preset, auth scaffold اختياري, قوائم) |
+| `craft:make Project` | إنشاء `craft/modules/project.yaml` مبدئي + توليد فوري |
+| `craft:generate` | توليد/تحديث **كل** الموديولات (يمر بالـ Pipeline كاملًا) |
+| `craft:generate project` | توليد موديول واحد فقط |
+| `craft:diff` | **معاينة بدون كتابة** — ماذا سيتغير بالضبط (dry-run) |
+| `craft:validate` | فحص الـ blueprints وإظهار كل الأخطاء دفعة واحدة |
+| `craft:rollback project` | حذف ملفات موديول (مع حماية المناطق المحمية + `.bak`) |
+| `craft:module:export / import` | تصدير/استيراد موديول كـ YAML واحد (مشاركة القوالب) |
+
+## 7. أدوات إدارة دورة الحياة (ما يجعله "نظام إدارة مشاريع" وليس سكربت توليد)
+
+- `craft:status` — لوحة نصية: الموديولات، آخر توليد، ملفات متضاربة مع تعديلات يدوية، تحديثات blueprint غير مولّدة بعد.
+- `craft.lock` + `.craft/manifest.json` — نقطة مرجعية لإعادة التوليد (تُضاف للـ Git).
+- تكامل Git موصى به: الـ blueprints والـ manifest وملفات اللغة تُراجع كـ PR عادي — **التوليد نفسه يمكن أن يكون خطوة CI** (توليد ثم `git diff --exit-code` لضمان أن المُصرف متزامن مع الـ blueprints — مثل `swiftlint`/`openapi generate` في ثقافات الفرق).

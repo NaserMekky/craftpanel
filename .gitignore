@@ -1,0 +1,16 @@
+/node_modules
+/vendor
+/composer.lock
+/.phpunit.cache
+/.phpunit.result.cache
+/dist
+/build
+/.idea
+/.vscode
+.DS_Store
+*.log
+.env
+.env.testing
+/demo-app/vendor
+/demo-app/.env
+/e2e/.app

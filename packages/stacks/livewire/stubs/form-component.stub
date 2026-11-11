@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Livewire\{{ pluralStudly }};
+
+use App\Models\{{ module }};
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+
+#[Layout('craft.layouts.app')]
+class Form extends Component
+{
+    public ?{{ module }} ${{ variable }} = null;
+{{ props }}
+    public function mount(?{{ module }} ${{ variable }} = null): void
+    {
+        // The container resolves class-typed parameters to a fresh model even
+        // when the route has no parameter, so treat a non-existing model as null.
+        $this->{{ variable }} = ${{ variable }} instanceof {{ module }} && ${{ variable }}->exists
+            ? ${{ variable }}
+            : null;
+
+        if ($this->{{ variable }} !== null) {
+{{ hydrateLines }}
+        }
+    }
+
+    /**
+     * The validation rules shared with the generated FormRequests.
+     *
+     * @return array<string, list<string>>
+     */
+    public function rules(): array
+    {
+        return [
+{{ rulesLines }}
+        ];
+    }
+
+    public function save(): void
+    {
+        $validated = collect($this->validate())->except({{ pivotExcept }})->all();
+
+        if ($this->{{ variable }} !== null) {
+            $this->{{ variable }}->update($validated);
+        } else {
+            $this->{{ variable }} = {{ module }}::create($validated);
+        }
+{{ syncLines }}
+        session()->flash('craft.message', __('craft/{{ pluralSnake }}.flash_saved'));
+
+        $this->redirect(route('craft.{{ pluralSnake }}.index'));
+    }
+
+    public function render()
+    {
+        return view('livewire.{{ pluralSnake }}.form', [
+{{ renderData }}
+        ]);
+    }
+
+    // @craft:custom start
+    // Add your own methods here — they survive every regeneration.
+    // @craft:custom end
+}

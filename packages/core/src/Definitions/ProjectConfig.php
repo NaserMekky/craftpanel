@@ -1,0 +1,39 @@
+<?php
+
+namespace CraftPanel\Definitions;
+
+final class ProjectConfig
+{
+    /**
+     * @param  list<string>  $locales
+     */
+    public function __construct(
+        public readonly string $name = 'Craft App',
+        public readonly string $stack = 'livewire',
+        public readonly string $theme = 'asil',
+        public readonly array $locales = ['en'],
+        public readonly string $defaultLocale = 'en',
+        public readonly int $schema = 1,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $raw
+     */
+    public static function fromArray(array $raw): self
+    {
+        $project = $raw['project'] ?? [];
+
+        $locales = array_values(array_filter(
+            array_map('strval', (array) ($project['locales'] ?? ['en'])),
+        ));
+
+        return new self(
+            name: strval($project['name'] ?? 'Craft App'),
+            stack: strval($project['stack'] ?? 'livewire'),
+            theme: strval($project['theme'] ?? 'asil'),
+            locales: $locales === [] ? ['en'] : $locales,
+            defaultLocale: strval($project['default_locale'] ?? $locales[0] ?? 'en'),
+            schema: intval($raw['schema'] ?? 1),
+        );
+    }
+}

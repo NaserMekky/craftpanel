@@ -1,0 +1,25 @@
+{
+    "name": "craftpanel/ui-builder",
+    "description": "CraftPanel local UI Builder — a Livewire-powered visual blueprint editor bundled with the CLI (placeholder, shipping in Phase 2)",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "craftpanel/core": "^0.1|^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "CraftPanel\\Builder\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "CraftPanel\\Builder\\BuilderServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

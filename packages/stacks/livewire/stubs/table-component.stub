@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Livewire\{{ pluralStudly }};
+
+use App\Models\{{ module }};
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Layout('craft.layouts.app')]
+class Table extends Component
+{
+    use WithPagination;
+
+    public string $search = '';
+
+    public string $sortField = 'id';
+
+    public string $sortDirection = 'asc';
+{{ filterProps }}
+    /**
+     * Columns that may be sorted through the table header.
+     *
+     * @var list<string>
+     */
+    protected array $sortable = [
+{{ sortableList }}
+    ];
+
+    public function sortBy(string $field): void
+    {
+        if ($this->sortField === $field) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+
+            return;
+        }
+
+        $this->sortField = $field;
+        $this->sortDirection = 'asc';
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    protected function query()
+    {
+        return {{ module }}::query()
+{{ eagerLoads }}
+            ->when($this->search !== '', function ($query): void {
+                $query->where(function ($query): void {
+{{ searchLines }}
+                });
+            })
+{{ filterLines }}
+            ->when(in_array($this->sortField, $this->sortable, true), function ($query): void {
+                $query->orderBy($this->sortField, $this->sortDirection);
+            });
+    }
+
+    public function delete(int $id): void
+    {
+        ${{ variable }} = {{ module }}::findOrFail($id);
+
+        Gate::authorize('delete', ${{ variable }});
+
+        ${{ variable }}->delete();
+
+        session()->flash('craft.message', __('craft/{{ pluralSnake }}.flash_deleted'));
+    }
+
+    public function render()
+    {
+        return view('livewire.{{ pluralSnake }}.table', [
+{{ renderData }}
+        ]);
+    }
+
+    // @craft:custom start
+    // Add your own methods here — they survive every regeneration.
+    // @craft:custom end
+}

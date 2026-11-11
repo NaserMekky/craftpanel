@@ -1,0 +1,63 @@
+{
+    "name": "craftpanel/craftpanel",
+    "description": "CraftPanel monorepo — local-first Laravel CRUD & admin panel generator (development repository)",
+    "type": "project",
+    "license": "MIT",
+    "keywords": ["laravel", "crud", "generator", "admin-panel", "scaffolding"],
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/core",
+            "options": { "versions": { "craftpanel/core": "0.1.0" } }
+        },
+        {
+            "type": "path",
+            "url": "packages/stacks/*",
+            "options": {
+                "versions": {
+                    "craftpanel/stack-livewire": "0.1.0",
+                    "craftpanel/stack-blade": "0.1.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "packages/themes",
+            "options": { "versions": { "craftpanel/themes": "0.1.0" } }
+        },
+        {
+            "type": "path",
+            "url": "packages/ui-builder",
+            "options": { "versions": { "craftpanel/ui-builder": "0.1.0" } }
+        }
+    ],
+    "require": {
+        "craftpanel/core": "^0.1",
+        "craftpanel/stack-livewire": "^0.1",
+        "craftpanel/themes": "^0.1"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0",
+        "pestphp/pest": "^3.0",
+        "laravel/pint": "^1.15"
+    },
+    "autoload": {
+        "psr-4": {
+            "CraftPanel\\": "packages/core/src/",
+            "CraftPanel\\Stacks\\Livewire\\": "packages/stacks/livewire/src/",
+            "CraftPanel\\Themes\\": "packages/themes/src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CraftPanel\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "sort-packages": true
+    },
+    "prefer-stable": true
+}

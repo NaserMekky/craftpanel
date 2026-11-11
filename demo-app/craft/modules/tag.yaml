@@ -1,0 +1,20 @@
+schema: 1
+module: Tag
+permissions: [view, create, update, delete]
+fields:
+  - name: name
+    type: string
+    rules: [required, max:60]
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Tag, ar: الوسم}
+
+  - name: color
+    type: color
+    nullable: true
+    list: {show: true}
+    form: {colSpan: 6}
+    label: {en: Color, ar: اللون}
+
+# The Project ↔ Tag pivot is declared on the Project blueprint; declaring a
+# belongsToMany on both sides would duplicate the pivot migration.

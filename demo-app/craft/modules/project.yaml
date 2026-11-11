@@ -1,0 +1,75 @@
+schema: 1
+module: Project
+softDeletes: true
+permissions: [view, create, update, delete, restore]
+fields:
+  - name: name
+    type: string
+    rules: [required, max:120]
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Project name, ar: اسم المشروع}
+
+  - name: code
+    type: string
+    nullable: true
+    rules: [max:30]
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Code, ar: الرمز}
+
+  - name: status
+    type: enum
+    options: [planning, active, on_hold, done, cancelled]
+    default: planning
+    rules: [required]
+    list: {show: true, sortable: true, badge: true, filter: true}
+    form: {colSpan: 6}
+    label: {en: Status, ar: الحالة}
+
+  - name: budget
+    type: currency
+    nullable: true
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Budget, ar: الميزانية}
+
+  - name: start_date
+    type: date
+    nullable: true
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Start date, ar: تاريخ البدء}
+
+  - name: due_date
+    type: date
+    nullable: true
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Due date, ar: تاريخ الاستحقاق}
+
+  - name: description
+    type: text
+    nullable: true
+    list: {show: false}
+    form: {colSpan: 12}
+    label: {en: Description, ar: الوصف}
+
+relations:
+  - type: belongsTo
+    related: Client
+    display: name
+
+  - type: belongsToMany
+    related: Tag
+    display: name
+    pivot:
+      fields:
+        - {name: note, type: string, default: ''}
+
+  - type: hasMany
+    related: Task
+
+  - type: morphMany
+    related: Comment
+    name: commentable

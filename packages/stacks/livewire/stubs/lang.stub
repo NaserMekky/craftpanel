@@ -1,0 +1,13 @@
+<?php
+
+return [
+    'title' => '{{ title }}',
+    'title_singular' => '{{ titleSingular }}',
+    'create' => '{{ create }}',
+    'edit' => '{{ edit }}',
+    'flash_saved' => '{{ flashSaved }}',
+    'flash_deleted' => '{{ flashDeleted }}',
+    'fields' => [
+{{ fieldLabels }}
+    ],
+];

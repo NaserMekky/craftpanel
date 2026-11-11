@@ -1,0 +1,65 @@
+<?php
+
+use App\Livewire\{{ pluralStudly }}\Form;
+use App\Livewire\{{ pluralStudly }}\Table;
+use App\Models\{{ module }};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+it('lists {{ pluralSnake }}', function () {
+    {{ module }}::factory()->count(3)->create();
+
+    Livewire::actingAs(CraftTestSupport::user('{{ permission }}.view'))
+        ->test(Table::class)
+        ->assertOk();
+});
+
+it('shows the create form', function () {
+    Livewire::actingAs(CraftTestSupport::user('{{ permission }}.create'))
+        ->test(Form::class)
+        ->assertOk();
+});
+
+it('creates a {{ variable }}', function () {
+{{ clientSetup }}
+
+    Livewire::actingAs(CraftTestSupport::user('{{ permission }}.create'))
+        ->test(Form::class)
+{{ requiredSets }}
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('craft.{{ pluralSnake }}.index'));
+
+    expect({{ module }}::count())->toBe(1);
+});
+
+it('updates a {{ variable }}', function () {
+    ${{ variable }} = {{ module }}::factory()->create();
+
+    Livewire::actingAs(CraftTestSupport::user('{{ permission }}.update'))
+        ->test(Form::class, ['{{ variable }}' => ${{ variable }}])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(${{ variable }}->fresh())->not->toBeNull();
+});
+
+it('deletes a {{ variable }}', function () {
+    ${{ variable }} = {{ module }}::factory()->create();
+
+    Livewire::actingAs(CraftTestSupport::user('{{ permission }}.delete'))
+        ->test(Table::class)
+        ->call('delete', ${{ variable }}->id);
+
+    expect({{ module }}::find(${{ variable }}->id))->toBeNull();
+});
+
+it('blocks guests from the panel', function () {
+    {{ module }}::factory()->create();
+
+    $this->get(route('craft.{{ pluralSnake }}.index'))
+        ->assertRedirect('/login');
+});

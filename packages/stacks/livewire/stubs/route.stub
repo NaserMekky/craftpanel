@@ -1,0 +1,20 @@
+<?php
+
+use App\Livewire\{{ pluralStudly }}\Form;
+use App\Livewire\{{ pluralStudly }}\Table;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'permission:{{ permission }}.view'])
+    ->prefix('craft/{{ pluralSnake }}')
+    ->name('craft.{{ pluralSnake }}.')
+    ->group(function (): void {
+        Route::get('/', Table::class)->name('index');
+
+        Route::get('/create', Form::class)
+            ->name('create')
+            ->middleware('permission:{{ permission }}.create');
+
+        Route::get('/{{ routeParam }}/edit', Form::class)
+            ->name('edit')
+            ->middleware('permission:{{ permission }}.update');
+    });

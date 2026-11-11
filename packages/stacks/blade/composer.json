@@ -1,0 +1,25 @@
+{
+    "name": "craftpanel/stack-blade",
+    "description": "CraftPanel Blade stack — classic Blade controllers + views (placeholder, shipping in Phase 3)",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "craftpanel/core": "^0.1|^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "CraftPanel\\Stacks\\Blade\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "CraftPanel\\Stacks\\Blade\\BladeStackServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
