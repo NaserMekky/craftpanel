@@ -43,7 +43,10 @@ php artisan craft:generate         # migrations, models, Livewire components, vi
 php artisan migrate
 php artisan db:seed --class=CraftPermissionsSeeder
 
-# 7. open the panel
+# 7. give your user the generated "admin" role (the seeder creates it)
+php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
+
+# 8. open the panel
 php artisan serve
 # → http://127.0.0.1:8000/craft/projects  (log in with your Breeze user)
 ```

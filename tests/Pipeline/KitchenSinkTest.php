@@ -353,6 +353,7 @@ it('wires permissions into policies, routes and the seeder', function () {
         ->toContain("'client.restore',")
         ->toContain("'project.delete',")
         ->toContain("'comment.create',")
+        ->toContain("'admin'")
         ->not->toContain("'tag.restore',"); // tags have no softDeletes
 });
 
