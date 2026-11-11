@@ -1,0 +1,93 @@
+<?php
+
+namespace CraftPanel\Builder\Livewire;
+
+use CraftPanel\Builder\Blueprint\BlueprintRepository;
+use CraftPanel\Support\StackRegistry;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+
+#[Layout('craft-builder::layout')]
+class ProjectSettings extends Component
+{
+    /** @var array<string, string> */
+    public array $project = [
+        'name' => '',
+        'stack' => '',
+        'theme' => '',
+        'locales' => '',
+        'default_locale' => '',
+    ];
+
+    public string $flash = '';
+
+    public function mount(BlueprintRepository $repository): void
+    {
+        $project = $repository->project()['project'] ?? [];
+
+        $this->project = [
+            'name' => strval($project['name'] ?? 'Craft App'),
+            'stack' => strval($project['stack'] ?? 'livewire'),
+            'theme' => strval($project['theme'] ?? 'asil'),
+            'locales' => implode(', ', array_map('strval', (array) ($project['locales'] ?? ['en']))),
+            'default_locale' => strval($project['default_locale'] ?? 'en'),
+        ];
+    }
+
+    public function save(BlueprintRepository $repository, StackRegistry $stacks): void
+    {
+        $name = trim($this->project['name']);
+        $stack = trim($this->project['stack']);
+        $theme = trim($this->project['theme']);
+        $locales = array_values(array_unique(array_filter(array_map(
+            'trim',
+            preg_split('/[,\s]+/', $this->project['locales']) ?: [],
+        ))));
+        $default = trim($this->project['default_locale']);
+
+        if ($name === '') {
+            $this->addError('project.name', 'The project needs a name.');
+        }
+
+        if (! $stacks->has($stack)) {
+            $this->addError('project.stack', "Stack [{$stack}] is not installed. Available: ".implode(', ', $stacks->names()).'.');
+        }
+
+        if ($theme === '') {
+            $this->addError('project.theme', 'Pick a theme.');
+        }
+
+        if ($locales === []) {
+            $this->addError('project.locales', 'Add at least one locale.');
+        }
+
+        if ($default === '' || ! in_array($default, $locales, true)) {
+            $this->addError('project.default_locale', 'The default locale must be one of the listed locales.');
+        }
+
+        if ($this->getErrorBag()->isNotEmpty()) {
+            return;
+        }
+
+        $repository->saveProject([
+            'schema' => 1,
+            'project' => [
+                'name' => $name,
+                'stack' => $stack,
+                'theme' => $theme,
+                'locales' => $locales,
+                'default_locale' => $default,
+            ],
+        ]);
+
+        $this->project['locales'] = implode(', ', $locales);
+        $this->flash = 'Project settings saved to craft.yaml.';
+    }
+
+    public function render(StackRegistry $stacks)
+    {
+        return view('craft-builder::settings', [
+            'stacks' => $stacks->names(),
+        ]);
+    }
+}

@@ -1,0 +1,378 @@
+<div>
+    <div class="page-head">
+        <div>
+            <p class="crumb">
+                <a href="{{ route('craft-builder.modules') }}">Modules</a> /
+                {{ $module['module'] !== '' ? $module['module'] : 'Untitled' }}
+            </p>
+            <h1 class="page-title">{{ $module['module'] !== '' ? $module['module'] : 'Untitled module' }}</h1>
+            <p class="page-sub">
+                {{ $file !== null ? str_replace(base_path().DIRECTORY_SEPARATOR, '', $file) : 'Not saved yet' }}
+            </p>
+        </div>
+
+        <div class="toolbar">
+            <button
+                type="button"
+                class="btn"
+                wire:click="reload"
+                wire:confirm="Discard unsaved changes and reload from disk?"
+            >
+                Reload
+            </button>
+            <button type="button" class="btn" wire:click="save" wire:loading.attr="disabled">Save</button>
+            <button type="button" class="btn btn-primary" wire:click="saveAndGenerate" wire:loading.attr="disabled">
+                Save &amp; generate
+            </button>
+            <button
+                type="button"
+                class="btn btn-danger"
+                wire:click="delete"
+                wire:confirm="Delete this blueprint file? Generated files are not removed."
+            >
+                Delete
+            </button>
+        </div>
+    </div>
+
+    @if ($flash !== '')
+        <div class="flash">{{ $flash }}</div>
+    @endif
+
+    @if ($blueprintErrors !== [])
+        <div class="flash flash-error">
+            <ul>
+                @foreach ($blueprintErrors as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    @if ($output !== '')
+        <div class="card">
+            <div class="card-head"><h2>Generator output</h2></div>
+            <div class="card-body"><pre class="code">{{ $output }}</pre></div>
+        </div>
+    @endif
+
+    <div class="grid grid-2">
+        <div>
+            <section class="card">
+                <div class="card-head">
+                    <h2>Module</h2>
+                    <span class="muted">YAML keys at the top level</span>
+                </div>
+                <div class="card-body">
+                    <div class="field-grid">
+                        <div class="field">
+                            <label>Name</label>
+                            <input
+                                class="input"
+                                type="text"
+                                wire:model="module.module"
+                                @if ($original !== null) disabled @endif
+                            >
+                            <span class="muted">
+                                {{ $original !== null ? 'Renaming is not supported yet — create a new module and copy the fields.' : 'StudlyCase singular, e.g. Project' }}
+                            </span>
+                        </div>
+
+                        <div class="field">
+                            <label>Table (optional)</label>
+                            <input class="input" type="text" wire:model="module.table" placeholder="projects">
+                        </div>
+
+                        <div class="field">
+                            <label>Permissions</label>
+                            <div class="checks" style="margin-top: 0;">
+                                @foreach ($permissions as $permission)
+                                    <label>
+                                        <input type="checkbox" value="{{ $permission }}" wire:model="module.permissions">
+                                        {{ $permission }}
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label>Behaviour</label>
+                            <div class="checks" style="margin-top: 0;">
+                                <label>
+                                    <input type="checkbox" wire:model.live="module.softDeletes">
+                                    softDeletes
+                                </label>
+                                <label>
+                                    <input type="checkbox" wire:model="module.timestamps">
+                                    timestamps
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="hint">
+                        Enabling <strong>softDeletes</strong> adds the <code>restore</code> permission automatically.
+                    </p>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Fields</h2>
+                    <span class="muted">{{ count($module['fields']) }} column(s)</span>
+                </div>
+                <div class="card-body">
+                    @foreach ($module['fields'] as $index => $field)
+                        <div class="field-row" wire:key="field-{{ $index }}">
+                            <div class="field-row-head">
+                                <span class="pill">#{{ $index + 1 }}</span>
+                                <div class="actions">
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm"
+                                        wire:click="moveField({{ $index }}, -1)"
+                                        @disabled($index === 0)
+                                    >↑</button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm"
+                                        wire:click="moveField({{ $index }}, 1)"
+                                        @disabled($index === count($module['fields']) - 1)
+                                    >↓</button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-danger"
+                                        wire:click="removeField({{ $index }})"
+                                        wire:confirm="Remove this field from the blueprint?"
+                                    >Remove</button>
+                                </div>
+                            </div>
+
+                            <div class="field-grid">
+                                <div class="field">
+                                    <label>Name</label>
+                                    <input class="input" type="text" wire:model="module.fields.{{ $index }}.name" placeholder="name">
+                                </div>
+
+                                <div class="field">
+                                    <label>Type</label>
+                                    <select class="select" wire:model.live="module.fields.{{ $index }}.type">
+                                        @foreach ($types as $type)
+                                            <option value="{{ $type }}">{{ $type }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="field">
+                                    <label>Rules</label>
+                                    <input class="input" type="text" wire:model="module.fields.{{ $index }}.rules" placeholder="required, max:120">
+                                </div>
+
+                                <div class="field">
+                                    <label>Column span</label>
+                                    <select class="select" wire:model="module.fields.{{ $index }}.colSpan">
+                                        <option value="4">4 / 12</option>
+                                        <option value="6">6 / 12</option>
+                                        <option value="12">12 / 12</option>
+                                    </select>
+                                </div>
+
+                                <div class="field">
+                                    <label>Options (enum/select)</label>
+                                    <input
+                                        class="input"
+                                        type="text"
+                                        wire:model="module.fields.{{ $index }}.options"
+                                        placeholder="draft, active, done"
+                                        @if (! in_array($field['type'], ['enum', 'select'], true)) disabled @endif
+                                    >
+                                </div>
+
+                                <div class="field">
+                                    <label>Default</label>
+                                    <input class="input" type="text" wire:model="module.fields.{{ $index }}.default" placeholder="optional">
+                                </div>
+
+                                <div class="field">
+                                    <label>Length</label>
+                                    <input class="input" type="text" wire:model="module.fields.{{ $index }}.length" placeholder="255">
+                                </div>
+
+                                <div class="field">
+                                    <label>Precision / scale</label>
+                                    <div class="row" style="gap: 6px; flex-wrap: nowrap;">
+                                        <input class="input" type="text" wire:model="module.fields.{{ $index }}.precision" placeholder="12">
+                                        <input class="input" type="text" wire:model="module.fields.{{ $index }}.scale" placeholder="2">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checks">
+                                <label><input type="checkbox" wire:model="module.fields.{{ $index }}.nullable"> nullable</label>
+                                <label><input type="checkbox" wire:model="module.fields.{{ $index }}.show"> show in table</label>
+                                <label><input type="checkbox" wire:model="module.fields.{{ $index }}.searchable"> searchable</label>
+                                <label><input type="checkbox" wire:model="module.fields.{{ $index }}.sortable"> sortable</label>
+                                <label><input type="checkbox" wire:model="module.fields.{{ $index }}.badge"> badge</label>
+                                <label><input type="checkbox" wire:model="module.fields.{{ $index }}.filter"> filter</label>
+                            </div>
+
+                            <div class="field-grid labels">
+                                @foreach ($locales as $locale)
+                                    <div class="field">
+                                        <label>Label ({{ $locale }})</label>
+                                        <input class="input" type="text" wire:model="module.fields.{{ $index }}.labels.{{ $locale }}">
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+
+                    <button type="button" class="btn" wire:click="addField">+ Add field</button>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Relations</h2>
+                    <span class="muted">{{ count($module['relations']) }} relation(s)</span>
+                </div>
+                <div class="card-body">
+                    @forelse ($module['relations'] as $index => $relation)
+                        <div class="field-row" wire:key="relation-{{ $index }}">
+                            <div class="field-row-head">
+                                <span class="pill">{{ $relation['type'] }}</span>
+                                <div class="actions">
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm"
+                                        wire:click="moveRelation({{ $index }}, -1)"
+                                        @disabled($index === 0)
+                                    >↑</button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm"
+                                        wire:click="moveRelation({{ $index }}, 1)"
+                                        @disabled($index === count($module['relations']) - 1)
+                                    >↓</button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-danger"
+                                        wire:click="removeRelation({{ $index }})"
+                                        wire:confirm="Remove this relation from the blueprint?"
+                                    >Remove</button>
+                                </div>
+                            </div>
+
+                            <div class="field-grid">
+                                <div class="field">
+                                    <label>Type</label>
+                                    <select class="select" wire:model.live="module.relations.{{ $index }}.type">
+                                        @foreach ($relationTypes as $type)
+                                            <option value="{{ $type }}">{{ $type }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                @if ($relation['type'] !== 'morphTo')
+                                    <div class="field">
+                                        <label>Related module</label>
+                                        <select class="select" wire:model="module.relations.{{ $index }}.related">
+                                            <option value="">—</option>
+                                            @foreach ($modules as $related)
+                                                <option value="{{ $related }}">{{ $related }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+
+                                    <div class="field">
+                                        <label>Display field</label>
+                                        <input class="input" type="text" wire:model="module.relations.{{ $index }}.display" placeholder="name">
+                                    </div>
+
+                                    <div class="field">
+                                        <label>Foreign key (optional)</label>
+                                        <input class="input" type="text" wire:model="module.relations.{{ $index }}.foreignKey" placeholder="client_id">
+                                    </div>
+                                @else
+                                    <div class="field">
+                                        <label>Morph name</label>
+                                        <input class="input" type="text" wire:model="module.relations.{{ $index }}.name" placeholder="commentable">
+                                    </div>
+                                @endif
+
+                                <div class="field">
+                                    <label>On delete</label>
+                                    <select class="select" wire:model="module.relations.{{ $index }}.onDelete">
+                                        <option value="">—</option>
+                                        <option value="cascade">cascade</option>
+                                        <option value="restrict">restrict</option>
+                                        <option value="set null">set null</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            @if ($relation['type'] === 'belongsToMany')
+                                <div class="divider"></div>
+                                <div class="muted" style="margin-bottom: 8px;">Pivot columns</div>
+
+                                @foreach ($relation['pivot'] as $pivotIndex => $pivot)
+                                    <div class="row" style="margin-bottom: 8px;" wire:key="pivot-{{ $index }}-{{ $pivotIndex }}">
+                                        <div class="field grow">
+                                            <input class="input" type="text" wire:model="module.relations.{{ $index }}.pivot.{{ $pivotIndex }}.name" placeholder="note">
+                                        </div>
+                                        <div class="field" style="width: 160px;">
+                                            <input class="input" type="text" wire:model="module.relations.{{ $index }}.pivot.{{ $pivotIndex }}.type" placeholder="string">
+                                        </div>
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-danger"
+                                            wire:click="removePivotField({{ $index }}, {{ $pivotIndex }})"
+                                        >Remove</button>
+                                    </div>
+                                @endforeach
+
+                                <button type="button" class="btn btn-sm" wire:click="addPivotField({{ $index }})">
+                                    + Add pivot column
+                                </button>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="empty">No relations yet.</p>
+                    @endforelse
+
+                    <button type="button" class="btn" wire:click="addRelation">+ Add relation</button>
+                </div>
+            </section>
+        </div>
+
+        <div>
+            <section class="card">
+                <div class="card-head">
+                    <h2>YAML preview</h2>
+                    <span class="muted">what Save writes</span>
+                </div>
+                <div class="card-body">
+                    <pre class="code code-tall">{{ $preview }}</pre>
+                    <p class="hint">
+                        The blueprint files stay the source of truth. Saving rewrites this file in the
+                        canonical hand-written style — comments are not preserved.
+                    </p>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head"><h2>After saving</h2></div>
+                <div class="card-body">
+                    <p class="muted" style="margin-top: 0;">
+                        <code>Save</code> only writes the YAML. <code>Save &amp; generate</code> also runs
+                        <code>php artisan craft:generate {module}</code>.
+                    </p>
+                    <pre class="code">php artisan craft:validate
+php artisan craft:diff
+php artisan craft:generate
+php artisan migrate</pre>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>

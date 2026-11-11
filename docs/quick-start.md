@@ -102,6 +102,28 @@ php artisan craft:make Project --fields="name:string, status:enum?options=draft|
 See [the blueprint specification](plan/04-blueprint-spec.md) for every field
 type, relation and option.
 
+### Visual editing (optional)
+
+Prefer a UI? The bundled local builder edits the same files:
+
+```bash
+composer require craftpanel/ui-builder
+php artisan craft:ui --serve
+# → http://127.0.0.1:8000/craft-builder
+```
+
+The builder lists your modules, creates new blueprints, edits fields,
+relations (including pivot columns), permissions and project settings, and
+shows a live preview of the exact YAML it will write. `Save & generate` runs
+`craft:generate` for the current module.
+
+It is **enabled in the `local` environment only** by default because it writes
+files. Set `CRAFT_BUILDER_ENABLED=true` to override, and add your own auth
+middleware in `config/craft-builder.php` before exposing it on a network. The
+builder never stores state anywhere else: `craft/modules/*.yaml` stays the
+single source of truth, and saving rewrites the file in the same compact,
+hand-written style (comments are not preserved).
+
 ## 4. Generate
 
 ```bash
@@ -190,6 +212,7 @@ working after you remove the package.
 | `craft:generate [module]` | Generate or safely regenerate (`--dry-run`, `--force`) |
 | `craft:diff [module]` | Preview the plan without writing |
 | `craft:rollback {module}` | Delete a module's generated files (keeps `.bak`) |
+| `craft:ui` | Print the local UI Builder URL (`--serve` starts `php artisan serve`) |
 
 ## Zero-Runtime promise
 

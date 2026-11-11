@@ -1,0 +1,289 @@
+<?php
+
+use CraftPanel\Builder\Livewire\ModuleEditor;
+use CraftPanel\Builder\Livewire\Modules;
+use CraftPanel\Builder\Livewire\ProjectSettings;
+use Illuminate\Support\Facades\File;
+use Livewire\Livewire;
+use Symfony\Component\Yaml\Yaml;
+
+function builder_remove_path(string $path): void
+{
+    if (is_dir($path)) {
+        File::deleteDirectory($path);
+
+        return;
+    }
+
+    if (is_file($path)) {
+        @unlink($path);
+    }
+}
+
+function write_builder_blueprints(): void
+{
+    @mkdir(base_path('craft/modules'), 0777, true);
+
+    file_put_contents(base_path('craft.yaml'), Yaml::dump([
+        'schema' => 1,
+        'project' => [
+            'name' => 'Builder App',
+            'stack' => 'livewire',
+            'theme' => 'asil',
+            'locales' => ['en', 'ar'],
+            'default_locale' => 'en',
+        ],
+    ]));
+
+    file_put_contents(base_path('craft/modules/project.yaml'), Yaml::dump([
+        'schema' => 1,
+        'module' => 'Project',
+        'permissions' => ['view', 'create', 'update', 'delete'],
+        'fields' => [
+            [
+                'name' => 'name',
+                'type' => 'string',
+                'rules' => ['required', 'max:120'],
+                'list' => ['show' => true, 'searchable' => true],
+                'label' => ['en' => 'Name', 'ar' => 'الاسم'],
+            ],
+        ],
+    ]));
+
+    file_put_contents(base_path('craft/modules/tag.yaml'), Yaml::dump([
+        'schema' => 1,
+        'module' => 'Tag',
+        'fields' => [['name' => 'name', 'type' => 'string']],
+    ]));
+}
+
+beforeEach(function () {
+    config(['craft.builder.enabled' => true]);
+
+    write_builder_blueprints();
+});
+
+afterEach(function () {
+    $manifestPath = base_path('.craft/manifest.json');
+
+    if (is_file($manifestPath)) {
+        $manifest = json_decode((string) file_get_contents($manifestPath), true) ?: [];
+
+        foreach (array_keys($manifest['files'] ?? []) as $path) {
+            foreach ([base_path($path), base_path($path).'.bak'] as $target) {
+                if (is_file($target)) {
+                    @unlink($target);
+                }
+            }
+        }
+    }
+
+    foreach ([
+        'craft.yaml',
+        'craft',
+        '.craft',
+        'app/Enums',
+        'app/Livewire',
+        'app/Policies',
+        'app/Http/Requests',
+        'database/factories',
+        'database/seeders/CraftPermissionsSeeder.php',
+        'resources/views/craft',
+        'resources/views/livewire',
+        'routes/craft',
+        'tests/Feature/Craft',
+        'tests/Craft',
+        'lang/en/craft',
+        'lang/ar',
+    ] as $relative) {
+        builder_remove_path(base_path($relative));
+    }
+
+    foreach ([
+        'database/migrations', 'database/seeders', 'routes', 'tests/Feature',
+        'tests', 'lang/en', 'lang', 'app/Http', 'app',
+    ] as $relative) {
+        @rmdir(base_path($relative));
+    }
+});
+
+it('renders the builder dashboard', function () {
+    $this->get('/craft-builder')
+        ->assertOk()
+        ->assertSee('Blueprints')
+        ->assertSee('Project')
+        ->assertSee('Tag');
+});
+
+it('returns 404 when the builder is disabled', function () {
+    config(['craft.builder.enabled' => false]);
+
+    $this->get('/craft-builder')->assertNotFound();
+});
+
+it('creates a module blueprint from the dashboard', function () {
+    Livewire::test(Modules::class)
+        ->set('newModule', 'Invoice')
+        ->call('create')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('craft-builder.modules.edit', 'invoice'));
+
+    expect(is_file(base_path('craft/modules/invoice.yaml')))->toBeTrue();
+
+    $raw = Yaml::parseFile(base_path('craft/modules/invoice.yaml'));
+
+    expect($raw['module'])->toBe('Invoice')
+        ->and($raw['fields'][0]['name'])->toBe('name')
+        ->and($raw['fields'][0]['label'])->toHaveKeys(['en', 'ar']);
+});
+
+it('rejects invalid module names', function () {
+    $before = glob(base_path('craft/modules/*.yaml')) ?: [];
+
+    Livewire::test(Modules::class)
+        ->set('newModule', '!!!')
+        ->call('create')
+        ->assertHasErrors('newModule');
+
+    expect(glob(base_path('craft/modules/*.yaml')) ?: [])->toBe($before);
+});
+
+it('edits a module and writes canonical YAML', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->assertSet('original', 'Project')
+        ->assertSee('YAML preview')
+        ->set('module.fields.0.name', 'title')
+        ->set('module.fields.0.rules', 'required, max:80')
+        ->set('module.fields.0.searchable', true)
+        ->call('save')
+        ->assertSet('blueprintErrors', [])
+        ->assertSee('Saved craft/modules/project.yaml');
+
+    $contents = (string) file_get_contents(base_path('craft/modules/project.yaml'));
+
+    expect($contents)
+        ->toContain('name: title')
+        ->toContain("rules: [required, 'max:80']")
+        ->toContain('searchable: true');
+});
+
+it('refuses to save an invalid blueprint', function () {
+    $before = (string) file_get_contents(base_path('craft/modules/project.yaml'));
+
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->set('module.fields.0.type', 'not-a-type')
+        ->call('save')
+        ->assertSet('blueprintErrors', fn (array $errors): bool => $errors !== []);
+
+    expect(file_get_contents(base_path('craft/modules/project.yaml')))->toBe($before);
+});
+
+it('adds fields to a module', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->call('addField')
+        ->set('module.fields.1.name', 'budget')
+        ->set('module.fields.1.type', 'currency')
+        ->call('save')
+        ->assertSet('blueprintErrors', []);
+
+    $raw = Yaml::parseFile(base_path('craft/modules/project.yaml'));
+
+    expect($raw['fields'][1]['name'])->toBe('budget')
+        ->and($raw['fields'][1]['type'])->toBe('currency');
+});
+
+it('adds relations and pivot columns', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->call('addRelation')
+        ->set('module.relations.0.type', 'belongsToMany')
+        ->set('module.relations.0.related', 'Tag')
+        ->call('addPivotField', 0)
+        ->set('module.relations.0.pivot.0.name', 'note')
+        ->set('module.relations.0.pivot.0.type', 'string')
+        ->call('save')
+        ->assertSet('blueprintErrors', []);
+
+    $raw = Yaml::parseFile(base_path('craft/modules/project.yaml'));
+
+    expect($raw['relations'][0])
+        ->toMatchArray(['type' => 'belongsToMany', 'related' => 'Tag'])
+        ->and($raw['relations'][0]['pivot']['fields'][0]['name'])->toBe('note');
+});
+
+it('adds the restore permission when soft deletes are enabled', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->set('module.softDeletes', true)
+        ->assertSet('module.permissions', fn (array $permissions): bool => in_array('restore', $permissions, true))
+        ->call('save')
+        ->assertSet('blueprintErrors', []);
+
+    $raw = Yaml::parseFile(base_path('craft/modules/project.yaml'));
+
+    expect($raw['softDeletes'])->toBeTrue()
+        ->and($raw['permissions'])->toContain('restore');
+});
+
+it('deletes a module blueprint from the dashboard', function () {
+    Livewire::test(Modules::class)
+        ->call('delete', 'Tag')
+        ->assertSee('Deleted the Tag blueprint');
+
+    expect(is_file(base_path('craft/modules/tag.yaml')))->toBeFalse();
+});
+
+it('saves project settings to craft.yaml', function () {
+    Livewire::test(ProjectSettings::class)
+        ->assertSet('project.name', 'Builder App')
+        ->set('project.name', 'CraftFlow')
+        ->set('project.locales', 'en, ar, fr')
+        ->set('project.default_locale', 'ar')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $parsed = Yaml::parseFile(base_path('craft.yaml'));
+
+    expect($parsed['project']['name'])->toBe('CraftFlow')
+        ->and($parsed['project']['locales'])->toBe(['en', 'ar', 'fr'])
+        ->and($parsed['project']['default_locale'])->toBe('ar');
+});
+
+it('rejects a default locale that is not listed', function () {
+    Livewire::test(ProjectSettings::class)
+        ->set('project.locales', 'en')
+        ->set('project.default_locale', 'ar')
+        ->call('save')
+        ->assertHasErrors('project.default_locale');
+
+    expect(Yaml::parseFile(base_path('craft.yaml'))['project']['name'])->toBe('Builder App');
+});
+
+it('validates the blueprints from the dashboard', function () {
+    Livewire::test(Modules::class)
+        ->call('validateBlueprints')
+        ->assertSet('blueprintErrors', [])
+        ->assertSee('All blueprints are valid.');
+});
+
+it('generates the panel from the dashboard', function () {
+    Livewire::test(Modules::class)
+        ->call('generate')
+        ->assertSet('generated', true)
+        ->assertSet('blueprintErrors', []);
+
+    expect(is_file(base_path('app/Models/Project.php')))->toBeTrue()
+        ->and(is_file(base_path('routes/craft/projects.php')))->toBeTrue();
+});
+
+it('prints the builder URL from craft:ui', function () {
+    $this->artisan('craft:ui')
+        ->expectsOutputToContain('http://127.0.0.1:8000/craft-builder')
+        ->assertExitCode(0);
+});
+
+it('explains how to enable the builder when it is disabled', function () {
+    config(['craft.builder.enabled' => false]);
+
+    $this->artisan('craft:ui')
+        ->expectsOutputToContain('CRAFT_BUILDER_ENABLED=true')
+        ->assertExitCode(0);
+});

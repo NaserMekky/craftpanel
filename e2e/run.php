@@ -120,6 +120,24 @@ function runProcess(array $command, string $cwd, array $env = []): void
     }
 }
 
+function captureProcess(array $command, string $cwd): string
+{
+    $process = new Process($command, $cwd);
+    $process->setTimeout(null);
+    $process->run();
+
+    if (! $process->isSuccessful()) {
+        throw new RuntimeException(sprintf(
+            "Command failed with exit code %s:\n  %s\n\n%s",
+            (string) $process->getExitCode(),
+            $process->getCommandLine(),
+            $process->getErrorOutput(),
+        ));
+    }
+
+    return $process->getOutput();
+}
+
 function fail(string $message): never
 {
     fwrite(STDERR, "\n✖ {$message}\n");
@@ -505,6 +523,14 @@ copyTree($demo.'/craft', $app.'/craft');
 step('Running craft:install');
 
 runProcess([PHP_BINARY, 'artisan', 'craft:install'], $app);
+
+step('Checking the UI Builder routes');
+
+$builderRoutes = captureProcess([PHP_BINARY, 'artisan', 'route:list', '--path=craft-builder'], $app);
+
+if (! str_contains($builderRoutes, 'craft-builder.modules')) {
+    fail('The UI Builder routes were not registered.');
+}
 
 step('Running craft:generate');
 

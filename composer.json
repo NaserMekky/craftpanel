@@ -34,7 +34,8 @@
     "require": {
         "craftpanel/core": "^0.1",
         "craftpanel/stack-livewire": "^0.1",
-        "craftpanel/themes": "^0.1"
+        "craftpanel/themes": "^0.1",
+        "craftpanel/ui-builder": "^0.1"
     },
     "require-dev": {
         "orchestra/testbench": "^10.0",
@@ -45,7 +46,8 @@
         "psr-4": {
             "CraftPanel\\": "packages/core/src/",
             "CraftPanel\\Stacks\\Livewire\\": "packages/stacks/livewire/src/",
-            "CraftPanel\\Themes\\": "packages/themes/src/"
+            "CraftPanel\\Themes\\": "packages/themes/src/",
+            "CraftPanel\\Builder\\": "packages/ui-builder/src/"
         }
     },
     "autoload-dev": {

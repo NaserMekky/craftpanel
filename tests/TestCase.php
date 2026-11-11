@@ -2,9 +2,11 @@
 
 namespace CraftPanel\Tests;
 
+use CraftPanel\Builder\BuilderServiceProvider;
 use CraftPanel\CraftServiceProvider;
 use CraftPanel\Stacks\Livewire\LivewireStackServiceProvider;
 use CraftPanel\Themes\ThemesServiceProvider;
+use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Testbench;
 
 abstract class TestCase extends Testbench
@@ -21,7 +23,14 @@ abstract class TestCase extends Testbench
             CraftServiceProvider::class,
             LivewireStackServiceProvider::class,
             ThemesServiceProvider::class,
+            BuilderServiceProvider::class,
+            LivewireServiceProvider::class,
         ];
+    }
+
+    protected function defineEnvironment($app): void
+    {
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
     }
 
     /**

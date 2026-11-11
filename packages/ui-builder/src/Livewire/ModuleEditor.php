@@ -1,0 +1,219 @@
+<?php
+
+namespace CraftPanel\Builder\Livewire;
+
+use CraftPanel\Builder\Blueprint\BlueprintRepository;
+use CraftPanel\Builder\Blueprint\ModuleDraft;
+use CraftPanel\Builder\Blueprint\YamlWriter;
+use CraftPanel\Definitions\RelationDefinition;
+use CraftPanel\Fields\FieldRegistry;
+use Illuminate\Support\Facades\Artisan;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+
+#[Layout('craft-builder::layout')]
+class ModuleEditor extends Component
+{
+    public ?string $original = null;
+
+    /** @var array<string, mixed> */
+    public array $module = [];
+
+    public string $flash = '';
+
+    public string $output = '';
+
+    /** @var list<string> */
+    public array $blueprintErrors = [];
+
+    public function mount(?string $name, BlueprintRepository $repository): void
+    {
+        $raw = $name !== null ? $repository->module($name) : null;
+
+        if ($raw === null) {
+            abort(404, 'Blueprint not found.');
+        }
+
+        $this->original = strval($raw['module']);
+        $this->module = ModuleDraft::toEditorState($raw, $repository->locales());
+    }
+
+    public function updatedModuleSoftDeletes(bool $value): void
+    {
+        if ($value && ! in_array('restore', $this->module['permissions'], true)) {
+            $this->module['permissions'][] = 'restore';
+        }
+    }
+
+    public function addField(): void
+    {
+        $this->module['fields'][] = [
+            'name' => '',
+            'type' => 'string',
+            'rules' => '',
+            'nullable' => false,
+            'default' => '',
+            'options' => '',
+            'length' => '',
+            'precision' => '',
+            'scale' => '',
+            'show' => true,
+            'searchable' => false,
+            'sortable' => false,
+            'badge' => false,
+            'filter' => false,
+            'colSpan' => '6',
+            'labels' => [],
+        ];
+    }
+
+    public function removeField(int $index): void
+    {
+        unset($this->module['fields'][$index]);
+        $this->module['fields'] = array_values($this->module['fields']);
+    }
+
+    public function moveField(int $index, int $direction): void
+    {
+        $this->move('fields', $index, $direction);
+    }
+
+    public function addRelation(): void
+    {
+        $this->module['relations'][] = [
+            'type' => 'belongsTo',
+            'related' => '',
+            'display' => '',
+            'name' => '',
+            'foreignKey' => '',
+            'onDelete' => '',
+            'pivot' => [],
+        ];
+    }
+
+    public function removeRelation(int $index): void
+    {
+        unset($this->module['relations'][$index]);
+        $this->module['relations'] = array_values($this->module['relations']);
+    }
+
+    public function moveRelation(int $index, int $direction): void
+    {
+        $this->move('relations', $index, $direction);
+    }
+
+    public function addPivotField(int $relation): void
+    {
+        $this->module['relations'][$relation]['pivot'][] = ['name' => '', 'type' => 'string'];
+    }
+
+    public function removePivotField(int $relation, int $index): void
+    {
+        unset($this->module['relations'][$relation]['pivot'][$index]);
+        $this->module['relations'][$relation]['pivot'] = array_values($this->module['relations'][$relation]['pivot']);
+    }
+
+    public function save(BlueprintRepository $repository): void
+    {
+        $this->persist($repository);
+    }
+
+    public function saveAndGenerate(BlueprintRepository $repository): void
+    {
+        if (! $this->persist($repository)) {
+            return;
+        }
+
+        $exit = Artisan::call('craft:generate', ['module' => $this->original]);
+
+        $this->output = trim(Artisan::output());
+        $this->flash = $exit === 0
+            ? 'Saved and generated. Run `php artisan migrate` if the table is new.'
+            : 'Saved, but generation reported conflicts — see the output below.';
+    }
+
+    public function reload(BlueprintRepository $repository): void
+    {
+        $raw = $repository->module($this->original ?? '');
+
+        if ($raw !== null) {
+            $this->module = ModuleDraft::toEditorState($raw, $repository->locales());
+            $this->blueprintErrors = [];
+            $this->flash = 'Reloaded from disk — unsaved changes were discarded.';
+        }
+    }
+
+    public function delete(BlueprintRepository $repository): void
+    {
+        $name = strval($this->original);
+
+        if (! $repository->deleteModule($name)) {
+            $this->flash = 'The blueprint file no longer exists.';
+
+            return;
+        }
+
+        session()->flash('craft-builder.flash', "Deleted the {$name} blueprint. Run `php artisan craft:rollback {$name}` to remove generated files.");
+        $this->redirectRoute('craft-builder.modules');
+    }
+
+    public function render(BlueprintRepository $repository, FieldRegistry $registry)
+    {
+        $locales = $repository->locales();
+        $raw = ModuleDraft::fromEditorState($this->module, $locales, $registry);
+
+        $types = array_values(array_filter(
+            $registry->names(),
+            static fn (string $type): bool => $type !== 'relation',
+        ));
+
+        return view('craft-builder::module-editor', [
+            'locales' => $locales,
+            'types' => $types,
+            'permissions' => ModuleDraft::PERMISSIONS,
+            'relationTypes' => RelationDefinition::TYPES,
+            'modules' => array_keys($repository->modules()),
+            'preview' => (new YamlWriter)->dump($raw),
+            'file' => $this->original !== null ? $repository->fileFor($this->original) : null,
+        ]);
+    }
+
+    protected function persist(BlueprintRepository $repository): bool
+    {
+        $this->blueprintErrors = [];
+        $this->output = '';
+
+        $raw = ModuleDraft::fromEditorState($this->module, $repository->locales(), app(FieldRegistry::class));
+
+        $errors = $repository->validate($raw, $this->original);
+
+        if ($errors !== []) {
+            $this->blueprintErrors = array_map(static fn ($error): string => strval($error), $errors);
+            $this->flash = 'Nothing was written — fix the errors below.';
+
+            return false;
+        }
+
+        $file = $repository->saveModule($raw, $this->original);
+
+        $this->original = strval($raw['module']);
+        $this->module = ModuleDraft::toEditorState($raw, $repository->locales());
+        $this->flash = 'Saved '.str_replace(base_path().DIRECTORY_SEPARATOR, '', $file).'.';
+
+        return true;
+    }
+
+    protected function move(string $key, int $index, int $direction): void
+    {
+        $items = $this->module[$key] ?? [];
+        $target = $index + $direction;
+
+        if (! isset($items[$index]) || ! isset($items[$target])) {
+            return;
+        }
+
+        [$items[$index], $items[$target]] = [$items[$target], $items[$index]];
+
+        $this->module[$key] = array_values($items);
+    }
+}

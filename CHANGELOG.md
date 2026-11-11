@@ -14,7 +14,8 @@ from YAML, then keep it with zero runtime dependency.
   registry, resolver, relation graph with cycle detection, stub renderer with
   protected regions, manifest store and the generation pipeline.
 - **Commands** — `craft:install`, `craft:make`, `craft:validate`,
-  `craft:generate` (`--dry-run`, `--force`), `craft:diff`, `craft:rollback`.
+  `craft:generate` (`--dry-run`, `--force`), `craft:diff`, `craft:rollback`,
+  `craft:ui`.
 - **Livewire stack** — migrations, models, enums, policies, factories,
   FormRequests, Livewire table/form components, Blade views, routes,
   translations, navigation, permissions seeder and generated Pest tests.
@@ -27,6 +28,11 @@ from YAML, then keep it with zero runtime dependency.
 - **i18n** — bilingual labels and flash messages (EN/AR) with an RTL layout.
 - **Asil theme** — RTL-first Tailwind theme, published into the app so it can
   be edited freely.
+- **UI Builder (Phase 2)** — `craftpanel/ui-builder` ships a local Livewire
+  app at `/craft-builder` (`php artisan craft:ui`, `--serve`). It creates and
+  edits `craft/modules/*.yaml` and `craft.yaml`, previews the exact YAML it
+  writes, validates before saving, and runs generation from the UI. It is
+  disabled outside the `local` environment unless `CRAFT_BUILDER_ENABLED=true`.
 - **Safe regeneration** — generated/hybrid/user file classification, custom
   region preservation, conflict detection with `.bak` backups, stable migration
   timestamps across runs.
@@ -42,4 +48,5 @@ from YAML, then keep it with zero runtime dependency.
   current row); pivot data is exposed on the model but not editable in the UI.
 - One stack per project; `blade`, `api`, `filament` and `inertia` stacks are
   planned for later phases.
-- The UI Builder is a placeholder package in this release.
+- The UI Builder does not rename modules or edit `navigation`, `unique`,
+  `help`, `placeholder` or `rows` yet (existing values are preserved).
