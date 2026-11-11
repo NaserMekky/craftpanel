@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\Store{{ module }}Request;
+use App\Http\Requests\Update{{ module }}Request;
+use App\Models\{{ module }};
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
+
+class {{ module }}Controller extends Controller
+{
+    /**
+     * Columns that may be sorted through the table header.
+     *
+     * @var list<string>
+     */
+    protected array $sortable = [
+{{ sortableList }}
+    ];
+
+    public function index(Request $request): View
+    {
+        Gate::authorize('viewAny', {{ module }}::class);
+
+        $search = (string) $request->query('search', '');
+        $sortField = (string) $request->query('sort', 'id');
+        $sortDirection = $request->query('direction') === 'desc' ? 'desc' : 'asc';
+        $trashed = $request->boolean('trashed');
+
+        ${{ pluralVariable }} = ({{ queryStart }}){{ eagerLoads }}
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+{{ searchLines }}
+                });
+            })
+{{ filterLines }}            ->when(in_array($sortField, $this->sortable, true), function ($query) use ($sortField, $sortDirection): void {
+                $query->orderBy($sortField, $sortDirection);
+            })
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('craft.{{ pluralSnake }}.index', [
+            '{{ pluralVariable }}' => ${{ pluralVariable }},
+            'search' => $search,
+            'sortField' => $sortField,
+            'sortDirection' => $sortDirection,
+            'trashed' => $trashed,
+{{ renderData }}
+        ]);
+    }
+
+    public function create(): View
+    {
+        Gate::authorize('create', {{ module }}::class);
+
+        return view('craft.{{ pluralSnake }}.create', [
+{{ renderData }}
+        ]);
+    }
+
+    public function store(Store{{ module }}Request $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        ${{ variable }} = {{ module }}::create(collect($validated)->except({{ pivotExcept }})->all());
+{{ syncLines }}
+        return redirect()
+            ->route('craft.{{ pluralSnake }}.index')
+            ->with('craft.message', __('craft/{{ pluralSnake }}.flash_saved'));
+    }
+
+    public function show({{ module }} ${{ variable }}): View
+    {
+        Gate::authorize('view', ${{ variable }});
+
+{{ loadLine }}        return view('craft.{{ pluralSnake }}.show', [
+            '{{ variable }}' => ${{ variable }},
+        ]);
+    }
+
+    public function edit({{ module }} ${{ variable }}): View
+    {
+        Gate::authorize('update', ${{ variable }});
+
+{{ loadLine }}        return view('craft.{{ pluralSnake }}.edit', [
+            '{{ variable }}' => ${{ variable }},
+{{ renderData }}
+        ]);
+    }
+
+    public function update(Update{{ module }}Request $request, {{ module }} ${{ variable }}): RedirectResponse
+    {
+        Gate::authorize('update', ${{ variable }});
+
+        $validated = $request->validated();
+
+        ${{ variable }}->update(collect($validated)->except({{ pivotExcept }})->all());
+{{ syncLines }}
+        return redirect()
+            ->route('craft.{{ pluralSnake }}.index')
+            ->with('craft.message', __('craft/{{ pluralSnake }}.flash_saved'));
+    }
+
+    public function destroy({{ module }} ${{ variable }}): RedirectResponse
+    {
+        Gate::authorize('delete', ${{ variable }});
+
+        ${{ variable }}->delete();
+
+        return redirect()
+            ->route('craft.{{ pluralSnake }}.index')
+            ->with('craft.message', __('craft/{{ pluralSnake }}.flash_deleted'));
+    }
+{{ restoreMethod }}
+    // @craft:custom start
+    // Add your own methods here — they survive every regeneration.
+    // @craft:custom end
+}

@@ -7,6 +7,7 @@ return [
     'actions' => '{{ actions }}',
     'create' => '{{ create }}',
     'edit' => '{{ edit }}',
+    'view' => '{{ view }}',
     'save' => '{{ save }}',
     'cancel' => '{{ cancel }}',
     'delete' => '{{ delete }}',

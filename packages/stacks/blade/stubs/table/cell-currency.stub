@@ -1,0 +1,3 @@
+<td class="px-4 py-3 text-end font-medium tabular-nums text-gray-700">
+    {{ number_format((float) (${{ variable }}->{{ name }} ?? 0), 2) }}
+</td>

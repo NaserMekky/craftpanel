@@ -1,0 +1,22 @@
+<?php
+
+return [
+    'panel' => '{{ panelTitle }}',
+    'dashboard' => '{{ dashboard }}',
+    'search' => '{{ search }}',
+    'actions' => '{{ actions }}',
+    'create' => '{{ create }}',
+    'edit' => '{{ edit }}',
+    'view' => '{{ view }}',
+    'save' => '{{ save }}',
+    'cancel' => '{{ cancel }}',
+    'delete' => '{{ delete }}',
+    'restore' => '{{ restore }}',
+    'trashed' => '{{ trashed }}',
+    'show_trashed' => '{{ showTrashed }}',
+    'show_active' => '{{ showActive }}',
+    'confirm_delete' => '{{ confirmDelete }}',
+    'empty' => '{{ empty }}',
+    'logout' => '{{ logout }}',
+    'no_results' => '{{ noResults }}',
+];

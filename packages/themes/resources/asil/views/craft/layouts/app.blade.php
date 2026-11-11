@@ -18,7 +18,7 @@
 
         @vite(['resources/css/craft.css'])
 
-        @livewireStyles
+        @includeIf('craft.partials.livewire-styles')
     </head>
 
     <body
@@ -38,7 +38,6 @@
         <div class="flex min-h-screen">
             {{-- Sidebar --}}
             <aside
-                x-cloak
                 class="fixed inset-y-0 start-0 z-40 flex w-64 transform flex-col border-e border-gray-200 bg-white transition-transform duration-200 lg:static lg:translate-x-0"
                 :class="{ '-translate-x-full rtl:translate-x-full': ! sidebar }"
             >
@@ -117,7 +116,6 @@
                         x-init="setTimeout(() => visible = false, 4000)"
                         x-show="visible"
                         x-transition.leave.duration.300ms
-                        x-cloak
                         class="mx-auto mt-4 flex w-full max-w-3xl items-center justify-between gap-3 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-medium text-white shadow-lg sm:mx-6 sm:w-auto lg:mx-8"
                     >
                         <span>{{ session('craft.message') }}</span>
@@ -140,6 +138,6 @@
             </div>
         </div>
 
-        @livewireScripts
+        @includeIf('craft.partials.livewire-scripts')
     </body>
 </html>

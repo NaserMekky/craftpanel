@@ -1,0 +1,6 @@
+            <a
+                href="{{ request()->fullUrlWithQuery(['trashed' => request()->boolean('trashed') ? null : 1, 'page' => null]) }}"
+                class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+            >
+                {{ request()->boolean('trashed') ? __('craft/global.show_active') : __('craft/global.show_trashed') }}
+            </a>

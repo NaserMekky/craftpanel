@@ -1,0 +1,52 @@
+                        <td class="whitespace-nowrap px-4 py-3 text-end">
+                            @if (${{ variable }}->trashed())
+                                <span class="me-3 inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-xs font-medium text-red-700">
+                                    {{ __('craft/global.trashed') }}
+                                </span>
+                                @can('restore', ${{ variable }})
+                                    <form
+                                        method="POST"
+                                        action="{{ route('craft.{{ pluralSnake }}.restore', ${{ variable }}) }}"
+                                        class="inline"
+                                    >
+                                        @csrf
+
+                                        <button type="submit" class="font-medium text-emerald-600 hover:text-emerald-900">
+                                            {{ __('craft/global.restore') }}
+                                        </button>
+                                    </form>
+                                @endcan
+                            @else
+                                @can('view', ${{ variable }})
+                                    <a
+                                        href="{{ route('craft.{{ pluralSnake }}.show', ${{ variable }}) }}"
+                                        class="font-medium text-gray-600 hover:text-gray-900"
+                                    >
+                                        {{ __('craft/global.view') }}
+                                    </a>
+                                @endcan
+                                @can('update', ${{ variable }})
+                                    <a
+                                        href="{{ route('craft.{{ pluralSnake }}.edit', ${{ variable }}) }}"
+                                        class="ms-3 font-medium text-indigo-600 hover:text-indigo-900"
+                                    >
+                                        {{ __('craft/global.edit') }}
+                                    </a>
+                                @endcan
+                                @can('delete', ${{ variable }})
+                                    <form
+                                        method="POST"
+                                        action="{{ route('craft.{{ pluralSnake }}.destroy', ${{ variable }}) }}"
+                                        class="ms-3 inline"
+                                        onsubmit="return confirm('{{ addslashes(__('craft/global.confirm_delete')) }}')"
+                                    >
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button type="submit" class="font-medium text-red-600 hover:text-red-900">
+                                            {{ __('craft/global.delete') }}
+                                        </button>
+                                    </form>
+                                @endcan
+                            @endif
+                        </td>

@@ -1,13 +1,21 @@
 # CraftPanel — Quick Start (v0.1 alpha)
 
 CraftPanel generates a complete CRUD admin panel from YAML blueprints, **inside
-your own Laravel app**. The generated code is plain Laravel + Livewire: after
-generation the app has **zero runtime dependency** on CraftPanel, so you can
-remove the package and keep the panel.
+your own Laravel app**. The generated code is plain Laravel: after generation
+the app has **zero runtime dependency** on CraftPanel, so you can remove the
+package and keep the panel.
 
 - PHP `^8.3`
 - Laravel `^12.0 || ^13.0`
-- Livewire 3 + Tailwind (the `livewire` stack)
+- Tailwind (both stacks)
+- Livewire 3 (the `livewire` stack only)
+
+Two stacks ship in the alpha:
+
+| Stack | Shape | Needs Livewire? |
+|---|---|---|
+| `livewire` | Livewire table/form components + Blade views | Yes |
+| `blade` | Resource controllers, FormRequests and Blade views | No |
 
 > The package is still in alpha and is not on Packagist yet. Until `0.1.0` is
 > published, install it from a clone of this monorepo with Composer path
@@ -18,11 +26,14 @@ remove the package and keep the panel.
 ```bash
 # In the app you want to add a panel to
 composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
+
+# Pick one stack
 composer require craftpanel/stack-livewire craftpanel/themes
+# or: composer require craftpanel/stack-blade craftpanel/themes
 ```
 
-`craftpanel/stack-livewire` pulls in `livewire/livewire` and
-`spatie/laravel-permission`; `craftpanel/themes` ships the Asil theme.
+`craftpanel/stack-livewire` pulls in `livewire/livewire`; both stack packages
+pull in `spatie/laravel-permission`. `craftpanel/themes` ships the Asil theme.
 
 Add an auth scaffold so the panel has a login page (the generated routes use
 the `auth` middleware). [Breeze](https://laravel.com/docs/starter-kits) is the
@@ -37,7 +48,7 @@ npm install && npm run build
 ## 2. Install CraftPanel into the app
 
 ```bash
-php artisan craft:install
+php artisan craft:install --stack=blade   # or --stack=livewire
 ```
 
 This command:
@@ -45,12 +56,15 @@ This command:
 - creates `craft.yaml` and `craft/modules/` if they are missing,
 - publishes the Asil theme into `resources/views/craft/` and
   `resources/css/craft.css`,
+- writes `resources/views/craft/partials/livewire-{styles,scripts}.blade.php`
+  (Livewire tags for the `livewire` stack, harmless comments for `blade`),
 - registers `App\Providers\CraftPanelServiceProvider`, which loads
   `routes/craft/*.php` and the spatie middleware aliases,
 - adds `HasRoles` to `App\Models\User` (skip with `--skip-user-patch`),
 - adds `resources/css/craft.css` to the Vite inputs.
 
-Use `--stack=livewire` and `--theme=asil` to choose a stack/theme explicitly.
+Use `--stack=livewire|blade` and `--theme=asil` to choose a stack/theme
+explicitly. The stack is stored in `craft.yaml`; generation always follows it.
 
 ## 3. Describe your modules
 
@@ -133,10 +147,15 @@ php artisan craft:generate   # write the panel
 ```
 
 For each module CraftPanel writes migrations, models, enums, policies,
-factories, FormRequests, Livewire table/form components, Blade views, routes,
-translations, a generated Pest test and the permissions seeder. It also writes
-the project-level navigation, global translations, `CraftPermissionsSeeder`
-and `tests/Craft/CraftTestSupport.php`.
+factories, FormRequests, routes, translations, a generated Pest test and the
+permissions seeder. The stack decides the UI layer:
+
+- `livewire` — Livewire table/form components and their Blade views.
+- `blade` — resource controller (`index/create/store/show/edit/update/destroy`,
+  plus `restore`) and Blade views (list, form, show).
+
+CraftPanel also writes the project-level navigation, global translations,
+`CraftPermissionsSeeder` and `tests/Craft/CraftTestSupport.php`.
 
 Then:
 
@@ -217,7 +236,7 @@ working after you remove the package.
 ## Zero-Runtime promise
 
 The generated app references only `App\...`, `Database\...`, `Tests\...` and
-third-party packages (Livewire, spatie). Nothing in `app/`, `database/`,
+third-party packages (spatie, plus Livewire for the `livewire` stack). Nothing in `app/`, `database/`,
 `resources/`, `routes/`, `lang/` or `tests/` imports `CraftPanel\`. The
 kitchen-sink CI scenario boots the generated app with the CraftPanel providers
 removed and re-runs the whole generated test suite to prove it.

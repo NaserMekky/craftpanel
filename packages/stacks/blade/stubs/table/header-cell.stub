@@ -1,0 +1,19 @@
+<th scope="col" class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+    @if ({{ sortable }})
+        @php
+            $nextDirection = $sortField === '{{ name }}' && $sortDirection === 'asc' ? 'desc' : 'asc';
+        @endphp
+
+        <a
+            href="{{ request()->fullUrlWithQuery(['sort' => '{{ name }}', 'direction' => $nextDirection, 'page' => null]) }}"
+            class="group inline-flex items-center gap-1"
+        >
+            {{ label }}
+            <span class="text-gray-400">
+                @if ($sortField === '{{ name }}'){{ $sortDirection === 'asc' ? '↑' : '↓' }}@endif
+            </span>
+        </a>
+    @else
+        {{ label }}
+    @endif
+</th>

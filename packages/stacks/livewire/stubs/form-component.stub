@@ -38,12 +38,14 @@ class Form extends Component
 
     public function save(): void
     {
-        $validated = collect($this->validate())->except({{ pivotExcept }})->all();
+        // Keep the full payload for the pivot sync below; only the mass
+        // assignment calls need the pivot fields stripped.
+        $validated = $this->validate();
 
         if ($this->{{ variable }} !== null) {
-            $this->{{ variable }}->update($validated);
+            $this->{{ variable }}->update(collect($validated)->except({{ pivotExcept }})->all());
         } else {
-            $this->{{ variable }} = {{ module }}::create($validated);
+            $this->{{ variable }} = {{ module }}::create(collect($validated)->except({{ pivotExcept }})->all());
         }
 {{ syncLines }}
         session()->flash('craft.message', __('craft/{{ pluralSnake }}.flash_saved'));

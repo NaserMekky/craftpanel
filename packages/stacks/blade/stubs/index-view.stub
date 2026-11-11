@@ -1,0 +1,74 @@
+@section('title', __('craft/{{ pluralSnake }}.title'))
+
+@component('craft.layouts.app')
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-2xl font-bold text-gray-900">{{ __('craft/{{ pluralSnake }}.title') }}</h1>
+
+        <div class="flex items-center gap-2">
+{{ trashedToggle }}
+            @can('create', \App\Models\{{ module }}::class)
+                <a
+                    href="{{ route('craft.{{ pluralSnake }}.create') }}"
+                    class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+                >
+                    {{ __('craft/{{ pluralSnake }}.create') }}
+                </a>
+            @endcan
+        </div>
+    </div>
+
+    <form method="GET" action="{{ route('craft.{{ pluralSnake }}.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
+        <input
+            type="search"
+            name="search"
+            value="{{ $search }}"
+            placeholder="{{ __('craft/global.search') }}"
+            class="w-full max-w-xs rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 sm:w-64"
+        >
+{{ filters }}
+        @if ($sortField !== 'id')
+            <input type="hidden" name="sort" value="{{ $sortField }}">
+            <input type="hidden" name="direction" value="{{ $sortDirection }}">
+        @endif
+        @if ($trashed)
+            <input type="hidden" name="trashed" value="1">
+        @endif
+        <button
+            type="submit"
+            class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+        >
+            {{ __('craft/global.search') }}
+        </button>
+    </form>
+
+    <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <tr>
+{{ headerCells }}
+                    <th scope="col" class="px-4 py-3 text-end text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        {{ __('craft/global.actions') }}
+                    </th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @forelse (${{ pluralVariable }} as ${{ variable }})
+                    <tr class="transition hover:bg-gray-50">
+{{ bodyCells }}
+{{ actionsCell }}
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="{{ colspan }}" class="px-4 py-10 text-center text-sm text-gray-500">
+                            {{ __('craft/global.empty') }}
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-4">
+        {{ ${{ pluralVariable }}->links() }}
+    </div>
+@endcomponent

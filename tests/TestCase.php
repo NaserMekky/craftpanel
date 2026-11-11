@@ -4,6 +4,7 @@ namespace CraftPanel\Tests;
 
 use CraftPanel\Builder\BuilderServiceProvider;
 use CraftPanel\CraftServiceProvider;
+use CraftPanel\Stacks\Blade\BladeStackServiceProvider;
 use CraftPanel\Stacks\Livewire\LivewireStackServiceProvider;
 use CraftPanel\Themes\ThemesServiceProvider;
 use Livewire\LivewireServiceProvider;
@@ -22,6 +23,7 @@ abstract class TestCase extends Testbench
         return [
             CraftServiceProvider::class,
             LivewireStackServiceProvider::class,
+            BladeStackServiceProvider::class,
             ThemesServiceProvider::class,
             BuilderServiceProvider::class,
             LivewireServiceProvider::class,

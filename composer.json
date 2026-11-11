@@ -33,6 +33,7 @@
     ],
     "require": {
         "craftpanel/core": "^0.1",
+        "craftpanel/stack-blade": "^0.1",
         "craftpanel/stack-livewire": "^0.1",
         "craftpanel/themes": "^0.1",
         "craftpanel/ui-builder": "^0.1"
@@ -46,6 +47,7 @@
         "psr-4": {
             "CraftPanel\\": "packages/core/src/",
             "CraftPanel\\Stacks\\Livewire\\": "packages/stacks/livewire/src/",
+            "CraftPanel\\Stacks\\Blade\\": "packages/stacks/blade/src/",
             "CraftPanel\\Themes\\": "packages/themes/src/",
             "CraftPanel\\Builder\\": "packages/ui-builder/src/"
         }

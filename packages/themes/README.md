@@ -27,8 +27,9 @@ A theme publishes into the host app under the `craft-theme-{name}` tag and
 must provide:
 
 1. `resources/views/craft/layouts/app.blade.php`
-   — required; generated components use `#[Layout('craft.layouts.app')]`
-   and render through `{{ $slot }}`.
+   — required; Livewire components use `#[Layout('craft.layouts.app')]` and
+   Blade views use `@component('craft.layouts.app')`; both render through
+   `{{ $slot }}`.
 2. `resources/css/craft.css`
    — required; `craft:install` registers it as a Vite input automatically.
 
@@ -37,11 +38,14 @@ A layout **must** provide:
 - `{{ $slot }}` for the page content,
 - a flash display for `session('craft.message')`,
 - `@include('craft.navigation')` (generated links live there),
-- `@livewireStyles` / `@livewireScripts`,
+- `@includeIf('craft.partials.livewire-styles')` in `<head>` and
+  `@includeIf('craft.partials.livewire-scripts')` before `</body>`
+  (`craft:install` writes those partials — Livewire tags for the `livewire`
+  stack, inert comments for `blade`),
 - `dir="rtl"` for RTL locales (Arabic, Hebrew, Farsi, Urdu).
 
 It may additionally use the `lang/{locale}/craft/global.php` keys
-(`panel`, `dashboard`, `search`, `actions`, `create`, `edit`, `save`,
+(`panel`, `dashboard`, `search`, `actions`, `create`, `edit`, `view`, `save`,
 `cancel`, `delete`, `confirm_delete`, `empty`, `logout`, `no_results`).
 
 ## Switching themes

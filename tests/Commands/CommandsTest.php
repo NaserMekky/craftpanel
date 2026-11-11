@@ -301,6 +301,35 @@ it('keeps edited theme files unless --force is given', function () {
     expect(file_get_contents($layout))->toContain('Asil');
 });
 
+it('writes Livewire layout partials for the livewire stack', function () {
+    unlink(base_path('craft.yaml'));
+
+    $this->artisan('craft:install', ['--stack' => 'livewire'])->assertExitCode(0);
+
+    $styles = base_path('resources/views/craft/partials/livewire-styles.blade.php');
+    $scripts = base_path('resources/views/craft/partials/livewire-scripts.blade.php');
+
+    expect(is_file($styles))->toBeTrue()
+        ->and(is_file($scripts))->toBeTrue()
+        ->and(file_get_contents($styles))->toContain('@livewireStyles')
+        ->and(file_get_contents($scripts))->toContain('@livewireScripts');
+});
+
+it('writes inert layout partials for the blade stack', function () {
+    unlink(base_path('craft.yaml'));
+
+    $this->artisan('craft:install', ['--stack' => 'blade'])->assertExitCode(0);
+
+    $styles = base_path('resources/views/craft/partials/livewire-styles.blade.php');
+    $scripts = base_path('resources/views/craft/partials/livewire-scripts.blade.php');
+
+    expect(file_get_contents(base_path('craft.yaml')))->toContain('stack: blade')
+        ->and(is_file($styles))->toBeTrue()
+        ->and(is_file($scripts))->toBeTrue()
+        ->and(file_get_contents($styles))->not->toContain('@livewireStyles')
+        ->and(file_get_contents($scripts))->not->toContain('@livewireScripts');
+});
+
 // ── helpers ─────────────────────────────────────────────────────────────────
 
 function craft_remove_path(string $path): void

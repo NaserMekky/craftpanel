@@ -11,18 +11,24 @@ declare(strict_types=1);
  * finally proves the generated panel still works with the CraftPanel package
  * providers disabled (the Zero-Runtime promise).
  *
- * Usage: php e2e/run.php [demo-app]
+ * Usage: php e2e/run.php [demo-app] [stack]
  */
 
 use Symfony\Component\Process\Process;
 
 $repo = dirname(__DIR__);
 $demoName = $argv[1] ?? 'demo-app';
+$stack = $argv[2] ?? 'livewire';
 $demo = $repo.'/'.$demoName;
 $app = $repo.'/e2e/.app';
 
 if (! is_dir($demo)) {
     fwrite(STDERR, "Demo blueprint directory not found: {$demo}\n");
+    exit(1);
+}
+
+if (! in_array($stack, ['livewire', 'blade'], true)) {
+    fwrite(STDERR, "Unknown stack [{$stack}]. Expected livewire or blade.\n");
     exit(1);
 }
 
@@ -186,6 +192,7 @@ foreach ([
     'database/migrations',
     'database/factories',
     'database/seeders',
+    'app/Http/Controllers',
     'app/Models',
     'app/Providers',
     'routes',
@@ -319,6 +326,17 @@ Route::post('/logout', static fn () => redirect('/'))->name('logout');
 PHP);
 
 writeFile($app.'/routes/console.php', "<?php\n");
+
+writeFile($app.'/app/Http/Controllers/Controller.php', <<<'PHP'
+<?php
+
+namespace App\Http\Controllers;
+
+abstract class Controller
+{
+    //
+}
+PHP);
 
 writeFile($app.'/app/Models/User.php', <<<'PHP'
 <?php
@@ -513,16 +531,26 @@ XML);
 
 // ── 2. Copy the demo blueprints ──────────────────────────────────────────
 
-step("Copying {$demoName} blueprints");
+step("Copying {$demoName} blueprints for the {$stack} stack");
 
 copy($demo.'/craft.yaml', $app.'/craft.yaml');
 copyTree($demo.'/craft', $app.'/craft');
 
+// Force the same blueprints through the stack under test.
+$blueprint = (string) file_get_contents($app.'/craft.yaml');
+$blueprint = preg_replace('/^(\s*stack:\s*)\S+/m', '$1'.$stack, $blueprint, 1, $count);
+
+if ($count === 0) {
+    fail('Could not find the project stack in craft.yaml.');
+}
+
+writeFile($app.'/craft.yaml', $blueprint);
+
 // ── 3. Install + generate ────────────────────────────────────────────────
 
-step('Running craft:install');
+step("Running craft:install --stack={$stack}");
 
-runProcess([PHP_BINARY, 'artisan', 'craft:install'], $app);
+runProcess([PHP_BINARY, 'artisan', 'craft:install', '--stack='.$stack], $app);
 
 step('Checking the UI Builder routes');
 
@@ -613,4 +641,4 @@ runProcess(
     $repo,
 );
 
-echo "\n✔ Kitchen-sink scenario passed (generate → migrate → seed → tests → zero-runtime).\n";
+echo "\n✔ Kitchen-sink scenario passed for the {$stack} stack (generate → migrate → seed → tests → zero-runtime).\n";

@@ -75,8 +75,8 @@ theme: asil         # الشكل البصري
 
 | الستاك | التقنية | المخرجات | الحالة |
 |---|---|---|---|
-| `livewire` | Livewire 3 + Tailwind | Components تفاعلية (Table/Form) + Views | **MVP (م.1)** |
-| `blade` | Blade + Alpine.js + Tailwind | Controllers + Blade views خفيفة **بلا build step** | م.3 |
+| `livewire` | Livewire 3 + Tailwind | Components تفاعلية (Table/Form) + Views | ✅ alpha 0.1 |
+| `blade` | Blade + Tailwind (Alpine اختياري) | Controllers + FormRequests + Blade views | ✅ alpha 0.1 |
 | `api` | JSON:API Resources + Sanctum | API Controllers + Routes فقط (بلا واجهات) | م.3 (موديول API) |
 | `filament` | توليد Filament 5 Resources | كود يعتمد Filament (بقرار واعٍ من المستخدم) | م.5 |
 | `inertia` | React/Vue SPA | صفحات SPA + Controllers | م.5 |

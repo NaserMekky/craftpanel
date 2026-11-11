@@ -1,0 +1,16 @@
+@section('title', __('craft/{{ pluralSnake }}.edit'))
+
+@component('craft.layouts.app')
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-2xl font-bold text-gray-900">{{ __('craft/{{ pluralSnake }}.edit') }}</h1>
+
+        <a
+            href="{{ route('craft.{{ pluralSnake }}.index') }}"
+            class="text-sm font-medium text-gray-500 transition hover:text-gray-700"
+        >
+            ← {{ __('craft/global.cancel') }}
+        </a>
+    </div>
+
+    @include('craft.{{ pluralSnake }}.form', ['{{ variable }}' => ${{ variable }}])
+@endcomponent

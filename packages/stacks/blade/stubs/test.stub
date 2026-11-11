@@ -1,0 +1,68 @@
+<?php
+
+use App\Models\{{ module }};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+it('lists {{ pluralSnake }}', function () {
+    {{ module }}::factory()->count(3)->create();
+
+    $this->actingAs(CraftTestSupport::user('{{ permission }}.view'))
+        ->get(route('craft.{{ pluralSnake }}.index'))
+        ->assertOk();
+});
+
+it('shows a {{ variable }}', function () {
+    ${{ variable }} = {{ module }}::factory()->create();
+
+    $this->actingAs(CraftTestSupport::user('{{ permission }}.view'))
+        ->get(route('craft.{{ pluralSnake }}.show', ${{ variable }}))
+        ->assertOk();
+});
+
+it('shows the create form', function () {
+    $this->actingAs(CraftTestSupport::user('{{ permission }}.create'))
+        ->get(route('craft.{{ pluralSnake }}.create'))
+        ->assertOk();
+});
+
+it('creates a {{ variable }}', function () {
+{{ clientSetup }}
+
+    $this->actingAs(CraftTestSupport::user('{{ permission }}.create'))
+        ->post(route('craft.{{ pluralSnake }}.store'), [
+{{ createPayload }}
+        ])
+        ->assertRedirect(route('craft.{{ pluralSnake }}.index'));
+
+    expect({{ module }}::count())->toBe(1);
+});
+
+it('updates a {{ variable }}', function () {
+    ${{ variable }} = {{ module }}::factory()->create();
+{{ clientSetup }}
+
+    $this->actingAs(CraftTestSupport::user('{{ permission }}.update'))
+        ->put(route('craft.{{ pluralSnake }}.update', ${{ variable }}), [
+{{ updatePayload }}
+        ])
+        ->assertRedirect(route('craft.{{ pluralSnake }}.index'));
+{{ updateAssertion }}
+});
+
+it('deletes a {{ variable }}', function () {
+    ${{ variable }} = {{ module }}::factory()->create();
+
+    $this->actingAs(CraftTestSupport::user('{{ permission }}.delete'))
+        ->delete(route('craft.{{ pluralSnake }}.destroy', ${{ variable }}))
+        ->assertRedirect(route('craft.{{ pluralSnake }}.index'));
+
+    expect({{ module }}::find(${{ variable }}->id))->toBeNull();
+});
+{{ restoreTest }}
+it('blocks guests from the panel', function () {
+    $this->get(route('craft.{{ pluralSnake }}.index'))
+        ->assertRedirect('/login');
+});

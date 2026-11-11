@@ -357,6 +357,15 @@ it('wires permissions into policies, routes and the seeder', function () {
         ->not->toContain("'tag.restore',"); // tags have no softDeletes
 });
 
+it('keeps pivot fields out of mass assignment but still syncs them', function () {
+    $form = file_get_contents($this->outputDir.'/app/Livewire/Projects/Form.php');
+
+    expect($form)
+        ->toContain('$validated = $this->validate();')
+        ->toContain("collect(\$validated)->except(['tags'])->all()")
+        ->toContain("->sync(array_map('intval', \$validated['tags'] ?? []))");
+});
+
 it('generates soft-delete restore UI only for soft-deleting modules', function () {
     $component = file_get_contents($this->outputDir.'/app/Livewire/Clients/Table.php');
     $view = file_get_contents($this->outputDir.'/resources/views/livewire/clients/table.blade.php');

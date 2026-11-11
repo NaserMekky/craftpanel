@@ -1,0 +1,38 @@
+<?php
+
+use App\Http\Controllers\{{ module }}Controller;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth'])
+    ->prefix('craft/{{ pluralSnake }}')
+    ->name('craft.{{ pluralSnake }}.')
+    ->group(function (): void {
+        Route::get('/', [{{ module }}Controller::class, 'index'])
+            ->name('index')
+            ->middleware('permission:{{ permission }}.view');
+
+        Route::get('/create', [{{ module }}Controller::class, 'create'])
+            ->name('create')
+            ->middleware('permission:{{ permission }}.create');
+
+        Route::post('/', [{{ module }}Controller::class, 'store'])
+            ->name('store')
+            ->middleware('permission:{{ permission }}.create');
+
+        Route::get('/{{ routeParam }}', [{{ module }}Controller::class, 'show'])
+            ->name('show')
+            ->middleware('permission:{{ permission }}.view');
+
+        Route::get('/{{ routeParam }}/edit', [{{ module }}Controller::class, 'edit'])
+            ->name('edit')
+            ->middleware('permission:{{ permission }}.update');
+
+        Route::put('/{{ routeParam }}', [{{ module }}Controller::class, 'update'])
+            ->name('update')
+            ->middleware('permission:{{ permission }}.update');
+
+        Route::delete('/{{ routeParam }}', [{{ module }}Controller::class, 'destroy'])
+            ->name('destroy')
+            ->middleware('permission:{{ permission }}.delete');
+{{ restoreRoute }}
+    });

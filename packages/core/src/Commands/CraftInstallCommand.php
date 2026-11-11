@@ -54,6 +54,11 @@ final class CraftInstallCommand extends CraftCommand
 
         $this->call('vendor:publish', $publish);
 
+        // 2b. Stack-specific layout partials -----------------------------------
+        // The theme layout includes these with @includeIf, so a Blade-only
+        // app never needs Livewire installed.
+        $this->writeStackPartials((string) $this->option('stack'));
+
         // 3. Vite input patch ---------------------------------------------------
         $this->patchViteConfig();
 
@@ -120,7 +125,7 @@ final class CraftInstallCommand extends CraftCommand
         }
 
         // 7. Dependency checks --------------------------------------------------
-        if (! class_exists(Livewire::class)) {
+        if ($this->option('stack') === 'livewire' && ! class_exists(Livewire::class)) {
             $this->components->warn('Livewire is not installed: composer require livewire/livewire');
         }
 
@@ -135,6 +140,38 @@ final class CraftInstallCommand extends CraftCommand
         $this->line('  php artisan migrate && php artisan db:seed --class=CraftPermissionsSeeder');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Write the layout partials that inject stack assets. The theme layout
+     * uses @includeIf, so missing files are harmless; we still write them so
+     * the intent is discoverable and editable.
+     */
+    protected function writeStackPartials(string $stack): void
+    {
+        $directory = base_path('resources/views/craft/partials');
+
+        @mkdir($directory, 0755, true);
+
+        $partials = $stack === 'livewire'
+            ? [
+                'livewire-styles' => "@livewireStyles\n",
+                'livewire-scripts' => "@livewireScripts\n",
+            ]
+            : [
+                'livewire-styles' => "{{-- The {$stack} stack needs no Livewire styles. --}}\n",
+                'livewire-scripts' => "{{-- The {$stack} stack needs no Livewire scripts. --}}\n",
+            ];
+
+        foreach ($partials as $name => $content) {
+            $path = $directory.'/'.$name.'.blade.php';
+
+            if (is_file($path) && ! $this->option('force')) {
+                continue;
+            }
+
+            file_put_contents($path, $content);
+        }
     }
 
     /**

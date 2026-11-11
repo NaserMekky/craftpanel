@@ -64,8 +64,12 @@ jobs:
         run: vendor/bin/pest --coverage --min=70
 
   kitchen-sink:
-    name: Kitchen sink E2E (generate + migrate + generated tests)
+    name: Kitchen sink E2E — ${{ matrix.stack }} (generate + migrate + generated tests)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [livewire, blade]
     steps:
       - uses: actions/checkout@v4
 
@@ -79,4 +83,4 @@ jobs:
         run: composer install --prefer-dist --no-interaction --no-progress
 
       - name: Run the kitchen-sink scenario
-        run: php e2e/run.php demo-app
+        run: php e2e/run.php demo-app ${{ matrix.stack }}

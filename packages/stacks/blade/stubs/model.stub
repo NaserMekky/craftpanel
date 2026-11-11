@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Models;
+
+{{ imports }}
+
+class {{ module }} extends Model
+{
+{{ traits }}
+
+    protected $table = '{{ table }}';
+
+    protected $fillable = [
+{{ fillableLines }}
+    ];
+{{ castsBlock }}{{ relationMethods }}
+    // @craft:custom start
+    // Anything you write between these markers survives `php artisan craft:generate`.
+    // @craft:custom end
+}

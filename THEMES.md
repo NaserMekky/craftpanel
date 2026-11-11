@@ -20,8 +20,11 @@ adding more.
    - `resources/css/craft.css` (required — registered as a Vite input by
      `craft:install`)
 4. The layout must render `{{ $slot }}`, flash `session('craft.message')`,
-   include `craft.navigation`, load `@livewireStyles` / `@livewireScripts`
-   (Livewire stack) and set `dir="rtl"` for RTL locales.
+   include `craft.navigation`, set `dir="rtl"` for RTL locales, and pull in
+   stack assets through `@includeIf('craft.partials.livewire-styles')` /
+   `@includeIf('craft.partials.livewire-scripts')`. `craft:install` writes
+   those partials (Livewire tags for the `livewire` stack, inert comments for
+   `blade`), so the same theme serves every stack.
 5. Theme switching = re-publish assets (`craft:install --theme=X --force`).
    No code regeneration required; see `packages/themes/README.md`.
 

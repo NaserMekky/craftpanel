@@ -1,0 +1,13 @@
+<div class="col-span-12 sm:col-span-{{ span }}">
+    <label for="{{ name }}" class="mb-1 block text-sm font-medium text-gray-700">
+        {{ label }}
+    </label>
+    <textarea
+        id="{{ name }}"
+        name="{{ name }}"
+        rows="5"
+        class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+    >{{ old('{{ name }}', ${{ model }}?->{{ name }}) }}</textarea>
+{{ help }}
+    @error('{{ name }}') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+</div>
