@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -212,6 +213,66 @@ it('fails when the configured stack is not installed', function () {
     $this->artisan('craft:generate')
         ->expectsOutputToContain('Stack [bogus] is not installed')
         ->assertExitCode(1);
+});
+
+it('reports a clean panel status', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    $this->artisan('craft:status')
+        ->expectsOutputToContain('Everything is up to date.')
+        ->assertExitCode(0);
+});
+
+it('detects manual edits and pending blueprint changes', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    $model = base_path('app/Models/Project.php');
+    file_put_contents($model, file_get_contents($model)."\n// hand edit\n");
+
+    $this->writeModule(base_path(), 'project.yaml', $this->baseModule('Project', [
+        'fields' => [
+            ['name' => 'name', 'type' => 'string', 'rules' => ['required', 'max:120']],
+            ['name' => 'code', 'type' => 'string', 'nullable' => true, 'rules' => ['max:30']],
+            ['name' => 'status', 'type' => 'enum', 'options' => ['draft', 'done'], 'rules' => ['required']],
+            ['name' => 'notes', 'type' => 'text', 'nullable' => true],
+        ],
+    ]));
+
+    $this->artisan('craft:status')
+        ->expectsOutputToContain('Manual edits (conflicts)')
+        ->expectsOutputToContain('app/Models/Project.php')
+        ->expectsOutputToContain('Pending blueprint changes')
+        ->assertExitCode(0);
+});
+
+it('flags files from removed modules as orphans', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    unlink(base_path('craft/modules/tag.yaml'));
+
+    $this->artisan('craft:status')
+        ->expectsOutputToContain('Orphaned files')
+        ->expectsOutputToContain('app/Models/Tag.php')
+        ->assertExitCode(0);
+});
+
+it('reports status as json', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    Artisan::call('craft:status', ['--json' => true]);
+
+    $json = json_decode(Artisan::output(), true);
+
+    expect($json)->toBeArray()
+        ->and($json['stack'])->toBe('livewire')
+        ->and($json['generated_stack'])->toBe('livewire')
+        ->and($json['tracked_files'])->toBeGreaterThan(0)
+        ->and($json['conflicts'])->toBe([])
+        ->and($json['pending'])->toBe([])
+        ->and($json['missing'])->toBe([])
+        ->and($json['orphans'])->toBe([])
+        ->and($json['modules'])->toHaveCount(2)
+        ->and(array_column($json['modules'], 'status'))->each->toBe('clean');
 });
 
 it('previews the plan via craft:diff', function () {

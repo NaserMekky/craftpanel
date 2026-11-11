@@ -7,6 +7,7 @@ use CraftPanel\Commands\CraftGenerateCommand;
 use CraftPanel\Commands\CraftInstallCommand;
 use CraftPanel\Commands\CraftMakeCommand;
 use CraftPanel\Commands\CraftRollbackCommand;
+use CraftPanel\Commands\CraftStatusCommand;
 use CraftPanel\Commands\CraftValidateCommand;
 use CraftPanel\Fields\FieldRegistry;
 use CraftPanel\Support\StackRegistry;
@@ -32,6 +33,7 @@ class CraftServiceProvider extends ServiceProvider
                 CraftGenerateCommand::class,
                 CraftDiffCommand::class,
                 CraftRollbackCommand::class,
+                CraftStatusCommand::class,
             ]);
 
             $this->publishes([

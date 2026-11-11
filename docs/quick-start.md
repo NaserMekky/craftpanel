@@ -216,7 +216,13 @@ php artisan craft:generate          # update the panel
 php artisan craft:generate --dry-run
 php artisan craft:generate --force  # back up conflicting files (.bak) and overwrite
 php artisan craft:rollback Project  # remove one module's generated files
+php artisan craft:status            # health: modules, last run, conflicts, pending changes
 ```
+
+`craft:status` is a read-only dashboard for the panel. It reports the configured
+and last-generated stack, every module's file/permission/relation counts, manual
+edits that would conflict, missing files, blueprint changes not yet generated,
+and files left behind by removed modules. Pass `--json` for CI or tooling.
 
 `craft:generate` reuses the migration timestamps recorded in
 `.craft/manifest.json`, so regenerating on a later day does not create duplicate
@@ -264,6 +270,7 @@ working after you remove the package.
 | `craft:generate [module]` | Generate or safely regenerate (`--dry-run`, `--force`) |
 | `craft:diff [module]` | Preview the plan without writing |
 | `craft:rollback {module}` | Delete a module's generated files (keeps `.bak`) |
+| `craft:status` | Report modules, last generation, conflicts and pending changes (`--json`) |
 | `craft:ui` | Print the local UI Builder URL (`--serve` starts `php artisan serve`) |
 
 ## Zero-Runtime promise

@@ -54,6 +54,10 @@ runtime dependency.
 - **Safe regeneration** — generated/hybrid/user file classification, custom
   region preservation, conflict detection with `.bak` backups, stable migration
   timestamps across runs.
+- **`craft:status`** — a read-only health dashboard: configured vs generated
+  stack, per-module file/permission/relation counts, manual edits that would
+  conflict, missing files, blueprint changes not yet generated, and orphaned
+  files from removed modules. `--json` makes it CI-friendly.
 - **Kitchen-sink E2E** — a throwaway Laravel app is generated, migrated, seeded,
   tested, and then booted with the CraftPanel providers disabled to prove the
   Zero-Runtime promise. The runner takes a stack argument.
