@@ -40,15 +40,18 @@ pulls in `spatie/laravel-permission`, and `craftpanel/stack-api` pulls in
 `laravel/sanctum`. `craftpanel/themes` ships the Asil theme and is only needed
 by the visual stacks.
 
-Add an auth scaffold so the panel has a login page (the generated routes use
-the `auth` middleware). [Breeze](https://laravel.com/docs/starter-kits) is the
-fastest option:
+For the visual stacks, add an auth scaffold so the panel has a login page (the
+generated web routes use the `auth` middleware).
+[Breeze](https://laravel.com/docs/starter-kits) is the fastest option:
 
 ```bash
 composer require laravel/breeze --dev
 php artisan breeze:install blade
 npm install && npm run build
 ```
+
+The `api` stack does not need a login page: its routes use `auth:sanctum`, so
+you can skip Breeze and issue tokens from your own code.
 
 ## 2. Install CraftPanel into the app
 
