@@ -1,8 +1,8 @@
-                        <td class="whitespace-nowrap px-4 py-3 text-end">
+                        <td class="craft-td craft-td-actions whitespace-nowrap px-4 py-3 text-end">
                             @can('view', ${{ variable }})
                                 <a
                                     href="{{ route('craft.{{ pluralSnake }}.show', ${{ variable }}) }}"
-                                    class="font-medium text-gray-600 hover:text-gray-900"
+                                    class="craft-link font-medium text-gray-600 hover:text-gray-900"
                                 >
                                     {{ __('craft/global.view') }}
                                 </a>
@@ -10,7 +10,7 @@
                             @can('update', ${{ variable }})
                                 <a
                                     href="{{ route('craft.{{ pluralSnake }}.edit', ${{ variable }}) }}"
-                                    class="ms-3 font-medium text-indigo-600 hover:text-indigo-900"
+                                    class="craft-link craft-link-primary ms-3 font-medium text-indigo-600 hover:text-indigo-900"
                                 >
                                     {{ __('craft/global.edit') }}
                                 </a>
@@ -19,13 +19,13 @@
                                 <form
                                     method="POST"
                                     action="{{ route('craft.{{ pluralSnake }}.destroy', ${{ variable }}) }}"
-                                    class="ms-3 inline"
+                                    class="craft-inline-form ms-3 inline"
                                     onsubmit="return confirm('{{ addslashes(__('craft/global.confirm_delete')) }}')"
                                 >
                                     @csrf
                                     @method('DELETE')
 
-                                    <button type="submit" class="font-medium text-red-600 hover:text-red-900">
+                                    <button type="submit" class="craft-link craft-link-danger font-medium text-red-600 hover:text-red-900">
                                         {{ __('craft/global.delete') }}
                                     </button>
                                 </form>

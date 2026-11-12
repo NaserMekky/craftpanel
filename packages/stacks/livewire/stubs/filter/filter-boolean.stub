@@ -1,6 +1,6 @@
 <select
     wire:model.live="{{ name }}"
-    class="rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+    class="craft-select rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
 >
     <option value="">{{ label }}</option>
     <option value="1">✓</option>

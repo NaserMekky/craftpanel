@@ -1,7 +1,7 @@
             <button
                 type="button"
                 wire:click="$toggle('showTrashed')"
-                class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                class="craft-btn craft-btn-secondary rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
             >
                 {{ $showTrashed ? __('craft/global.show_active') : __('craft/global.show_trashed') }}
             </button>

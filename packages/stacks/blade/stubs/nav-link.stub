@@ -1,6 +1,13 @@
     <a
         href="{{ route('craft.{{ pluralSnake }}.index') }}"
-        class="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+        @class([
+            'craft-nav-link',
+            'craft-nav-link-active' => request()->routeIs('craft.{{ pluralSnake }}.*'),
+            'flex items-center rounded-lg px-3 py-2 text-sm font-medium transition',
+            'bg-indigo-50 text-indigo-700' => request()->routeIs('craft.{{ pluralSnake }}.*'),
+            'text-gray-600 hover:bg-gray-100 hover:text-gray-900' => ! request()->routeIs('craft.{{ pluralSnake }}.*'),
+        ])
+        @if (request()->routeIs('craft.{{ pluralSnake }}.*')) aria-current="page" @endif
     >
         {{ label }}
     </a>

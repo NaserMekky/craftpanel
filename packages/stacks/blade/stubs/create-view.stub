@@ -1,12 +1,12 @@
 @section('title', __('craft/{{ pluralSnake }}.create'))
 
 @component('craft.layouts.app')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-2xl font-bold text-gray-900">{{ __('craft/{{ pluralSnake }}.create') }}</h1>
+    <div class="craft-page-header mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/{{ pluralSnake }}.create') }}</h1>
 
         <a
             href="{{ route('craft.{{ pluralSnake }}.index') }}"
-            class="text-sm font-medium text-gray-500 transition hover:text-gray-700"
+            class="craft-link craft-link-muted text-sm font-medium text-gray-500 transition hover:text-gray-700"
         >
             ← {{ __('craft/global.cancel') }}
         </a>

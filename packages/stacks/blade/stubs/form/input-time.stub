@@ -1,5 +1,5 @@
-<div class="col-span-12 sm:col-span-{{ span }}">
-    <label for="{{ name }}" class="mb-1 block text-sm font-medium text-gray-700">
+<div class="craft-field col-span-12 sm:col-span-{{ span }}">
+    <label for="{{ name }}" class="craft-label mb-1 block text-sm font-medium text-gray-700">
         {{ label }}
     </label>
     <input
@@ -7,8 +7,8 @@
         type="time"
         name="{{ name }}"
         value="{{ old('{{ name }}', ${{ model }}?->{{ name }}?->format('H:i')) }}"
-        class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+        class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
     >
 {{ help }}
-    @error('{{ name }}') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+    @error('{{ name }}') <p class="craft-error mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
 </div>

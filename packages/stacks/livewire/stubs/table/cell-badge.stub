@@ -1,5 +1,5 @@
-<td class="px-4 py-3">
-    <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+<td class="craft-td px-4 py-3">
+    <span class="craft-badge craft-badge-primary inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
         {{ ${{ variable }}->{{ name }} instanceof \BackedEnum ? ${{ variable }}->{{ name }}->value : ${{ variable }}->{{ name }} }}
     </span>
 </td>

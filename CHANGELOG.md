@@ -46,6 +46,17 @@ runtime dependency.
 - **i18n** — bilingual labels and flash messages (EN/AR) with an RTL layout.
 - **Asil theme** — RTL-first Tailwind theme, published into the app so it can
   be edited freely.
+- **Theme Contract v2** — generated views now carry additive semantic hooks
+  (`craft-table`, `craft-btn`, `craft-input`, `craft-card`, `craft-nav-link`,
+  `craft-flash`, …) on top of their utilities, so a future Bootstrap /
+  AdminLTE / Tabler theme can restyle the same screens without forking the
+  stack templates. Themes may now ship `js/craft.js` and `public/**` assets;
+  `craft:install` publishes them and registers both CSS and JS as Vite
+  inputs. Asil gained dependency-free JS (mobile sidebar, flash dismissal) and
+  the generated navigation marks the active module with
+  `craft-nav-link-active` + `aria-current="page"`. See
+  [`docs/adr/005-theme-contract-v2.md`](docs/adr/005-theme-contract-v2.md) and
+  [`THEMES.md`](THEMES.md).
 - **UI Builder (Phase 2)** — `craftpanel/ui-builder` ships a local Livewire
   app at `/craft-builder` (`php artisan craft:ui`, `--serve`). It creates and
   edits `craft/modules/*.yaml` and `craft.yaml`, previews the exact YAML it

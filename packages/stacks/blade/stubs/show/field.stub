@@ -1,4 +1,4 @@
-            <div class="border-b border-gray-100 py-3 last:border-0 sm:grid sm:grid-cols-3 sm:gap-4">
-                <dt class="text-sm font-medium text-gray-500">{{ label }}</dt>
-                <dd class="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">{{ value }}</dd>
+            <div class="craft-detail-row border-b border-gray-100 py-3 last:border-0 sm:grid sm:grid-cols-3 sm:gap-4">
+                <dt class="craft-detail-label text-sm font-medium text-gray-500">{{ label }}</dt>
+                <dd class="craft-detail-value mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">{{ value }}</dd>
             </div>

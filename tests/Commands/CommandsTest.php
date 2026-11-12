@@ -15,6 +15,9 @@ beforeEach(function () {
     $this->userBackup = is_file(base_path('app/Models/User.php'))
         ? file_get_contents(base_path('app/Models/User.php'))
         : null;
+    $this->viteBackup = is_file(base_path('vite.config.js'))
+        ? file_get_contents(base_path('vite.config.js'))
+        : null;
 
     // A fresh blueprint to generate from.
     $this->writeProjectConfig(base_path(), ['name' => 'Command App']);
@@ -58,6 +61,8 @@ afterEach(function () {
         'resources/views/craft',
         'resources/views/livewire',
         'resources/css/craft.css',
+        'resources/js/craft.js',
+        'public/vendor/craft',
         'routes/craft',
         'routes/api-craft',
         'tests/Feature/Craft',
@@ -81,6 +86,12 @@ afterEach(function () {
         file_put_contents(base_path('app/Models/User.php'), $this->userBackup);
     } elseif (is_file(base_path('app/Models/User.php'))) {
         @unlink(base_path('app/Models/User.php'));
+    }
+
+    if ($this->viteBackup !== null) {
+        file_put_contents(base_path('vite.config.js'), $this->viteBackup);
+    } elseif (is_file(base_path('vite.config.js'))) {
+        @unlink(base_path('vite.config.js'));
     }
 
     @rmdir(base_path('app/Models'));
@@ -327,11 +338,37 @@ PHP);
     expect(is_file(base_path('craft.yaml')))->toBeTrue()
         ->and(is_file(base_path('resources/views/craft/layouts/app.blade.php')))->toBeTrue()
         ->and(is_file(base_path('resources/css/craft.css')))->toBeTrue()
+        ->and(is_file(base_path('resources/js/craft.js')))->toBeTrue()
         ->and(is_file(base_path('app/Providers/CraftPanelServiceProvider.php')))->toBeTrue();
 
     expect(file_get_contents(base_path('bootstrap/providers.php')))
         ->toContain('CraftPanelServiceProvider')
         ->and(file_get_contents(base_path('app/Models/User.php')))->toContain('HasRoles');
+});
+
+it('publishes theme javascript and registers all theme assets with vite', function () {
+    unlink(base_path('craft.yaml'));
+
+    file_put_contents(base_path('vite.config.js'), <<<'JS'
+import { defineConfig } from 'vite';
+import laravel from 'laravel-vite-plugin';
+
+export default defineConfig({
+    plugins: [laravel({ input: ['resources/css/app.css'], refresh: true })],
+});
+JS);
+
+    $this->artisan('craft:install')->assertExitCode(0);
+
+    expect(is_file(base_path('resources/js/craft.js')))->toBeTrue()
+        ->and(file_get_contents(base_path('resources/js/craft.js')))->toContain('craft:ready');
+
+    $vite = (string) file_get_contents(base_path('vite.config.js'));
+
+    expect($vite)
+        ->toContain("'resources/css/app.css'")
+        ->toContain("'resources/css/craft.css'")
+        ->toContain("'resources/js/craft.js'");
 });
 
 it('is safe to run craft:install twice', function () {

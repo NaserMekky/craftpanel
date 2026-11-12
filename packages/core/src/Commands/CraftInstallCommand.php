@@ -63,6 +63,12 @@ final class CraftInstallCommand extends CraftCommand
 
             $this->call('vendor:publish', $publish);
 
+            if (! is_file(resource_path('views/craft/layouts/app.blade.php'))) {
+                $this->components->warn(
+                    "Theme [{$this->option('theme')}] did not publish a layout. Check the tag name or install the theme package first.",
+                );
+            }
+
             // 2b. Stack-specific layout partials -------------------------------
             // The theme layout includes these with @includeIf, so a Blade-only
             // app never needs Livewire installed.
@@ -288,10 +294,20 @@ final class CraftInstallCommand extends CraftCommand
     }
 
     /**
-     * Best-effort: register resources/css/craft.css as a Vite build input.
+     * Best-effort: register the published theme entry points (CSS and the
+     * optional JS) as Vite build inputs.
      */
     protected function patchViteConfig(): void
     {
+        $inputs = array_values(array_filter([
+            is_file(resource_path('css/craft.css')) ? 'resources/css/craft.css' : null,
+            is_file(resource_path('js/craft.js')) ? 'resources/js/craft.js' : null,
+        ]));
+
+        if ($inputs === []) {
+            return;
+        }
+
         $candidates = ['vite.config.js', 'vite.config.ts', 'vite.config.mjs'];
 
         $path = null;
@@ -305,25 +321,35 @@ final class CraftInstallCommand extends CraftCommand
         }
 
         if ($path === null) {
-            $this->components->warn('No vite.config found — add "resources/css/craft.css" to your build inputs manually.');
+            $this->components->warn(
+                'No vite.config found — add '.implode(' and ', $inputs).' to your build inputs manually.',
+            );
 
             return;
         }
 
         $content = (string) file_get_contents($path);
 
-        if (str_contains($content, 'resources/css/craft.css')) {
+        $missing = array_values(array_filter(
+            $inputs,
+            static fn (string $input): bool => ! str_contains($content, $input),
+        ));
+
+        if ($missing === []) {
             return; // Already registered.
         }
 
+        $entries = implode(', ', array_map(
+            static fn (string $input): string => "'{$input}'",
+            $missing,
+        ));
+
         $patched = preg_replace_callback(
             '/input\s*:\s*\[([^\]]*)\]/',
-            static function (array $matches): string {
+            static function (array $matches) use ($entries): string {
                 $inner = trim($matches[1]);
 
-                $entry = "'resources/css/craft.css'";
-
-                return 'input: ['.($inner === '' ? $entry : $inner.', '.$entry).']';
+                return 'input: ['.($inner === '' ? $entries : $inner.', '.$entries).']';
             },
             $content,
             1,
@@ -332,7 +358,7 @@ final class CraftInstallCommand extends CraftCommand
 
         if ($patched === null || $count === 0 || $patched === $content) {
             $this->components->warn(
-                "Could not patch {$path} automatically — add 'resources/css/craft.css' to the laravel() plugin inputs manually.",
+                "Could not patch {$path} automatically — add {$entries} to the laravel() plugin inputs manually.",
             );
 
             return;
@@ -340,7 +366,7 @@ final class CraftInstallCommand extends CraftCommand
 
         file_put_contents($path, $patched);
 
-        $this->info('✔ Registered resources/css/craft.css as a Vite input.');
+        $this->info('✔ Registered '.implode(' and ', $missing).' as Vite inputs.');
     }
 
     protected function patchUserModel(): void

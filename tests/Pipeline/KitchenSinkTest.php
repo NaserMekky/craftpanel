@@ -401,6 +401,35 @@ it('bakes navigation links for every module', function () {
     foreach (['clients', 'projects', 'tasks', 'tags', 'comments'] as $link) {
         expect($navigation)->toContain("craft/{$link}.title");
     }
+
+    expect($navigation)
+        ->toContain('craft-nav-link')
+        ->toContain('craft-nav-link-active')
+        ->toContain('aria-current="page"')
+        ->toContain("request()->routeIs('craft.clients.*')");
+});
+
+it('exposes theme-contract hooks in generated views', function () {
+    $table = file_get_contents($this->outputDir.'/resources/views/livewire/clients/table.blade.php');
+    $form = file_get_contents($this->outputDir.'/resources/views/livewire/clients/form.blade.php');
+
+    expect($table)
+        ->toContain('class="craft-table-wrap')
+        ->toContain('class="craft-table ')
+        ->toContain('class="craft-th')
+        ->toContain('craft-btn craft-btn-primary')
+        ->toContain('class="craft-input craft-search')
+        ->toContain('craft-table-row')
+        ->toContain('craft-table-empty')
+        ->toContain('rounded-lg'); // Tailwind utilities stay: additive contract
+
+    expect($form)
+        ->toContain('craft-card craft-form')
+        ->toContain('craft-label')
+        ->toContain('class="craft-input')
+        ->toContain('craft-btn craft-btn-primary')
+        ->toContain('craft-error')
+        ->toContain('craft-form-actions');
 });
 
 it('generates bilingual language files with field labels', function () {

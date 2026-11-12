@@ -159,6 +159,13 @@ it('renders classic Blade views on the theme layout contract', function () {
         ->toContain('name="search"')
         ->toContain('request()->fullUrlWithQuery')
         ->toContain("__('craft/global.actions')")
+        ->toContain('class="craft-table-wrap')
+        ->toContain('class="craft-table ')
+        ->toContain('class="craft-th')
+        ->toContain('craft-btn craft-btn-primary')
+        ->toContain('class="craft-input craft-search')
+        ->toContain('craft-table-row')
+        ->toContain('rounded-lg') // Tailwind utilities stay: additive contract
         ->not->toContain('wire:');
 
     expect($form)
@@ -167,6 +174,12 @@ it('renders classic Blade views on the theme layout contract', function () {
         ->toContain("@method('PUT')")
         ->toContain('name="name"')
         ->toContain("old('name', \$client?->name)")
+        ->toContain('craft-card craft-form')
+        ->toContain('craft-label')
+        ->toContain('class="craft-input')
+        ->toContain('craft-btn craft-btn-primary')
+        ->toContain('craft-error')
+        ->toContain('craft-form-actions')
         ->not->toContain('wire:');
 
     expect($create)

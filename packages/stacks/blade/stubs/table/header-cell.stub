@@ -1,4 +1,4 @@
-<th scope="col" class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+<th scope="col" class="craft-th px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
     @if ({{ sortable }})
         @php
             $nextDirection = $sortField === '{{ name }}' && $sortDirection === 'asc' ? 'desc' : 'asc';
@@ -6,10 +6,10 @@
 
         <a
             href="{{ request()->fullUrlWithQuery(['sort' => '{{ name }}', 'direction' => $nextDirection, 'page' => null]) }}"
-            class="group inline-flex items-center gap-1"
+            class="craft-sort group inline-flex items-center gap-1"
         >
             {{ label }}
-            <span class="text-gray-400">
+            <span class="craft-sort-indicator text-gray-400">
                 @if ($sortField === '{{ name }}'){{ $sortDirection === 'asc' ? '↑' : '↓' }}@endif
             </span>
         </a>

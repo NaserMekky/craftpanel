@@ -24,6 +24,49 @@
     display: none !important;
 }
 
+/*
+    Sidebar behaviour is owned by resources/js/craft.js, so the panel works
+    on the Blade stack too (no Alpine dependency). The semantic classes below
+    are the theme-side half of the contract; another theme may replace them.
+*/
+.craft-sidebar {
+    transform: translateX(-100%);
+}
+
+[dir="rtl"] .craft-sidebar {
+    transform: translateX(100%);
+}
+
+.craft-sidebar.craft-sidebar-open {
+    transform: translateX(0);
+}
+
+.craft-sidebar-backdrop {
+    display: none;
+}
+
+.craft-sidebar-backdrop.craft-sidebar-open {
+    display: block;
+}
+
+@media (min-width: 1024px) {
+    .craft-sidebar,
+    [dir="rtl"] .craft-sidebar {
+        position: static;
+        transform: none;
+    }
+
+    .craft-sidebar-backdrop {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .craft-sidebar {
+        transition: none;
+    }
+}
+
 /* Keep the scrollbar space stable in both directions. */
 html {
     scrollbar-gutter: stable;
