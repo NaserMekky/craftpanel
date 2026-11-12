@@ -128,6 +128,17 @@ SQLite/MySQL/PostgreSQL/SQL Server لتجميع التواريخ، وواجهة 
 bar/line/donut/table بـ SVG مدمج (بلا Chart.js أو أي اعتماد). الستاك `api`
 يتجاهل التقارير عمدًا حتى تتوفر واجهة JSON لاحقًا.
 
+### 4.2 Settings (مشروعي، مستقل عن الستاك)
+
+`project.settings` يُقرأ في `ProjectConfig` ويُتحقق منه في `Validator` (مفتاح
+snake_case فريد، نوع معروف، `options` لـ `select` فقط، `default` متوافق مع
+النوع، لغات معرّفة، تعارض مع موديول `Setting` أو جدول `craft_settings`). ثم
+يُبنى عبر `BuildsSettingsCode` — trait مشترك بين `livewire` و`blade` — فيولّد
+جدول `craft_settings` (key/value) ونموذج `Setting` بدوال `fetch()`/`store()`،
+وصفحة إدارة واحدة على `craft/settings` محمية بـ `settings.manage`، وترجمات
+واختبار Pest. القيم تُخزَّن كنصوص ويتم التحقق منها حسب تعريف النوع، والستاك
+`api` يتجاهلها عمدًا.
+
 ## 5. إعادة التوليد الآمنة (التمايز الجوهري) 🔐
 
 تصنيف كل ملف مولّد في الـ manifest:

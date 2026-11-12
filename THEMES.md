@@ -112,8 +112,10 @@ pipeline tests, so they are a stable contract.
 |---|---|
 | `craft-filters`, `craft-search` | filter bar / search input |
 | `craft-field`, `craft-field-toggle`, `craft-label`, `craft-checkbox-label` | field wrapper and labels |
+| `craft-required` | required-field asterisk |
 | `data-craft-span="1…12"` | responsive column span on `craft-field` (lets non-Tailwind themes rebuild the form grid without parsing utility classes) |
-| `craft-input`, `craft-input-color`, `craft-select`, `craft-textarea`, `craft-checkbox` | controls |
+| `craft-input`, `craft-input-color`, `craft-select`, `craft-textarea`, `craft-checkbox`, `craft-toggle` | controls |
+| `craft-form-grid` | responsive two-column form grid |
 | `craft-checkbox-group`, `craft-chip` | multi-select group and chips |
 | `craft-help`, `craft-error` | help text / validation error |
 | `craft-form-actions` | submit/cancel row |
@@ -128,6 +130,13 @@ pipeline tests, so they are a stable contract.
 | `craft-chart`, `craft-chart-bar`, `craft-chart-line`, `craft-chart-donut` | chart wrapper per type |
 | `craft-chart-svg`, `craft-chart-bar-shape`, `craft-chart-line-path`, `craft-chart-point` | inline SVG shapes (themed with `currentColor` + a small palette) |
 | `craft-chart-legend`, `craft-chart-legend-item`, `craft-chart-swatch` | donut legend |
+
+### Settings
+
+| Hook | Element |
+|---|---|
+| `craft-settings` | settings page wrapper |
+| `craft-form-grid`, `craft-field`, `craft-label`, `craft-required`, `craft-input`, `craft-select`, `craft-textarea`, `craft-checkbox`, `craft-toggle`, `craft-form-actions` | reused form hooks (no settings-specific widgets yet) |
 
 ### Buttons and links
 

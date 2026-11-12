@@ -4,8 +4,9 @@ A demo blueprint that exercises **every v0.1 feature** of the generator:
 all field types (string, text, email, phone, url, color, boolean, date,
 integer, currency, enum), all MVP relations (`belongsTo`, `belongsToMany`
 with a pivot column, `hasMany`, `morphMany`/`morphTo`), soft deletes,
-bilingual labels (EN + AR), navigation and a Reports Lite dashboard (bar,
-line, donut and table reports).
+bilingual labels (EN + AR), navigation, a Reports Lite dashboard (bar,
+line, donut and table reports) and a Settings page (string, email, select,
+boolean and color settings).
 
 | Module | Shows off |
 |---|---|
@@ -73,5 +74,8 @@ php artisan craft:diff           # dry-run — shows what would change
 - The `project.reports` block generates a Reports Lite dashboard at
   `/craft/reports` (bar, line, donut and table reports rendered as inline SVG).
   It is guarded by `report.view`, which the seeder grants to `admin`.
+- The `project.settings` block generates a key/value settings page at
+  `/craft/settings` (guarded by `settings.manage`). Read values anywhere with
+  `\App\Models\Setting::fetch('site_name')`.
 - Switch to Arabic: set `APP_LOCALE=ar` — the Asil layout flips to RTL
   automatically.

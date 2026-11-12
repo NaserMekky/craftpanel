@@ -48,7 +48,7 @@
 | **SoftDeletes UI** | سلة محذوفات + استعادة + حذف نهائي | 1 |
 | **Search / Filters / Pagination** | جدول Livewire server-side بفلاتر لكل نوع حقل | 1 |
 | **Media Library** | حقول صور/ملفات بـ spatie/laravel-medialibrary + conversions | 2 |
-| **Settings** | إعدادات موقع key-value مع لوحة تحرير | 2 |
+| **Settings** ✅ | إعدادات موقع key-value مع لوحة تحرير | 2 |
 | **Activity Log** | سجل تغييرات بسيط بـ spatie/activitylog | 2 |
 | **API Generator** | توليد API Controllers + JSON:API Resources (Laravel 13) + Sanctum لكل موديول بـ checkbox | 3 |
 | **Reports Lite** ✅ | لوحة تقارير من `project.reports`: تجميع حسب التاريخ/الحقول برسوم SVG مدمجة بلا Chart.js | 3 |

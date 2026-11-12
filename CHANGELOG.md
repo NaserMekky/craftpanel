@@ -73,6 +73,16 @@ runtime dependency.
   bars, lines, donuts or tables — no Chart.js. The validator catches unknown
   modules/fields, non-numeric aggregates, bad granularities, duplicate names
   and locale mismatches with file/line errors. The `api` stack ignores reports.
+- **Settings** — declare `project.settings` in `craft.yaml` and the
+  `livewire`/`blade` stacks generate a key/value `craft_settings` table, a
+  `Setting` model (`Setting::fetch()` / `Setting::store()`), one admin page at
+  `craft/settings` guarded by `settings.manage`, EN/AR translations and a
+  generated Pest test. Supported types: string, text, email, url, integer,
+  decimal, boolean, date, color and select (with options). Defaults, required
+  flags and per-locale labels are baked in; the validator rejects duplicate
+  or non-snake_case keys, unknown types, bad select options/defaults,
+  non-numeric or non-boolean defaults, locale mismatches and a `Setting`
+  module/table collision. The `api` stack ignores settings.
 - **UI Builder (Phase 2)** — `craftpanel/ui-builder` ships a local Livewire
   app at `/craft-builder` (`php artisan craft:ui`, `--serve`). It creates and
   edits `craft/modules/*.yaml` and `craft.yaml`, previews the exact YAML it

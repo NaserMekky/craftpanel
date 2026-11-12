@@ -1,0 +1,29 @@
+<?php
+
+use App\Models\Setting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+it('renders the settings page', function () {
+    $this->actingAs(CraftTestSupport::user('settings.manage'))
+        ->get(route('craft.settings.index'))
+        ->assertOk()
+        ->assertSee(__('craft/settings.title'));
+});
+
+it('saves setting values', function () {
+    $this->actingAs(CraftTestSupport::user('settings.manage'))
+        ->put(route('craft.settings.update'), [
+{{ payloadLines }}
+        ])
+        ->assertRedirect(route('craft.settings.index'));
+
+    expect(Setting::fetch({{ testKey }}))->toBe({{ testValue }});
+});
+
+it('blocks guests from the settings page', function () {
+    $this->get(route('craft.settings.index'))
+        ->assertRedirect('/login');
+});

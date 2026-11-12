@@ -39,6 +39,7 @@ beforeEach(function () {
         defaultLocale: $config->defaultLocale,
         schema: $config->schema,
         reports: $config->reports,
+        settings: $config->settings,
     );
 
     $this->outputDir = $this->tempDir('/api-app');
@@ -212,7 +213,10 @@ it('writes only the permissions seeder and test helper at project level', functi
     expect(is_file($this->outputDir.'/resources/views/craft/navigation.blade.php'))->toBeFalse()
         ->and(is_file($this->outputDir.'/lang/en/craft/global.php'))->toBeFalse()
         ->and(is_file($this->outputDir.'/app/Http/Controllers/ReportController.php'))->toBeFalse()
-        ->and(is_file($this->outputDir.'/routes/craft/reports.php'))->toBeFalse();
+        ->and(is_file($this->outputDir.'/routes/craft/reports.php'))->toBeFalse()
+        ->and(is_file($this->outputDir.'/app/Http/Controllers/SettingController.php'))->toBeFalse()
+        ->and(is_file($this->outputDir.'/routes/craft/settings.php'))->toBeFalse()
+        ->and(glob($this->outputDir.'/database/migrations/*_create_craft_settings_table.php') ?: [])->toBe([]);
 });
 
 it('regenerates the api panel idempotently', function () {

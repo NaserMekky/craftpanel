@@ -1,0 +1,12 @@
+<?php
+
+use App\Http\Controllers\SettingController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'permission:settings.manage'])
+    ->prefix('craft/settings')
+    ->name('craft.settings.')
+    ->group(function (): void {
+        Route::get('/', [SettingController::class, 'index'])->name('index');
+        Route::put('/', [SettingController::class, 'update'])->name('update');
+    });

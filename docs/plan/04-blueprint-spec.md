@@ -31,6 +31,12 @@ project:
       group_by: priority   # حقل عادي، أو created_at/updated_at/deleted_at
       aggregate: count     # count | sum | avg | min | max
       label: {en: Tasks by priority, ar: المهام حسب الأولوية}
+  settings:                # اختياري — صفحة إعدادات key/value (livewire/blade)
+    - key: site_name
+      type: string
+      default: TaskFlow
+      required: true
+      label: {en: Site name, ar: اسم الموقع}
 ```
 
 ```yaml
@@ -133,6 +139,26 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
 يولّد ذلك: `ReportController` + `resources/views/craft/reports/index.blade.php`
 + `routes/craft/reports.php` + ترجمات + اختبار Pest، ويضيف رابط «التقارير»
 إلى القائمة و`report.view` إلى الـ seeder.
+
+### Settings (اختياري)
+
+`project.settings` يولّد صفحة إعدادات key/value مشتركة بين `livewire` و`blade`
+(ستاك `api` يتجاهلها حاليًا)، مع جدول `craft_settings` ونموذج `Setting`
+(`Setting::fetch()` / `Setting::store()`) ومسار `craft/settings` محميًا
+بصلاحية `settings.manage`:
+
+| المفتاح | القيم | ملاحظات |
+|---|---|---|
+| `key` | snake_case فريد | معرّف الإعداد |
+| `type` | `string` / `text` / `email` / `url` / `integer` / `decimal` / `boolean` / `date` / `color` / `select` | يحدد حقل النموذج والتحقق |
+| `default` | قيمة مناسبة للنوع | تُستخدم قبل أول حفظ |
+| `required` | `true` / `false` | يمنع الحفظ بقيمة فارغة |
+| `options` | قائمة نصوص | مطلوبة لـ `select` فقط |
+| `label` | نص أو خريطة لغات | |
+
+يُرفض في التحقق: مفتاح مكرر أو غير snake_case، نوع غير معروف، `options` على
+غير `select` أو غيابها عن `select`، `default` غير متوافق مع النوع أو خارج
+الخيارات، لغة غير معرّفة، وموديول باسم `Setting` أو جدول `craft_settings`.
 
 ## 3. جدول أنواع الحقول (الـ MVP بالخط العريض)
 

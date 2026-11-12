@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A project-level key/value setting stored in `craft_settings`.
+ *
+ * Values are always strings; the generated settings page validates and
+ * casts them according to the definitions in craft.yaml.
+ */
+class Setting extends Model
+{
+    protected $table = 'craft_settings';
+
+    protected $fillable = [
+        'key',
+        'value',
+    ];
+
+    protected $casts = [
+        'value' => 'string',
+    ];
+
+    /**
+     * Read a setting value (or a fallback when it was never saved).
+     */
+    public static function fetch(string $key, ?string $default = null): ?string
+    {
+        return static::query()->where('key', $key)->value('value') ?? $default;
+    }
+
+    /**
+     * Create or update a setting value.
+     */
+    public static function store(string $key, mixed $value): self
+    {
+        return static::query()->updateOrCreate(
+            ['key' => $key],
+            ['value' => $value === null ? null : (string) $value],
+        );
+    }
+
+    // @craft:custom start
+    // Anything you write between these markers survives `php artisan craft:generate`.
+    // @craft:custom end
+}

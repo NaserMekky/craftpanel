@@ -239,7 +239,38 @@ and a generated report test. Reports are available on the `livewire` and
 `report.view` permission, which the permissions seeder grants to the `admin`
 role.
 
-## 6. Regenerate safely
+## 6. Settings (optional)
+
+Declare project-level key/value settings under `project.settings` in
+`craft.yaml`:
+
+```yaml
+project:
+  # …
+  settings:
+    - key: site_name
+      type: string
+      default: CraftFlow
+      required: true
+      label: {en: Site name, ar: اسم الموقع}
+
+    - key: default_currency
+      type: select           # one of: string, text, email, url, integer,
+      options: [USD, EUR, SAR] # decimal, boolean, date, color, select
+      default: USD
+    - key: maintenance_mode
+      type: boolean
+      default: false
+```
+
+`craft:generate` writes the `craft_settings` migration, an `App\Models\Setting`
+model (`Setting::fetch('site_name')` / `Setting::store('site_name', 'CraftFlow')`),
+one admin page at `/craft/settings`, `routes/craft/settings.php`, translations
+and a generated Pest test. The page is guarded by `settings.manage`, which the
+seeder grants to `admin`. Settings are available on the `livewire` and `blade`
+stacks; the `api` stack ignores them.
+
+## 7. Regenerate safely
 
 CraftPanel classifies every file it writes:
 
@@ -266,7 +297,7 @@ and files left behind by removed modules. Pass `--json` for CI or tooling.
 `.craft/manifest.json`, so regenerating on a later day does not create duplicate
 migrations.
 
-## 7. Themes and locales
+## 8. Themes and locales
 
 The theme owns only Blade views and CSS; switching it never changes generated
 PHP:
@@ -284,7 +315,7 @@ Set `APP_LOCALE=ar` to get the RTL layout, Arabic labels (when provided in the
 blueprint) and Arabic flash messages. `locales`/`default_locale` in
 `craft.yaml` control the generated translation files.
 
-## 8. Tests
+## 9. Tests
 
 Every module gets a Pest feature test (list, create, update, delete, restore,
 guest handling) using `RefreshDatabase` and `CraftTestSupport`. When reports

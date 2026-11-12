@@ -1,0 +1,10 @@
+<?php
+
+return [
+    'title' => '{{ title }}',
+    'subtitle' => '{{ subtitle }}',
+    'save' => '{{ save }}',
+    'saved' => '{{ saved }}',
+    'empty' => '{{ empty }}',
+    'enabled' => '{{ enabled }}',
+];

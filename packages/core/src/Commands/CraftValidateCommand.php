@@ -54,6 +54,21 @@ final class CraftValidateCommand extends CraftCommand
             );
         }
 
+        if ($config->settings !== []) {
+            $this->newLine();
+            $this->line('Settings ('.count($config->settings).'):');
+
+            $this->table(
+                ['Key', 'Type', 'Default', 'Required'],
+                collect($config->settings)->map(fn ($setting) => [
+                    $setting->key,
+                    $setting->type,
+                    $setting->defaultValue() === '' ? '—' : $setting->defaultValue(),
+                    $setting->required ? 'yes' : 'no',
+                ])->all(),
+            );
+        }
+
         $this->newLine();
         $this->line('Available field types: '.implode(', ', $registry->names()));
 

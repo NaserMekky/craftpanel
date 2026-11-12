@@ -51,3 +51,32 @@ project:
       aggregate: sum
       field: estimate_hours
       label: {en: Estimates by priority, ar: التقديرات حسب الأولوية}
+
+  # Settings — a generated key/value admin page (blade + livewire stacks).
+  settings:
+    - key: site_name
+      type: string
+      default: CraftFlow
+      required: true
+      label: {en: Site name, ar: اسم الموقع}
+
+    - key: support_email
+      type: email
+      default: support@example.com
+      label: {en: Support email, ar: بريد الدعم}
+
+    - key: default_currency
+      type: select
+      options: [USD, EUR, SAR]
+      default: USD
+      label: {en: Default currency, ar: العملة الافتراضية}
+
+    - key: maintenance_mode
+      type: boolean
+      default: false
+      label: {en: Maintenance mode, ar: وضع الصيانة}
+
+    - key: brand_color
+      type: color
+      default: '#4f46e5'
+      label: {en: Brand color, ar: لون الهوية}

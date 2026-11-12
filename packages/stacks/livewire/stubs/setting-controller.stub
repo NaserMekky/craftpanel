@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Setting;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class SettingController extends Controller
+{
+    /**
+     * Setting definitions baked from `project.settings` in craft.yaml.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function definitions(): array
+    {
+        return {{ settingDefinitions }};
+    }
+
+    public function index(): View
+    {
+        $stored = Setting::query()->pluck('value', 'key')->all();
+
+        $settings = array_map(function (array $definition) use ($stored): array {
+            $definition['value'] = $stored[$definition['key']] ?? $definition['default'];
+
+            return $definition;
+        }, $this->definitions());
+
+        return view('craft.settings.index', [
+            'settings' => $settings,
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $definitions = $this->definitions();
+
+        $rules = [];
+
+        foreach ($definitions as $definition) {
+            $key = $definition['key'];
+
+            $rules[$key] = match ($definition['type']) {
+                'integer' => ['nullable', 'integer'],
+                'decimal' => ['nullable', 'numeric'],
+                'boolean' => ['nullable', 'boolean'],
+                'email' => ['nullable', 'email'],
+                'url' => ['nullable', 'url'],
+                'date' => ['nullable', 'date'],
+                'select' => ['nullable', Rule::in($definition['options'])],
+                default => ['nullable', 'string', 'max:2000'],
+            };
+
+            if ($definition['required']) {
+                $rules[$key][] = 'required';
+            }
+        }
+
+        $validated = $request->validate($rules);
+
+        foreach ($definitions as $definition) {
+            $key = $definition['key'];
+
+            if ($definition['type'] === 'boolean') {
+                Setting::store($key, $request->boolean($key) ? '1' : '0');
+
+                continue;
+            }
+
+            if (! array_key_exists($key, $validated) || $validated[$key] === null) {
+                continue;
+            }
+
+            Setting::store($key, (string) $validated[$key]);
+        }
+
+        return redirect()
+            ->route('craft.settings.index')
+            ->with('craft.message', __('craft/settings.saved'));
+    }
+
+    // @craft:custom start
+    // Add your own settings helpers here — they survive every regeneration.
+    // @craft:custom end
+}

@@ -7,6 +7,7 @@ use CraftPanel\Definitions\ModuleDefinition;
 use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Definitions\ReportDefinition;
+use CraftPanel\Definitions\SettingDefinition;
 use CraftPanel\Fields\FieldRegistry;
 use Illuminate\Support\Str;
 
@@ -535,6 +536,145 @@ final class Validator
                     $file,
                     $location("field: {$report->field}"),
                     "report [{$report->name}] aggregates [{$report->field}] of type [{$aggregateField->type}] — use an integer, decimal or currency field.",
+                );
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Validate every project-level setting definition.
+     *
+     * @param  array<string, ModuleDefinition>  $modules
+     * @return list<ValidationError>
+     */
+    public function validateSettings(ProjectConfig $config, array $modules, string $file): array
+    {
+        $errors = [];
+
+        if ($config->settings === []) {
+            return $errors;
+        }
+
+        if (isset($modules['Setting'])) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'settings:'),
+                'a project with settings cannot also define a module named [Setting] — its routes would collide with the settings page.',
+            );
+        }
+
+        foreach ($modules as $module) {
+            if ($module->table === 'craft_settings') {
+                $errors[] = new ValidationError(
+                    $file,
+                    LineFinder::find($file, 'settings:'),
+                    "module [{$module->module}] already uses the table [craft_settings], which is reserved for project settings.",
+                );
+            }
+        }
+
+        if (count($config->settings) > 100) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'settings:'),
+                'a project may declare at most 100 settings.',
+            );
+        }
+
+        $seen = [];
+
+        foreach ($config->settings as $setting) {
+            $location = static fn (string $needle): ?int => LineFinder::find($file, $needle);
+
+            if ($setting->key === '') {
+                $errors[] = new ValidationError($file, null, "a setting under 'project.settings' is missing its 'key'.");
+
+                continue;
+            }
+
+            if (! preg_match('/^[a-z][a-z0-9_]*$/', $setting->key)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("key: {$setting->key}"),
+                    "setting key [{$setting->key}] must be snake_case.",
+                );
+            }
+
+            if (in_array($setting->key, $seen, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("key: {$setting->key}"),
+                    "duplicate setting key [{$setting->key}].",
+                );
+            }
+
+            $seen[] = $setting->key;
+
+            if (! in_array($setting->type, SettingDefinition::TYPES, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("key: {$setting->key}"),
+                    "setting [{$setting->key}] uses unknown type [{$setting->type}]; supported: ".implode(', ', SettingDefinition::TYPES).'.',
+                );
+
+                continue;
+            }
+
+            if ($setting->type === 'select' && $setting->options === []) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("key: {$setting->key}"),
+                    "setting [{$setting->key}] is a select and requires a non-empty 'options' list.",
+                );
+            }
+
+            if ($setting->type !== 'select' && $setting->options !== []) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("key: {$setting->key}"),
+                    "setting [{$setting->key}] declares 'options' but its type is [{$setting->type}]; options are only valid for select.",
+                );
+            }
+
+            foreach (array_keys($setting->label) as $locale) {
+                if (! in_array($locale, $config->locales, true)) {
+                    $errors[] = new ValidationError(
+                        $file,
+                        $location("key: {$setting->key}"),
+                        "setting [{$setting->key}] declares a label for locale [{$locale}] but that locale is not listed under project.locales.",
+                    );
+                }
+            }
+
+            $default = $setting->default;
+
+            if ($default === null) {
+                continue;
+            }
+
+            if (in_array($setting->type, ['integer', 'decimal'], true) && ! is_numeric($default)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("key: {$setting->key}"),
+                    "setting [{$setting->key}] has a non-numeric default for type [{$setting->type}].",
+                );
+            }
+
+            if ($setting->type === 'boolean' && ! is_bool($default) && ! in_array(strtolower(strval($default)), ['0', '1', 'true', 'false', 'yes', 'no', 'on', 'off'], true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("key: {$setting->key}"),
+                    "setting [{$setting->key}] has a default that is not boolean.",
+                );
+            }
+
+            if ($setting->type === 'select' && ! in_array(strval($default), $setting->options, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("key: {$setting->key}"),
+                    "setting [{$setting->key}] has a default [{$default}] that is not one of its options.",
                 );
             }
         }

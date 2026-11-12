@@ -4,6 +4,7 @@ namespace CraftPanel\Stacks\Livewire;
 
 use CraftPanel\Codegen\BuildsProjectCode;
 use CraftPanel\Codegen\BuildsReportCode;
+use CraftPanel\Codegen\BuildsSettingsCode;
 use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Plan\FileOperation;
 use CraftPanel\Render\StubRenderer;
@@ -17,6 +18,7 @@ final class ProjectFileSet
 {
     use BuildsProjectCode;
     use BuildsReportCode;
+    use BuildsSettingsCode;
 
     protected StubRenderer $renderer;
 
@@ -81,6 +83,7 @@ final class ProjectFileSet
                 $this->config->locales,
             ),
             ...$this->reportOperations(),
+            ...$this->settingsOperations(),
         ];
     }
 }
