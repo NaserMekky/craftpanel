@@ -118,6 +118,16 @@ theme: asil         # الشكل البصري
 
 **أحداث التوسع (Hooks):** كل مرحلة تطلق Event (`CraftLoading`, `BlueprintResolved`, `FilesGenerated`, …) — أي حزمة طرف ثالث يمكنها إضافة أنواع حقول أو اعتماديات أو ملفات مخصصة. هذا ما يجعل النظام "منصة" لا "أداة مغلقة".
 
+### 4.1 Reports Lite (مشروعي، مستقل عن الستاك)
+
+`project.reports` يُقرأ في `ProjectConfig` ويُتحقق منه في `Validator` (اسم فريد،
+موديول موجود، حقل تجميع/تجميع رقمي، granularity تاريخية، تعارض مع موديول
+`Report`). ثم يُبنى عبر `BuildsReportCode` — trait مشترك بين ستاكي `livewire`
+و`blade` — فيولّد `ReportController` يعتمد على Eloquent + SQL متوافق مع
+SQLite/MySQL/PostgreSQL/SQL Server لتجميع التواريخ، وواجهة Blade واحدة ترسم
+bar/line/donut/table بـ SVG مدمج (بلا Chart.js أو أي اعتماد). الستاك `api`
+يتجاهل التقارير عمدًا حتى تتوفر واجهة JSON لاحقًا.
+
 ## 5. إعادة التوليد الآمنة (التمايز الجوهري) 🔐
 
 تصنيف كل ملف مولّد في الـ manifest:

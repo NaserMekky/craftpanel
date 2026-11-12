@@ -1,0 +1,21 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+{{ imports }}
+
+uses(RefreshDatabase::class);
+
+it('renders the reports dashboard', function () {
+{{ seedLines }}
+
+    $this->actingAs(CraftTestSupport::user('report.view'))
+        ->get(route('craft.reports.index'))
+        ->assertOk()
+        ->assertSee(__('craft/reports.title'));
+});
+
+it('blocks guests from the reports dashboard', function () {
+    $this->get(route('craft.reports.index'))
+        ->assertRedirect('/login');
+});

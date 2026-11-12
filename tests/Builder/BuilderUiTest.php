@@ -247,6 +247,30 @@ it('saves project settings to craft.yaml', function () {
         ->and($parsed['project']['default_locale'])->toBe('ar');
 });
 
+it('preserves project keys the settings form does not edit', function () {
+    $raw = Yaml::parseFile(base_path('craft.yaml'));
+
+    $raw['project']['reports'] = [[
+        'name' => 'projects_by_name',
+        'module' => 'Project',
+        'group_by' => 'name',
+        'aggregate' => 'count',
+    ]];
+
+    file_put_contents(base_path('craft.yaml'), Yaml::dump($raw));
+
+    Livewire::test(ProjectSettings::class)
+        ->set('project.name', 'CraftFlow')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $parsed = Yaml::parseFile(base_path('craft.yaml'));
+
+    expect($parsed['project']['name'])->toBe('CraftFlow')
+        ->and($parsed['project']['reports'])->toHaveCount(1)
+        ->and($parsed['project']['reports'][0]['name'])->toBe('projects_by_name');
+});
+
 it('rejects a default locale that is not listed', function () {
     Livewire::test(ProjectSettings::class)
         ->set('project.locales', 'en')

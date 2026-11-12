@@ -76,3 +76,23 @@ html {
 .tabular-nums {
     font-variant-numeric: tabular-nums;
 }
+
+/*
+    Reports Lite — charts are inline SVG, so the theme only needs to size
+    them. The semantic hooks let a future theme replace the visuals.
+*/
+.craft-chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.craft-chart-donut .craft-chart-svg {
+    max-width: 11rem;
+}
+
+.craft-chart-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}

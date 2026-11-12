@@ -38,6 +38,22 @@ final class CraftValidateCommand extends CraftCommand
 
         $registry = $this->laravel->make(FieldRegistry::class);
 
+        if ($config->reports !== []) {
+            $this->newLine();
+            $this->line('Reports ('.count($config->reports).'):');
+
+            $this->table(
+                ['Report', 'Module', 'Type', 'Group by', 'Aggregate'],
+                collect($config->reports)->map(fn ($report) => [
+                    $report->name,
+                    $report->module,
+                    $report->type,
+                    $report->groupBy.($report->dateGranularity ? ' ('.$report->dateGranularity.')' : ''),
+                    $report->aggregate.($report->field ? ' · '.$report->field : ''),
+                ])->all(),
+            );
+        }
+
         $this->newLine();
         $this->line('Available field types: '.implode(', ', $registry->names()));
 

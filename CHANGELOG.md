@@ -64,6 +64,15 @@ runtime dependency.
   `craft-nav-link-active` + `aria-current="page"`. See
   [`docs/adr/005-theme-contract-v2.md`](docs/adr/005-theme-contract-v2.md) and
   [`THEMES.md`](THEMES.md).
+- **Reports Lite** — declare `project.reports` in `craft.yaml` and the
+  `livewire`/`blade` stacks generate a shared dashboard: one `ReportController`,
+  one Blade view, a `craft/reports` route guarded by `report.view`, EN/AR
+  translations and a generated Pest test. Reports group a module by a field or
+  by `created_at`/`updated_at`/`deleted_at` (day/week/month/year), aggregate
+  `count`/`sum`/`avg`/`min`/`max`, and render as dependency-free inline SVG
+  bars, lines, donuts or tables — no Chart.js. The validator catches unknown
+  modules/fields, non-numeric aggregates, bad granularities, duplicate names
+  and locale mismatches with file/line errors. The `api` stack ignores reports.
 - **UI Builder (Phase 2)** — `craftpanel/ui-builder` ships a local Livewire
   app at `/craft-builder` (`php artisan craft:ui`, `--serve`). It creates and
   edits `craft/modules/*.yaml` and `craft.yaml`, previews the exact YAML it
@@ -97,3 +106,6 @@ runtime dependency.
   token-management endpoints (issue tokens from your own code).
 - The UI Builder does not rename modules or edit `navigation`, `unique`,
   `help`, `placeholder` or `rows` yet (existing values are preserved).
+- Reports Lite renders only on the `livewire` and `blade` stacks; the `api`
+  stack has no JSON report endpoint yet. Charts are intentionally lightweight
+  (no Chart.js), so there are no tooltips or client-side interactions.

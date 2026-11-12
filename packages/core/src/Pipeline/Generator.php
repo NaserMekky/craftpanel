@@ -42,7 +42,12 @@ final class Generator
     {
         [$config, $modules] = $this->loader->load();
 
-        $errors = (new Validator($this->fields))->validate($modules);
+        $validator = new Validator($this->fields);
+
+        $errors = array_merge(
+            $validator->validate($modules),
+            $validator->validateReports($config, $modules, $this->loader->blueprintPath()),
+        );
 
         if ($errors !== []) {
             throw BlueprintException::validation($errors);

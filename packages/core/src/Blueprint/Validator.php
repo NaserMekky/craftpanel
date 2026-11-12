@@ -4,7 +4,9 @@ namespace CraftPanel\Blueprint;
 
 use CraftPanel\Definitions\FieldDefinition;
 use CraftPanel\Definitions\ModuleDefinition;
+use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Definitions\RelationDefinition;
+use CraftPanel\Definitions\ReportDefinition;
 use CraftPanel\Fields\FieldRegistry;
 use Illuminate\Support\Str;
 
@@ -328,5 +330,215 @@ final class Validator
                 "pivot is only allowed on belongsToMany relations (relation [{$key}]).",
             );
         }
+    }
+
+    /**
+     * Validate every project-level report definition.
+     *
+     * @param  array<string, ModuleDefinition>  $modules
+     * @return list<ValidationError>
+     */
+    public function validateReports(ProjectConfig $config, array $modules, string $file): array
+    {
+        $errors = [];
+
+        if ($config->reports === []) {
+            return $errors;
+        }
+
+        if (isset($modules['Report'])) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'reports:'),
+                'a project with reports cannot also define a module named [Report] — its routes would collide with the reports dashboard.',
+            );
+        }
+
+        $seen = [];
+
+        foreach ($config->reports as $report) {
+            $location = static fn (string $needle): ?int => LineFinder::find($file, $needle);
+
+            if ($report->name === '') {
+                $errors[] = new ValidationError($file, null, "a report under 'project.reports' is missing its 'name'.");
+
+                continue;
+            }
+
+            if (! preg_match('/^[a-z][a-z0-9_]*$/', $report->name)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "report name [{$report->name}] must be snake_case.",
+                );
+            }
+
+            if (in_array($report->name, $seen, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "duplicate report name [{$report->name}].",
+                );
+            }
+
+            $seen[] = $report->name;
+
+            if (! in_array($report->type, ReportDefinition::TYPES, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "report [{$report->name}] uses unknown type [{$report->type}]; supported: ".implode(', ', ReportDefinition::TYPES).'.',
+                );
+            }
+
+            if (! in_array($report->aggregate, ReportDefinition::AGGREGATES, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "report [{$report->name}] uses unknown aggregate [{$report->aggregate}]; supported: ".implode(', ', ReportDefinition::AGGREGATES).'.',
+                );
+            }
+
+            if ($report->limit < 1 || $report->limit > 100) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "report [{$report->name}] limit must be between 1 and 100.",
+                );
+            }
+
+            foreach (array_keys($report->label) as $locale) {
+                if (! in_array($locale, $config->locales, true)) {
+                    $errors[] = new ValidationError(
+                        $file,
+                        $location("name: {$report->name}"),
+                        "report [{$report->name}] declares a label for locale [{$locale}] but that locale is not listed under project.locales.",
+                    );
+                }
+            }
+
+            $module = null;
+
+            if ($report->module === '') {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "report [{$report->name}] is missing its 'module'.",
+                );
+            } else {
+                $module = $modules[Str::studly($report->module)] ?? null;
+
+                if ($module === null) {
+                    $errors[] = new ValidationError(
+                        $file,
+                        $location("module: {$report->module}"),
+                        "report [{$report->name}] refers to module [{$report->module}] but no blueprint defines it.",
+                    );
+                }
+            }
+
+            if ($report->groupBy === null || $report->groupBy === '') {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "report [{$report->name}] requires a 'group_by' field.",
+                );
+
+                continue;
+            }
+
+            $field = null;
+            $isTimestamp = in_array($report->groupBy, ReportDefinition::TIMESTAMP_COLUMNS, true);
+
+            if ($module !== null) {
+                foreach ($module->fields as $candidate) {
+                    if ($candidate->name === $report->groupBy) {
+                        $field = $candidate;
+
+                        break;
+                    }
+                }
+            }
+
+            if (! $isTimestamp && $module !== null && $field === null) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("group_by: {$report->groupBy}"),
+                    "report [{$report->name}] groups by [{$report->groupBy}] but module [{$module->module}] has no such field.",
+                );
+            }
+
+            if ($report->groupBy === 'deleted_at' && $module !== null && ! $module->softDeletes) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location('group_by: deleted_at'),
+                    "report [{$report->name}] groups by deleted_at but module [{$module->module}] does not use softDeletes.",
+                );
+            }
+
+            $isDate = $isTimestamp || ($field !== null && in_array($field->type, ['date', 'datetime'], true));
+
+            if ($report->dateGranularity !== null && ! $isDate) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "report [{$report->name}] sets date_granularity but group_by [{$report->groupBy}] is not a date field.",
+                );
+            }
+
+            if ($report->dateGranularity !== null && ! in_array($report->dateGranularity, ReportDefinition::GRANULARITIES, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "report [{$report->name}] uses unknown date_granularity [{$report->dateGranularity}]; supported: ".implode(', ', ReportDefinition::GRANULARITIES).'.',
+                );
+            }
+
+            if ($report->aggregate === 'count') {
+                continue;
+            }
+
+            if ($report->field === null || $report->field === '') {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$report->name}"),
+                    "report [{$report->name}] uses aggregate [{$report->aggregate}] and requires a numeric 'field'.",
+                );
+
+                continue;
+            }
+
+            $aggregateField = null;
+
+            if ($module !== null) {
+                foreach ($module->fields as $candidate) {
+                    if ($candidate->name === $report->field) {
+                        $aggregateField = $candidate;
+
+                        break;
+                    }
+                }
+            }
+
+            if ($module !== null && $aggregateField === null) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("field: {$report->field}"),
+                    "report [{$report->name}] aggregates [{$report->field}] but module [{$module->module}] has no such field.",
+                );
+
+                continue;
+            }
+
+            if ($aggregateField !== null && ! in_array($aggregateField->type, ['integer', 'decimal', 'currency'], true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("field: {$report->field}"),
+                    "report [{$report->name}] aggregates [{$report->field}] of type [{$aggregateField->type}] — use an integer, decimal or currency field.",
+                );
+            }
+        }
+
+        return $errors;
     }
 }

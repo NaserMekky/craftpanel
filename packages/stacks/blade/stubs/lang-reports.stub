@@ -1,0 +1,16 @@
+<?php
+
+return [
+    'title' => '{{ title }}',
+    'subtitle' => '{{ subtitle }}',
+    'empty' => '{{ empty }}',
+    'no_data' => '{{ no_data }}',
+    'total' => '{{ total }}',
+    'count' => '{{ count }}',
+    'sum' => '{{ sum }}',
+    'avg' => '{{ avg }}',
+    'min' => '{{ min }}',
+    'max' => '{{ max }}',
+    'table_label' => '{{ table_label }}',
+    'rows' => '{{ rows }}',
+];

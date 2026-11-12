@@ -1,0 +1,180 @@
+@section('title', __('craft/reports.title'))
+
+@component('craft.layouts.app')
+    <div class="craft-page craft-reports">
+        <header class="craft-page-header mb-6">
+            <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/reports.title') }}</h1>
+            <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ __('craft/reports.subtitle') }}</p>
+        </header>
+
+        @if ($reports === [])
+            <p class="craft-empty rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+                {{ __('craft/reports.empty') }}
+            </p>
+        @else
+            <div class="craft-report-grid grid grid-cols-1 gap-6 xl:grid-cols-2">
+                @foreach ($reports as $report)
+                    <section class="craft-card craft-report rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                        <header class="craft-report-header mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                            <div>
+                                <h2 class="craft-report-title text-base font-semibold text-gray-900">{{ $report['title'] }}</h2>
+                                <p class="craft-report-meta mt-0.5 text-xs text-gray-500">
+                                    {{ __('craft/reports.'.$report['aggregate']) }}@if ($report['field']) · {{ $report['field'] }}@endif
+                                </p>
+                            </div>
+
+                            @if ($report['total'] !== null)
+                                <p class="craft-report-total text-sm font-medium text-gray-700">
+                                    {{ __('craft/reports.total') }}: {{ number_format($report['total'], 2) }}
+                                </p>
+                            @endif
+                        </header>
+
+                        @if ($report['points'] === [])
+                            <p class="craft-empty py-10 text-center text-sm text-gray-500">{{ __('craft/reports.no_data') }}</p>
+                        @elseif ($report['type'] === 'table')
+                            <div class="craft-table-wrap overflow-x-auto">
+                                <table class="craft-table craft-report-table w-full text-start text-sm">
+                                    <thead>
+                                        <tr class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">
+                                            <th class="craft-th px-2 py-2 text-start">{{ $report['field'] ?? $report['name'] }}</th>
+                                            <th class="craft-th px-2 py-2 text-end">{{ __('craft/reports.table_label') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($report['points'] as $point)
+                                            <tr class="border-b border-gray-100 last:border-0">
+                                                <td class="craft-td px-2 py-2 text-gray-700">{{ $point['label'] }}</td>
+                                                <td class="craft-td px-2 py-2 text-end font-medium text-gray-900">{{ number_format($point['value'], 2) }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @elseif ($report['type'] === 'donut')
+                            @php
+                                $donutTotal = max(0.0001, array_sum(array_column($report['points'], 'value')));
+                                $radius = 70;
+                                $circumference = 2 * M_PI * $radius;
+                                $offset = 0.0;
+                                $palette = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+                            @endphp
+
+                            <div class="craft-chart craft-chart-donut flex flex-col items-center gap-4 sm:flex-row">
+                                <svg class="craft-chart-svg h-44 w-44 shrink-0" viewBox="0 0 200 200" role="img" aria-label="{{ $report['title'] }}">
+                                    @foreach ($report['points'] as $index => $point)
+                                        @php
+                                            $length = $circumference * ($point['value'] / $donutTotal);
+                                        @endphp
+                                        <circle
+                                            cx="100"
+                                            cy="100"
+                                            r="{{ $radius }}"
+                                            fill="none"
+                                            stroke="{{ $palette[$index % count($palette)] }}"
+                                            stroke-width="28"
+                                            stroke-dasharray="{{ $length }} {{ $circumference - $length }}"
+                                            stroke-dashoffset="{{ -$offset }}"
+                                            transform="rotate(-90 100 100)"
+                                        />
+                                        @php $offset += $length; @endphp
+                                    @endforeach
+                                    <text x="100" y="106" text-anchor="middle" font-size="20" fill="currentColor">{{ number_format(array_sum(array_column($report['points'], 'value')), 2) }}</text>
+                                </svg>
+
+                                <ul class="craft-chart-legend w-full space-y-1 text-sm">
+                                    @foreach ($report['points'] as $index => $point)
+                                        <li class="craft-chart-legend-item flex items-center justify-between gap-3">
+                                            <span class="flex min-w-0 items-center gap-2">
+                                                <span class="craft-chart-swatch inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: {{ $palette[$index % count($palette)] }}"></span>
+                                                <span class="truncate text-gray-700">{{ $point['label'] }}</span>
+                                            </span>
+                                            <span class="font-medium text-gray-900">{{ number_format($point['value'], 2) }}</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @elseif ($report['type'] === 'line')
+                            @php
+                                $width = 640;
+                                $height = 240;
+                                $pad = 28;
+                                $plotWidth = $width - ($pad * 2);
+                                $plotHeight = $height - 56;
+                                $max = max(0.0001, (float) collect($report['points'])->max('value'));
+                                $step = count($report['points']) > 1 ? $plotWidth / (count($report['points']) - 1) : 0;
+                                $coords = [];
+
+                                foreach ($report['points'] as $index => $point) {
+                                    $x = $pad + ($step * $index);
+                                    $y = $height - 36 - ($plotHeight * ($point['value'] / $max));
+                                    $coords[] = $x.','.$y;
+                                }
+                            @endphp
+
+                            <div class="craft-chart craft-chart-line">
+                                <svg class="craft-chart-svg w-full" viewBox="0 0 {{ $width }} {{ $height }}" role="img" aria-label="{{ $report['title'] }}">
+                                    <polyline
+                                        class="craft-chart-line-path"
+                                        fill="none"
+                                        stroke="#4f46e5"
+                                        stroke-width="2.5"
+                                        stroke-linejoin="round"
+                                        stroke-linecap="round"
+                                        points="{{ implode(' ', $coords) }}"
+                                    />
+                                    @foreach ($report['points'] as $index => $point)
+                                        @php
+                                            $x = $pad + ($step * $index);
+                                            $y = $height - 36 - ($plotHeight * ($point['value'] / $max));
+                                        @endphp
+                                        <circle class="craft-chart-point" cx="{{ $x }}" cy="{{ $y }}" r="3.5" fill="#4f46e5" />
+                                        <text x="{{ $x }}" y="{{ $height - 12 }}" text-anchor="middle" font-size="10" fill="currentColor">{{ \Illuminate\Support\Str::limit($point['label'], 12) }}</text>
+                                    @endforeach
+                                </svg>
+                            </div>
+                        @else
+                            @php
+                                $width = 640;
+                                $height = 240;
+                                $pad = 28;
+                                $plotWidth = $width - ($pad * 2);
+                                $plotHeight = $height - 56;
+                                $max = max(0.0001, (float) collect($report['points'])->max('value'));
+                                $slot = $plotWidth / max(1, count($report['points']));
+                                $barWidth = $slot * 0.6;
+                            @endphp
+
+                            <div class="craft-chart craft-chart-bar">
+                                <svg class="craft-chart-svg w-full" viewBox="0 0 {{ $width }} {{ $height }}" role="img" aria-label="{{ $report['title'] }}">
+                                    @foreach ($report['points'] as $index => $point)
+                                        @php
+                                            $barHeight = $plotHeight * ($point['value'] / $max);
+                                            $x = $pad + ($slot * $index) + (($slot - $barWidth) / 2);
+                                            $y = $height - 36 - $barHeight;
+                                        @endphp
+                                        <rect
+                                            class="craft-chart-bar-shape"
+                                            x="{{ $x }}"
+                                            y="{{ $y }}"
+                                            width="{{ $barWidth }}"
+                                            height="{{ max(1, $barHeight) }}"
+                                            rx="3"
+                                            fill="#4f46e5"
+                                        />
+                                        <text x="{{ $pad + ($slot * $index) + ($slot / 2) }}" y="{{ $y - 5 }}" text-anchor="middle" font-size="10" fill="currentColor">{{ number_format($point['value'], 2) }}</text>
+                                        <text x="{{ $pad + ($slot * $index) + ($slot / 2) }}" y="{{ $height - 12 }}" text-anchor="middle" font-size="10" fill="currentColor">{{ \Illuminate\Support\Str::limit($point['label'], 12) }}</text>
+                                    @endforeach
+                                </svg>
+                            </div>
+                        @endif
+                    </section>
+                @endforeach
+            </div>
+        @endif
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own report widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent

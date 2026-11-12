@@ -6,6 +6,7 @@ final class ProjectConfig
 {
     /**
      * @param  list<string>  $locales
+     * @param  list<ReportDefinition>  $reports
      */
     public function __construct(
         public readonly string $name = 'Craft App',
@@ -14,6 +15,7 @@ final class ProjectConfig
         public readonly array $locales = ['en'],
         public readonly string $defaultLocale = 'en',
         public readonly int $schema = 1,
+        public readonly array $reports = [],
     ) {}
 
     /**
@@ -34,6 +36,10 @@ final class ProjectConfig
             locales: $locales === [] ? ['en'] : $locales,
             defaultLocale: strval($project['default_locale'] ?? $locales[0] ?? 'en'),
             schema: intval($raw['schema'] ?? 1),
+            reports: array_map(
+                static fn (array $report): ReportDefinition => ReportDefinition::fromArray($report),
+                array_values(array_filter((array) ($project['reports'] ?? []), 'is_array')),
+            ),
         );
     }
 }

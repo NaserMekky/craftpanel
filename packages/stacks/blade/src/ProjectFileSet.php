@@ -3,6 +3,7 @@
 namespace CraftPanel\Stacks\Blade;
 
 use CraftPanel\Codegen\BuildsProjectCode;
+use CraftPanel\Codegen\BuildsReportCode;
 use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Plan\FileOperation;
 use CraftPanel\Render\StubRenderer;
@@ -15,6 +16,7 @@ use CraftPanel\Resolve\ResolvedModule;
 final class ProjectFileSet
 {
     use BuildsProjectCode;
+    use BuildsReportCode;
 
     protected StubRenderer $renderer;
 
@@ -78,6 +80,7 @@ final class ProjectFileSet
                 ),
                 $this->config->locales,
             ),
+            ...$this->reportOperations(),
         ];
     }
 }

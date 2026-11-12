@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\View\View;
+
+class ReportController extends Controller
+{
+    /**
+     * Report definitions baked from `project.reports` in craft.yaml.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function definitions(): array
+    {
+        return {{ reportDefinitions }};
+    }
+
+    public function index(): View
+    {
+        $reports = array_map(
+            fn (array $definition): array => $this->buildReport($definition),
+            $this->definitions(),
+        );
+
+        return view('craft.reports.index', [
+            'reports' => $reports,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     * @return array<string, mixed>
+     */
+    protected function buildReport(array $definition): array
+    {
+        /** @var class-string<Model> $model */
+        $model = $definition['model'];
+
+        $query = $model::query();
+
+        $column = (string) $definition['group_by'];
+        $aggregate = (string) $definition['aggregate'];
+        $field = $definition['field'] ?? null;
+
+        $qualifiedColumn = $query->getModel()->qualifyColumn($column);
+
+        if ($definition['date_granularity'] !== null) {
+            $group = $this->dateGroupExpression(
+                $query->getConnection()->getDriverName(),
+                $qualifiedColumn,
+                (string) $definition['date_granularity'],
+            );
+        } else {
+            $group = $qualifiedColumn;
+        }
+
+        $aggregateExpression = $aggregate === 'count'
+            ? 'count(*)'
+            : $aggregate.'('.$query->getModel()->qualifyColumn((string) $field).')';
+
+        $rows = $query
+            ->selectRaw($group.' as craft_report_label')
+            ->selectRaw($aggregateExpression.' as craft_report_total')
+            ->whereNotNull($qualifiedColumn)
+            ->groupByRaw($group)
+            ->orderByRaw($group)
+            ->limit((int) ($definition['limit'] ?? 12))
+            ->get();
+
+        $points = $rows->map(static fn ($row): array => [
+            'label' => (string) $row->craft_report_label,
+            'value' => round((float) $row->craft_report_total, 2),
+        ])->values()->all();
+
+        $locale = app()->getLocale();
+
+        return [
+            'name' => $definition['name'],
+            'title' => $definition['labels'][$locale] ?? $definition['labels']['en'] ?? $definition['name'],
+            'type' => $definition['type'],
+            'aggregate' => $aggregate,
+            'field' => $field,
+            'points' => $points,
+            'total' => in_array($aggregate, ['count', 'sum'], true)
+                ? round((float) array_sum(array_column($points, 'value')), 2)
+                : null,
+        ];
+    }
+
+    /**
+     * A driver-aware SQL expression that buckets a date column.
+     */
+    protected function dateGroupExpression(string $driver, string $column, string $granularity): string
+    {
+        return match ($driver) {
+            'mysql', 'mariadb' => 'DATE_FORMAT('.$column.', '.match ($granularity) {
+                'day' => "'%Y-%m-%d'",
+                'week' => "'%x-%v'",
+                'year' => "'%Y'",
+                default => "'%Y-%m'",
+            }.')',
+            'pgsql' => match ($granularity) {
+                'day' => "to_char({$column}, 'YYYY-MM-DD')",
+                'week' => "to_char({$column}, 'IYYY-IW')",
+                'year' => "to_char({$column}, 'YYYY')",
+                default => "to_char({$column}, 'YYYY-MM')",
+            },
+            'sqlsrv' => match ($granularity) {
+                'day' => "CONVERT(varchar(10), {$column}, 23)",
+                'week' => "CONCAT(YEAR({$column}), '-', RIGHT('0' + CAST(DATEPART(iso_week, {$column}) AS varchar(2)), 2))",
+                'year' => "CAST(YEAR({$column}) AS varchar(4))",
+                default => "CONVERT(varchar(7), {$column}, 23)",
+            },
+            default => 'strftime('.match ($granularity) {
+                'day' => "'%Y-%m-%d'",
+                'week' => "'%Y-%W'",
+                'year' => "'%Y'",
+                default => "'%Y-%m'",
+            }.', '.$column.')',
+        };
+    }
+
+    // @craft:custom start
+    // Add your own report helpers here — they survive every regeneration.
+    // @craft:custom end
+}

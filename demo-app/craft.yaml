@@ -10,3 +10,44 @@ project:
   theme: asil            # see THEMES.md — switching is safe
   locales: [en, ar]
   default_locale: en
+
+  # Reports Lite — a stack-agnostic dashboard rendered by the blade and
+  # livewire stacks. Each report groups one module by a field or a date.
+  reports:
+    - name: tasks_by_priority
+      module: Task
+      type: bar
+      group_by: priority
+      aggregate: count
+      label: {en: Tasks by priority, ar: المهام حسب الأولوية}
+
+    - name: projects_by_status
+      module: Project
+      type: donut
+      group_by: status
+      aggregate: count
+      label: {en: Projects by status, ar: المشاريع حسب الحالة}
+
+    - name: budget_by_status
+      module: Project
+      type: bar
+      group_by: status
+      aggregate: sum
+      field: budget
+      label: {en: Budget by status, ar: الميزانية حسب الحالة}
+
+    - name: tasks_created_monthly
+      module: Task
+      type: line
+      group_by: created_at
+      date_granularity: month
+      aggregate: count
+      label: {en: Tasks created per month, ar: المهام المنشأة شهريًا}
+
+    - name: estimates_by_priority
+      module: Task
+      type: table
+      group_by: priority
+      aggregate: sum
+      field: estimate_hours
+      label: {en: Estimates by priority, ar: التقديرات حسب الأولوية}

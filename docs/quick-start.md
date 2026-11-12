@@ -202,7 +202,44 @@ curl -H "Authorization: Bearer $TOKEN" \
 List endpoints support `search`, `sort`, `direction`, field filters and
 `trashed=1`; they paginate 15 records per page.
 
-## 5. Regenerate safely
+## 5. Reports (optional)
+
+Add project-level dashboards under `project.reports` in `craft.yaml`:
+
+```yaml
+project:
+  # …
+  reports:
+    - name: tasks_by_priority
+      module: Task
+      type: bar              # bar | line | donut | table
+      group_by: priority     # a field on the module, or created_at/updated_at/deleted_at
+      aggregate: count       # count | sum | avg | min | max
+      label: {en: Tasks by priority, ar: المهام حسب الأولوية}
+
+    - name: budget_by_status
+      module: Project
+      type: bar
+      group_by: status
+      aggregate: sum
+      field: budget          # required for sum/avg/min/max
+
+    - name: tasks_created_monthly
+      module: Task
+      type: line
+      group_by: created_at
+      date_granularity: month # day | week | month | year
+      aggregate: count
+```
+
+`craft:generate` then writes `ReportController`, a dashboard view with
+dependency-free inline SVG charts, `routes/craft/reports.php`, translations
+and a generated report test. Reports are available on the `livewire` and
+`blade` stacks; the `api` stack ignores them. They are guarded by the
+`report.view` permission, which the permissions seeder grants to the `admin`
+role.
+
+## 6. Regenerate safely
 
 CraftPanel classifies every file it writes:
 
@@ -229,7 +266,7 @@ and files left behind by removed modules. Pass `--json` for CI or tooling.
 `.craft/manifest.json`, so regenerating on a later day does not create duplicate
 migrations.
 
-## 6. Themes and locales
+## 7. Themes and locales
 
 The theme owns only Blade views and CSS; switching it never changes generated
 PHP:
@@ -247,12 +284,13 @@ Set `APP_LOCALE=ar` to get the RTL layout, Arabic labels (when provided in the
 blueprint) and Arabic flash messages. `locales`/`default_locale` in
 `craft.yaml` control the generated translation files.
 
-## 7. Tests
+## 8. Tests
 
 Every module gets a Pest feature test (list, create, update, delete, restore,
-guest handling) using `RefreshDatabase` and `CraftTestSupport`. The `api`
-stack generates JSON tests that authenticate with `Sanctum::actingAs(...)` and
-assert status codes and payloads:
+guest handling) using `RefreshDatabase` and `CraftTestSupport`. When reports
+are configured, `tests/Feature/Craft/ReportsTest.php` renders the dashboard
+with seeded rows. The `api` stack generates JSON tests that authenticate with
+`Sanctum::actingAs(...)` and assert status codes and payloads:
 
 ```bash
 php artisan test --filter=ProjectTest

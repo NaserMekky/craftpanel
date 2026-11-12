@@ -27,6 +27,10 @@ trait BuildsProjectCode
             }
         }
 
+        if ($this->config->reports !== []) {
+            $lines[] = "            'report.view',";
+        }
+
         return [
             'permissionLines' => implode("\n", $lines),
         ];
@@ -47,6 +51,13 @@ trait BuildsProjectCode
             $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
                 'pluralSnake' => $pluralSnake,
                 'label' => "{{ __('craft/{$pluralSnake}.title') }}",
+            ]);
+        }
+
+        if ($this->config->reports !== []) {
+            $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
+                'pluralSnake' => 'reports',
+                'label' => "{{ __('craft/reports.title') }}",
             ]);
         }
 

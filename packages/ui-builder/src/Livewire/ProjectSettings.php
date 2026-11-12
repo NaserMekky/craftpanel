@@ -69,15 +69,20 @@ class ProjectSettings extends Component
             return;
         }
 
+        // Preserve project keys the settings form does not edit (reports,
+        // navigation, auth, …) instead of dropping them from craft.yaml.
+        $existing = $repository->project();
+        $existingProject = (array) ($existing['project'] ?? []);
+
         $repository->saveProject([
-            'schema' => 1,
-            'project' => [
+            'schema' => intval($existing['schema'] ?? 1),
+            'project' => array_merge($existingProject, [
                 'name' => $name,
                 'stack' => $stack,
                 'theme' => $theme,
                 'locales' => $locales,
                 'default_locale' => $default,
-            ],
+            ]),
         ]);
 
         $this->project['locales'] = implode(', ', $locales);

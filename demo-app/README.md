@@ -4,7 +4,8 @@ A demo blueprint that exercises **every v0.1 feature** of the generator:
 all field types (string, text, email, phone, url, color, boolean, date,
 integer, currency, enum), all MVP relations (`belongsTo`, `belongsToMany`
 with a pivot column, `hasMany`, `morphMany`/`morphTo`), soft deletes,
-bilingual labels (EN + AR) and navigation.
+bilingual labels (EN + AR), navigation and a Reports Lite dashboard (bar,
+line, donut and table reports).
 
 | Module | Shows off |
 |---|---|
@@ -69,5 +70,8 @@ php artisan craft:diff           # dry-run — shows what would change
   in v0.2.
 - Modules with `softDeletes` (Client, Project) get a **Show deleted** toggle
   and a **Restore** action, guarded by the generated `*.restore` permission.
+- The `project.reports` block generates a Reports Lite dashboard at
+  `/craft/reports` (bar, line, donut and table reports rendered as inline SVG).
+  It is guarded by `report.view`, which the seeder grants to `admin`.
 - Switch to Arabic: set `APP_LOCALE=ar` — the Asil layout flips to RTL
   automatically.

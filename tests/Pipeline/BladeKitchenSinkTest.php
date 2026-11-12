@@ -38,6 +38,7 @@ beforeEach(function () {
         locales: $config->locales,
         defaultLocale: $config->defaultLocale,
         schema: $config->schema,
+        reports: $config->reports,
     );
 
     $this->outputDir = $this->tempDir('/blade-app');

@@ -118,6 +118,17 @@ pipeline tests, so they are a stable contract.
 | `craft-help`, `craft-error` | help text / validation error |
 | `craft-form-actions` | submit/cancel row |
 
+### Reports Lite
+
+| Hook | Element |
+|---|---|
+| `craft-reports`, `craft-report-grid` | dashboard wrapper and responsive grid |
+| `craft-report`, `craft-report-header`, `craft-report-title`, `craft-report-meta`, `craft-report-total` | report card and heading |
+| `craft-report-table` | table-style report |
+| `craft-chart`, `craft-chart-bar`, `craft-chart-line`, `craft-chart-donut` | chart wrapper per type |
+| `craft-chart-svg`, `craft-chart-bar-shape`, `craft-chart-line-path`, `craft-chart-point` | inline SVG shapes (themed with `currentColor` + a small palette) |
+| `craft-chart-legend`, `craft-chart-legend-item`, `craft-chart-swatch` | donut legend |
+
 ### Buttons and links
 
 | Hook | Element |

@@ -24,6 +24,13 @@ project:
     scaffold: true         # يولّد تسجيل دخول/استعادة كلمة مرور لوحة الإدارة
   navigation:
     brand: TaskFlow Admin
+  reports:                 # اختياري — لوحات Reports Lite (livewire/blade)
+    - name: tasks_by_priority
+      module: Task
+      type: bar            # bar | line | donut | table
+      group_by: priority   # حقل عادي، أو created_at/updated_at/deleted_at
+      aggregate: count     # count | sum | avg | min | max
+      label: {en: Tasks by priority, ar: المهام حسب الأولوية}
 ```
 
 ```yaml
@@ -105,6 +112,27 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
     related: Comment
     name: comments
 ```
+
+### Reports Lite (اختياري)
+
+`project.reports` يضيف لوحة تقارير مشتركة بين الستاكين `livewire` و`blade`
+(ستاك `api` يتجاهلها حاليًا). كل تقرير يجمّع موديولًا واحدًا حسب حقل أو تاريخ:
+
+| المفتاح | القيم | ملاحظات |
+|---|---|---|
+| `name` | snake_case فريد | يُستخدم كمعرّف داخلي |
+| `module` | اسم موديول موجود | StudlyCase |
+| `type` | `bar` / `line` / `donut` / `table` | الرسم SVG مدمج بلا Chart.js |
+| `group_by` | حقل على الموديول أو `created_at`/`updated_at`/`deleted_at` | `deleted_at` يتطلب softDeletes |
+| `aggregate` | `count` / `sum` / `avg` / `min` / `max` | |
+| `field` | حقل رقمي (`integer`/`decimal`/`currency`) | مطلوب لغير `count` |
+| `date_granularity` | `day` / `week` / `month` / `year` | للحقول التاريخية فقط؛ الافتراضي `day` للتاريخ و`month` للـ timestamp |
+| `label` | نص أو خريطة لغات | |
+| `limit` | 1–100 (افتراضي 12) | أقصى عدد مجموعات |
+
+يولّد ذلك: `ReportController` + `resources/views/craft/reports/index.blade.php`
++ `routes/craft/reports.php` + ترجمات + اختبار Pest، ويضيف رابط «التقارير»
+إلى القائمة و`report.view` إلى الـ seeder.
 
 ## 3. جدول أنواع الحقول (الـ MVP بالخط العريض)
 

@@ -61,7 +61,7 @@ Phase 5                                   ∞ (Filament stack, AI, L14)
 
 **الستاك الثاني — `blade` (Blade + Alpine.js + Tailwind بلا أي build step):** نفس الـ blueprints تولّد كودًا كلاسيكيًا خفيفًا (Controllers + Views) — إثبات حي أن الستاكات قابلة للتبديل بلا تغيير تعريفات الموديولات، ومكافئ لعرض QuickAdminPanel لنسخه الثلاث (jQuery/Vue/Livewire) لكن بتقنيات 2026. + ثيم Tabler-flavored (MIT) لمن يفضل الطابع التقليدي.
 
-بترتيب الطلب: **API Generator (JSON:API + Sanctum)** → **Test Kit** (Pest لكل موديول — رافع ثقة هائل) → **Reports Lite** (Chart.js) → **Calendar** → **Impersonation** → **i18n محتوى**.
+بترتيب الطلب: **API Generator (JSON:API + Sanctum)** ✅ → **Test Kit** (Pest لكل موديول — رافع ثقة هائل) ✅ → **Reports Lite** (SVG مدمج بلا Chart.js) ✅ → **Calendar** → **Impersonation** → **i18n محتوى**.
 
 + **سبرنت خاص: Laravel 14 Day-One** فور صدوره (~فبراير–مارس 2027): إضافة stub set، تحديث المصفوفة، منشور مدونة إنجليزي/عربي — دليل حي على وعد "الحداثة دائمًا".
 

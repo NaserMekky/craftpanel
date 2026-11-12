@@ -177,6 +177,13 @@ it('writes the expected file set for every module and the project', function () 
         'tests/Craft/CraftTestSupport.php',
         'lang/en/craft/global.php',
         'lang/ar/craft/global.php',
+        // Reports Lite
+        'app/Http/Controllers/ReportController.php',
+        'resources/views/craft/reports/index.blade.php',
+        'routes/craft/reports.php',
+        'lang/en/craft/reports.php',
+        'lang/ar/craft/reports.php',
+        'tests/Feature/Craft/ReportsTest.php',
     ];
 
     foreach ($expected as $path) {

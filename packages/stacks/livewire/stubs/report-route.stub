@@ -1,0 +1,11 @@
+<?php
+
+use App\Http\Controllers\ReportController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'permission:report.view'])
+    ->prefix('craft/reports')
+    ->name('craft.reports.')
+    ->group(function (): void {
+        Route::get('/', [ReportController::class, 'index'])->name('index');
+    });

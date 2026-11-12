@@ -739,3 +739,66 @@ textarea.craft-input {
         transition: none;
     }
 }
+
+/* ── Reports Lite ─────────────────────────────────────────────────────── */
+.craft-report-grid {
+    display: grid;
+    gap: 1.5rem;
+}
+
+@media (min-width: 1200px) {
+    .craft-report-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.craft-report-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.craft-chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.craft-chart-donut {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+}
+
+@media (min-width: 576px) {
+    .craft-chart-donut {
+        flex-direction: row;
+    }
+}
+
+.craft-chart-donut .craft-chart-svg {
+    width: 11rem;
+    max-width: 11rem;
+    flex-shrink: 0;
+}
+
+.craft-chart-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.craft-chart-legend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.craft-report-table {
+    width: 100%;
+}
