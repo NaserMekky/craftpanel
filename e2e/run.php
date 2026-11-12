@@ -11,7 +11,7 @@ declare(strict_types=1);
  * finally proves the generated panel still works with the CraftPanel package
  * providers disabled (the Zero-Runtime promise).
  *
- * Usage: php e2e/run.php [demo-app] [stack]
+ * Usage: php e2e/run.php [demo-app] [stack] [theme]
  */
 
 use Symfony\Component\Process\Process;
@@ -19,6 +19,7 @@ use Symfony\Component\Process\Process;
 $repo = dirname(__DIR__);
 $demoName = $argv[1] ?? 'demo-app';
 $stack = $argv[2] ?? 'livewire';
+$theme = $argv[3] ?? 'asil';
 $demo = $repo.'/'.$demoName;
 $app = $repo.'/e2e/.app';
 
@@ -29,6 +30,11 @@ if (! is_dir($demo)) {
 
 if (! in_array($stack, ['livewire', 'blade', 'api'], true)) {
     fwrite(STDERR, "Unknown stack [{$stack}]. Expected livewire, blade or api.\n");
+    exit(1);
+}
+
+if (! in_array($theme, ['asil', 'adminlte4'], true)) {
+    fwrite(STDERR, "Unknown theme [{$theme}]. Expected asil or adminlte4.\n");
     exit(1);
 }
 
@@ -555,9 +561,9 @@ writeFile($app.'/craft.yaml', $blueprint);
 
 // ── 3. Install + generate ────────────────────────────────────────────────
 
-step("Running craft:install --stack={$stack}");
+step("Running craft:install --stack={$stack} --theme={$theme}");
 
-runProcess([PHP_BINARY, 'artisan', 'craft:install', '--stack='.$stack], $app);
+runProcess([PHP_BINARY, 'artisan', 'craft:install', '--stack='.$stack, '--theme='.$theme], $app);
 
 step('Checking the UI Builder routes');
 

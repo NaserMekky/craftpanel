@@ -19,6 +19,7 @@ The full, authoritative contract (including the semantic hook list) lives in
 | Theme | License | Notes |
 |---|---|---|
 | **Asil** (default) | MIT | RTL-first sidebar layout, Tailwind v4, logical properties everywhere, Arabic-aware fonts, no webfont downloads, dependency-free JS for the mobile sidebar and flash dismissal |
+| **AdminLTE 4** | MIT | Bootstrap 5 + AdminLTE 4 shell. First non-Tailwind theme: styles the `craft-*` hooks with Bootstrap, ships AdminLTE 4.10.0 CSS (LTR + RTL) in `public/vendor/craft/adminlte4/`, and keeps its own dependency-free JS. Do not load Tailwind alongside it. |
 
 **License policy:** only MIT / Apache-2.0 assets may be bundled in this
 package. Anything more restrictive belongs in a separate community package
@@ -75,6 +76,24 @@ Theme switching never regenerates models, migrations or components — the
 generated code depends only on the layout view name, which every theme must
 provide.
 
+### AdminLTE 4 specifics
+
+The `adminlte4` theme is the reference for a non-Tailwind theme. It publishes:
+
+| Source | Target |
+|---|---|
+| `views/craft/**` | `resources/views/craft/**` |
+| `css/craft.css` | `resources/css/craft.css` (maps `craft-*` to Bootstrap) |
+| `js/craft.js` | `resources/js/craft.js` (mobile drawer + flash) |
+| `public/css/adminlte*.min.css` | `public/vendor/craft/adminlte4/css/**` |
+| `public/js/adminlte.min.js` | `public/vendor/craft/adminlte4/js/**` |
+
+The layout loads the published AdminLTE CSS with a plain `<link>` (RTL locale →
+`adminlte.rtl.min.css`) and `resources/css/craft.css` through Vite. It does not
+load Tailwind, so the generated Tailwind utilities are inert and the semantic
+hooks do all the work. `adminlte.min.js` is published for apps that later add
+Bootstrap's JS bundle; the layout itself does not require it.
+
 ## Creating your own theme
 
 1. Create a package (or a service provider in your app) that publishes your
@@ -92,4 +111,6 @@ provide.
 
 For inspiration, read [`resources/asil/`](resources/asil/) — Tailwind v4 with
 logical properties (`ms-*`, `me-*`, `text-start`, `border-e`) so every screen
-works LTR-first **and** RTL-first without duplication.
+works LTR-first **and** RTL-first without duplication — or
+[`resources/adminlte4/`](resources/adminlte4/) for a non-Tailwind theme that
+maps the same hooks to Bootstrap 5 and ships a third-party CSS bundle.

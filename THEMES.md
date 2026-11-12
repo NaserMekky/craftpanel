@@ -13,6 +13,29 @@ stack.
 | Theme | Status | License | Description |
 |---|---|---|---|
 | `asil` | ✅ default | MIT | RTL-first sidebar admin layout on Tailwind v4. Logical properties, tabular numerals, no webfont downloads, dependency-free JS for the mobile sidebar and flash dismissal. |
+| `adminlte4` | ✅ bundled | MIT | Bootstrap 5 + AdminLTE 4 shell. The first non-Tailwind theme: it proves the same generated views work under a completely different CSS framework. Ships AdminLTE 4.10.0 CSS (LTR + RTL) in `public/vendor/craft/adminlte4/`, maps every `craft-*` hook to Bootstrap, and uses its own dependency-free JS for the mobile drawer and flash messages. |
+
+### AdminLTE 4 notes
+
+- AdminLTE 4.10.0 and Bootstrap 5 are MIT-licensed; the CSS is bundled
+  unmodified in `resources/adminlte4/public/css/` with the upstream license
+  header intact. No Bootstrap Icons or Font Awesome assets are bundled.
+- The layout does **not** load Tailwind. The Tailwind utilities in generated
+  views are inert under this theme; only the `craft-*` hooks are styled.
+  Keep Tailwind out of the app's global CSS entry (or scope it) when using
+  AdminLTE, because Tailwind's preflight/utilities would fight Bootstrap.
+- `adminlte.min.js` is published for apps that later add Bootstrap's JS
+  bundle, but the bundled layout does not depend on it — the sidebar and
+  flash behaviour live in the theme's own `js/craft.js`.
+- RTL locales load `adminlte.rtl.min.css` automatically.
+- Switch to it with:
+
+  ```bash
+  php artisan craft:install --theme=adminlte4 --force
+  npm run build
+  ```
+
+  Generated PHP is untouched; only the layout and static assets change.
 
 ## Rules
 
@@ -89,6 +112,7 @@ pipeline tests, so they are a stable contract.
 |---|---|
 | `craft-filters`, `craft-search` | filter bar / search input |
 | `craft-field`, `craft-field-toggle`, `craft-label`, `craft-checkbox-label` | field wrapper and labels |
+| `data-craft-span="1…12"` | responsive column span on `craft-field` (lets non-Tailwind themes rebuild the form grid without parsing utility classes) |
 | `craft-input`, `craft-input-color`, `craft-select`, `craft-textarea`, `craft-checkbox` | controls |
 | `craft-checkbox-group`, `craft-chip` | multi-select group and chips |
 | `craft-help`, `craft-error` | help text / validation error |
@@ -140,9 +164,6 @@ map that keeps the generated views theme-agnostic.
 
 ## Candidate themes (not yet bundled)
 
-- `adminlte4` — Bootstrap 5 + AdminLTE 4 shell (AdminLTE MIT ✓, Bootstrap MIT ✓,
-  Bootstrap Icons MIT ✓). First non-Tailwind theme; the reason this contract
-  exists.
 - `tabler-lite` — Tabler-inspired look (Tabler itself is MIT ✓)
 - `windmill` — Windmill dashboard look (MIT ✓)
 - `breeze-dark` — dark mode variant of Asil

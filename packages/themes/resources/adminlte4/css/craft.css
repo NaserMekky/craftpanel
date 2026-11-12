@@ -1,0 +1,741 @@
+/*
+    AdminLTE 4 — CraftPanel theme (MIT).
+    Published into your app as resources/css/craft.css — it is yours now.
+
+    This file maps the Theme Contract v2 semantic hooks (see THEMES.md) onto
+    Bootstrap 5 / AdminLTE 4 styles. The generated views keep their Tailwind
+    utilities for the Asil theme, but this layout does not load Tailwind, so
+    those utilities are inert here and only the craft-* hooks matter.
+
+    Load order in the layout:
+      1. public/vendor/craft/adminlte4/css/adminlte(.rtl).min.css
+      2. this file (Vite)
+*/
+
+/* ── Shell ──────────────────────────────────────────────────────────────── */
+
+.craft-app {
+    min-height: 100vh;
+}
+
+.craft-shell {
+    min-height: 100vh;
+}
+
+.craft-min-0 {
+    min-width: 0;
+}
+
+/* The overlay is only meaningful while the mobile drawer is open. */
+.craft-sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    body.sidebar-open .craft-sidebar-backdrop {
+        display: block;
+    }
+}
+
+.craft-main {
+    min-width: 0;
+}
+
+.craft-content {
+    flex: 1 1 auto;
+}
+
+.craft-topbar {
+    min-height: 3.5rem;
+}
+
+.craft-topbar-title {
+    font-size: 0.9375rem;
+    color: var(--bs-secondary-color);
+}
+
+.craft-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.4rem;
+    border: 0;
+    border-radius: var(--bs-border-radius);
+    background: transparent;
+    color: var(--bs-secondary-color);
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.craft-icon-button:hover {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.craft-locale {
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+}
+
+.craft-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* ── Sidebar ────────────────────────────────────────────────────────────── */
+
+.craft-sidebar {
+    --lte-sidebar-width: 16rem;
+}
+
+.craft-sidebar .sidebar-brand {
+    display: flex;
+    align-items: center;
+    min-height: 3.5rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.craft-sidebar .sidebar-brand .brand-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.craft-brand-mark {
+    display: inline-flex;
+    float: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.5rem;
+    background: var(--bs-primary);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.craft-brand-name {
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.craft-sidebar-nav {
+    padding: 0.75rem;
+}
+
+.craft-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.craft-sidebar .craft-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.85rem;
+    margin-bottom: 0.15rem;
+    border-radius: var(--bs-border-radius);
+    color: var(--bs-secondary-color);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.craft-sidebar .craft-nav-link:hover {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.craft-sidebar .craft-nav-link.craft-nav-link-active,
+.craft-sidebar .craft-nav-link[aria-current="page"] {
+    background: var(--bs-primary);
+    color: #fff;
+}
+
+.craft-sidebar-footer {
+    margin-top: auto;
+    background: rgba(0, 0, 0, 0.12);
+}
+
+.craft-avatar {
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
+
+.craft-sidebar .craft-btn-secondary {
+    background: transparent;
+    border-color: var(--bs-border-color);
+    color: var(--bs-body-color);
+}
+
+.craft-sidebar .craft-btn-secondary:hover {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.craft-sidebar .craft-user-email {
+    color: var(--bs-secondary-color);
+}
+
+/* ── Page chrome ────────────────────────────────────────────────────────── */
+
+.craft-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.craft-page-title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.craft-page-eyebrow {
+    font-size: 0.875rem;
+    color: var(--bs-secondary-color);
+}
+
+.craft-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.craft-card {
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    box-shadow: var(--bs-box-shadow-sm);
+}
+
+/* ── Buttons and links ──────────────────────────────────────────────────── */
+
+.craft-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--bs-border-radius);
+    background: transparent;
+    color: var(--bs-body-color);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: center;
+    text-decoration: none;
+    vertical-align: middle;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.craft-btn:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.craft-btn-primary {
+    background: var(--bs-primary);
+    border-color: var(--bs-primary);
+    color: #fff;
+}
+
+.craft-btn-primary:hover {
+    background: var(--bs-primary-dark, #0b5ed7);
+    border-color: var(--bs-primary-dark, #0b5ed7);
+    color: #fff;
+}
+
+.craft-btn-secondary {
+    background: var(--bs-body-bg);
+    border-color: var(--bs-border-color);
+    color: var(--bs-body-color);
+}
+
+.craft-btn-secondary:hover {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.craft-btn-danger {
+    border-color: var(--bs-danger);
+    color: var(--bs-danger);
+}
+
+.craft-btn-danger:hover {
+    background: var(--bs-danger);
+    color: #fff;
+}
+
+.craft-btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8125rem;
+}
+
+.craft-link {
+    color: var(--bs-link-color);
+    text-decoration: none;
+}
+
+.craft-link:hover {
+    color: var(--bs-link-hover-color);
+    text-decoration: underline;
+}
+
+.craft-link-primary {
+    color: var(--bs-primary);
+}
+
+.craft-link-danger {
+    color: var(--bs-danger);
+}
+
+.craft-link-success {
+    color: var(--bs-success);
+}
+
+.craft-link-muted {
+    color: var(--bs-secondary-color);
+}
+
+.craft-inline-form {
+    display: inline;
+}
+
+/* ── Flash ──────────────────────────────────────────────────────────────── */
+
+.craft-flash {
+    margin-bottom: 1rem;
+}
+
+.craft-flash-close {
+    flex: 0 0 auto;
+    opacity: 0.65;
+}
+
+.craft-flash-close:hover {
+    opacity: 1;
+}
+
+/* ── Filters and forms ──────────────────────────────────────────────────── */
+
+.craft-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.craft-input,
+.craft-select {
+    display: block;
+    width: 100%;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-body-bg);
+    background-clip: padding-box;
+    color: var(--bs-body-color);
+    font-size: 1rem;
+    line-height: 1.5;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.craft-input:focus,
+.craft-select:focus {
+    border-color: rgba(var(--bs-primary-rgb), 0.55);
+    outline: 0;
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.2);
+}
+
+.craft-input::placeholder {
+    color: var(--bs-secondary-color);
+    opacity: 1;
+}
+
+textarea.craft-input {
+    min-height: 6.5rem;
+    resize: vertical;
+}
+
+.craft-input.craft-search {
+    max-width: 20rem;
+}
+
+.craft-input.craft-input-color {
+    width: 5rem;
+    height: 2.5rem;
+    padding: 0.25rem;
+}
+
+.craft-select {
+    appearance: auto;
+}
+
+.craft-filters .craft-select {
+    max-width: 14rem;
+}
+
+.craft-filters .craft-input {
+    max-width: 20rem;
+}
+
+.craft-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.craft-form {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.craft-field {
+    grid-column: span 12 / span 12;
+    min-width: 0;
+}
+
+@media (min-width: 576px) {
+    .craft-field[data-craft-span="1"] { grid-column: span 1 / span 1; }
+    .craft-field[data-craft-span="2"] { grid-column: span 2 / span 2; }
+    .craft-field[data-craft-span="3"] { grid-column: span 3 / span 3; }
+    .craft-field[data-craft-span="4"] { grid-column: span 4 / span 4; }
+    .craft-field[data-craft-span="5"] { grid-column: span 5 / span 5; }
+    .craft-field[data-craft-span="6"] { grid-column: span 6 / span 6; }
+    .craft-field[data-craft-span="7"] { grid-column: span 7 / span 7; }
+    .craft-field[data-craft-span="8"] { grid-column: span 8 / span 8; }
+    .craft-field[data-craft-span="9"] { grid-column: span 9 / span 9; }
+    .craft-field[data-craft-span="10"] { grid-column: span 10 / span 10; }
+    .craft-field[data-craft-span="11"] { grid-column: span 11 / span 11; }
+}
+
+.craft-field-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.craft-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.craft-checkbox {
+    width: 1.05em;
+    height: 1.05em;
+    margin-top: 0.15em;
+    accent-color: var(--bs-primary);
+    flex: 0 0 auto;
+}
+
+.craft-checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-tertiary-bg);
+}
+
+.craft-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 50rem;
+    background: var(--bs-body-bg);
+    font-size: 0.875rem;
+}
+
+.craft-help {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.8125rem;
+}
+
+.craft-error {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--bs-danger);
+    font-size: 0.8125rem;
+}
+
+.craft-form-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+/* ── Tables ─────────────────────────────────────────────────────────────── */
+
+.craft-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    background: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow-sm);
+}
+
+.craft-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    vertical-align: middle;
+}
+
+.craft-table-head {
+    background: var(--bs-tertiary-bg);
+}
+
+.craft-th {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--bs-border-color);
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: start;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.craft-td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--bs-border-color);
+    font-size: 0.9375rem;
+    vertical-align: middle;
+}
+
+.craft-table-body .craft-table-row:last-child .craft-td {
+    border-bottom: 0;
+}
+
+.craft-table-row:hover {
+    background: var(--bs-tertiary-bg);
+}
+
+.craft-th-actions,
+.craft-td-actions {
+    text-align: end;
+    white-space: nowrap;
+}
+
+.craft-td-numeric {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+}
+
+.craft-table-empty {
+    padding: 2.5rem 1rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+.craft-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.craft-sort:hover {
+    color: var(--bs-body-color);
+}
+
+.craft-sort-indicator {
+    color: var(--bs-secondary-color);
+}
+
+/* ── Badges, booleans, pagination ───────────────────────────────────────── */
+
+.craft-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35em 0.65em;
+    border-radius: 50rem;
+    font-size: 0.75em;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.craft-badge-primary {
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+}
+
+.craft-badge-danger {
+    background: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis);
+}
+
+.craft-boolean {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.craft-boolean-true {
+    background: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+}
+
+.craft-boolean-false {
+    background: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+}
+
+.craft-pagination {
+    margin-top: 1rem;
+}
+
+/* Laravel's default paginator markup is Tailwind-flavoured; restyle it. */
+.craft-pagination nav > div:first-child {
+    display: none;
+}
+
+.craft-pagination nav > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.craft-pagination nav > div:last-child > div:last-child > span {
+    display: inline-flex;
+}
+
+.craft-pagination nav a,
+.craft-pagination nav [aria-current="page"] > span,
+.craft-pagination nav [aria-disabled="true"] > span {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    background: var(--bs-body-bg);
+    color: var(--bs-link-color);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-decoration: none;
+}
+
+.craft-pagination nav a:hover {
+    background: var(--bs-tertiary-bg);
+}
+
+.craft-pagination nav [aria-current="page"] > span {
+    border-color: var(--bs-primary);
+    background: var(--bs-primary);
+    color: #fff;
+}
+
+.craft-pagination nav [aria-disabled="true"] > span {
+    color: var(--bs-secondary-color);
+    cursor: not-allowed;
+}
+
+.craft-pagination nav svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+/* ── Detail / show screens ──────────────────────────────────────────────── */
+
+.craft-detail-card {
+    padding: 1.5rem;
+}
+
+.craft-detail-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.craft-detail-row:last-child {
+    border-bottom: 0;
+}
+
+@media (min-width: 576px) {
+    .craft-detail-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+}
+
+.craft-detail-label {
+    color: var(--bs-secondary-color);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.craft-detail-value {
+    font-size: 0.9375rem;
+}
+
+@media (min-width: 576px) {
+    .craft-detail-value {
+        grid-column: span 2 / span 2;
+        margin-top: 0;
+    }
+}
+
+/* ── Responsive / motion ────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    .craft-btn,
+    .craft-sidebar,
+    .craft-sidebar .craft-nav-link,
+    .craft-input,
+    .craft-select {
+        transition: none;
+    }
+}

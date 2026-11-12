@@ -2,7 +2,7 @@
     ${{ selectedVariable }} = array_map('intval', (array) old('{{ name }}', ${{ model }}?->{{ name }}?->pluck('id')->all() ?? []));
 @endphp
 
-<div class="craft-field col-span-12 sm:col-span-{{ span }}">
+<div data-craft-span="{{ span }}" class="craft-field col-span-12 sm:col-span-{{ span }}">
     <span class="craft-label mb-1 block text-sm font-medium text-gray-700">{{ label }}</span>
     <div class="craft-checkbox-group flex flex-wrap gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
         @forelse ({{ optionsVariable }} as {{ optionVariable }})

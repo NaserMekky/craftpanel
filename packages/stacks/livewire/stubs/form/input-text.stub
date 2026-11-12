@@ -1,4 +1,4 @@
-<div class="craft-field col-span-12 sm:col-span-{{ span }}">
+<div data-craft-span="{{ span }}" class="craft-field col-span-12 sm:col-span-{{ span }}">
     <label for="{{ name }}" class="craft-label mb-1 block text-sm font-medium text-gray-700">
         {{ label }}
     </label>

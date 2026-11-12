@@ -175,6 +175,7 @@ it('renders classic Blade views on the theme layout contract', function () {
         ->toContain('name="name"')
         ->toContain("old('name', \$client?->name)")
         ->toContain('craft-card craft-form')
+        ->toContain('data-craft-span="6"')
         ->toContain('craft-label')
         ->toContain('class="craft-input')
         ->toContain('craft-btn craft-btn-primary')

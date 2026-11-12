@@ -1,4 +1,4 @@
-<div class="craft-field craft-field-toggle col-span-12 flex items-start gap-3 sm:col-span-{{ span }}">
+<div data-craft-span="{{ span }}" class="craft-field craft-field-toggle col-span-12 flex items-start gap-3 sm:col-span-{{ span }}">
     <label for="{{ name }}" class="craft-checkbox-label mt-1 flex items-center gap-3 text-sm font-medium text-gray-700">
         <input
             id="{{ name }}"

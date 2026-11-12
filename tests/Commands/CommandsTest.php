@@ -371,6 +371,75 @@ JS);
         ->toContain("'resources/js/craft.js'");
 });
 
+it('publishes the adminlte4 theme with its bootstrap assets', function () {
+    unlink(base_path('craft.yaml'));
+
+    file_put_contents(base_path('vite.config.js'), <<<'JS'
+import { defineConfig } from 'vite';
+import laravel from 'laravel-vite-plugin';
+
+export default defineConfig({
+    plugins: [laravel({ input: ['resources/css/app.css'], refresh: true })],
+});
+JS);
+
+    $this->artisan('craft:install', ['--theme' => 'adminlte4', '--force' => true])
+        ->assertExitCode(0);
+
+    $layout = (string) file_get_contents(base_path('resources/views/craft/layouts/app.blade.php'));
+
+    expect($layout)
+        ->toContain('AdminLTE 4')
+        ->toContain("asset('vendor/craft/adminlte4/css/'")
+        ->toContain("dir=\"{{ \$isRtl ? 'rtl' : 'ltr' }}\"")
+        ->toContain('craft-sidebar')
+        ->toContain('{{ $slot }}');
+
+    expect(is_file(base_path('public/vendor/craft/adminlte4/css/adminlte.min.css')))->toBeTrue()
+        ->and(is_file(base_path('public/vendor/craft/adminlte4/css/adminlte.rtl.min.css')))->toBeTrue()
+        ->and(is_file(base_path('public/vendor/craft/adminlte4/js/adminlte.min.js')))->toBeTrue()
+        ->and(file_get_contents(base_path('resources/css/craft.css')))->toContain('.craft-table')
+        ->and(file_get_contents(base_path('resources/js/craft.js')))->toContain('sidebar-open');
+
+    $vite = (string) file_get_contents(base_path('vite.config.js'));
+
+    expect($vite)
+        ->toContain("'resources/css/craft.css'")
+        ->toContain("'resources/js/craft.js'");
+});
+
+it('records the chosen theme in an existing craft.yaml', function () {
+    $this->artisan('craft:install', ['--theme' => 'adminlte4', '--force' => true])
+        ->assertExitCode(0);
+
+    expect(file_get_contents(base_path('craft.yaml')))
+        ->toContain('theme: adminlte4');
+});
+
+it('renders the adminlte4 layout with the adminlte shell and hooks', function () {
+    unlink(base_path('craft.yaml'));
+
+    $this->artisan('craft:install', ['--theme' => 'adminlte4', '--force' => true])
+        ->assertExitCode(0);
+
+    file_put_contents(
+        base_path('resources/views/craft/navigation.blade.php'),
+        '<a href="#" class="craft-nav-link craft-nav-link-active" aria-current="page">Home</a>',
+    );
+
+    $this->withoutVite();
+
+    $html = view('craft.layouts.app', ['slot' => 'page body'])->render();
+
+    expect($html)
+        ->toContain('class="app-wrapper craft-shell"')
+        ->toContain('vendor/craft/adminlte4/css/adminlte.min.css')
+        ->toContain('data-craft-sidebar')
+        ->toContain('data-craft-sidebar-toggle')
+        ->toContain('craft-nav-link-active')
+        ->toContain('page body');
+});
+
 it('is safe to run craft:install twice', function () {
     unlink(base_path('craft.yaml'));
 

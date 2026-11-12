@@ -27,6 +27,7 @@ class ThemesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerTheme('asil');
+        $this->registerTheme('adminlte4');
 
         // Register additional bundled themes here, each with its own
         // `craft-theme-{name}` tag. Only MIT/Apache-2.0 licensed assets

@@ -425,6 +425,7 @@ it('exposes theme-contract hooks in generated views', function () {
 
     expect($form)
         ->toContain('craft-card craft-form')
+        ->toContain('data-craft-span="6"')
         ->toContain('craft-label')
         ->toContain('class="craft-input')
         ->toContain('craft-btn craft-btn-primary')

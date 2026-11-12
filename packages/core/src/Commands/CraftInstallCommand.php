@@ -46,6 +46,10 @@ final class CraftInstallCommand extends CraftCommand
             $this->info('✔ Created '.$paths['modules'].'/');
         }
 
+        // Keep `project.theme` honest when an existing project switches theme:
+        // craft:status compares it with the last generated manifest.
+        $this->syncBlueprintTheme($blueprint);
+
         // 2. Theme assets ------------------------------------------------------
         // The API stack is headless: it generates no views or CSS, so there is
         // nothing to publish. Visual stacks get the non-destructive theme
@@ -170,6 +174,37 @@ final class CraftInstallCommand extends CraftCommand
         $this->line('  php artisan migrate && php artisan db:seed --class=CraftPermissionsSeeder');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Update `project.theme` in an existing craft.yaml so the blueprint and
+     * the published layout never disagree. New blueprints already contain
+     * the chosen theme.
+     */
+    protected function syncBlueprintTheme(string $path): void
+    {
+        if (! is_file($path)) {
+            return;
+        }
+
+        $theme = (string) $this->option('theme');
+        $content = (string) file_get_contents($path);
+
+        $updated = preg_replace(
+            '/^(\s*theme:\s*).*$/m',
+            '${1}'.$theme,
+            $content,
+            1,
+            $count,
+        );
+
+        if ($updated === null || $count === 0 || $updated === $content) {
+            return;
+        }
+
+        file_put_contents($path, $updated);
+
+        $this->info("✔ Updated project theme to [{$theme}] in craft.yaml");
     }
 
     /**

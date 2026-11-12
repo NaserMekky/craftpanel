@@ -46,6 +46,13 @@ runtime dependency.
 - **i18n** — bilingual labels and flash messages (EN/AR) with an RTL layout.
 - **Asil theme** — RTL-first Tailwind theme, published into the app so it can
   be edited freely.
+- **AdminLTE 4 theme** — the first non-Tailwind theme and the proof that
+  `stack × theme` is orthogonal: the same generated Livewire/Blade views run
+  under Bootstrap 5 + AdminLTE 4. Ships AdminLTE 4.10.0 CSS (LTR + RTL) and JS
+  under `public/vendor/craft/adminlte4/`, maps every semantic hook to
+  Bootstrap in the theme CSS, and keeps dependency-free sidebar/flash JS.
+  Switch with `craft:install --theme=adminlte4 --force`; no regeneration
+  needed.
 - **Theme Contract v2** — generated views now carry additive semantic hooks
   (`craft-table`, `craft-btn`, `craft-input`, `craft-card`, `craft-nav-link`,
   `craft-flash`, …) on top of their utilities, so a future Bootstrap /

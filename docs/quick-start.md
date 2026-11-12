@@ -37,8 +37,8 @@ composer require craftpanel/stack-livewire craftpanel/themes
 
 `craftpanel/stack-livewire` pulls in `livewire/livewire`; every stack package
 pulls in `spatie/laravel-permission`, and `craftpanel/stack-api` pulls in
-`laravel/sanctum`. `craftpanel/themes` ships the Asil theme and is only needed
-by the visual stacks.
+`laravel/sanctum`. `craftpanel/themes` ships the Asil (Tailwind) and AdminLTE 4
+(Bootstrap) themes and is only needed by the visual stacks.
 
 For the visual stacks, add an auth scaffold so the panel has a login page (the
 generated web routes use the `auth` middleware).
@@ -62,11 +62,12 @@ php artisan craft:install --stack=blade   # or --stack=livewire, --stack=api
 This command:
 
 - creates `craft.yaml` and `craft/modules/` if they are missing,
-- for the visual stacks, publishes the Asil theme into
-  `resources/views/craft/` and `resources/css/craft.css`, writes
+- for the visual stacks, publishes the selected theme (Asil by default, or
+  `--theme=adminlte4`) into `resources/views/craft/`,
+  `resources/css/craft.css` and `resources/js/craft.js`, writes
   `resources/views/craft/partials/livewire-{styles,scripts}.blade.php`
-  (Livewire tags for `livewire`, harmless comments for `blade`) and adds
-  `resources/css/craft.css` to the Vite inputs,
+  (Livewire tags for `livewire`, harmless comments for `blade`) and adds the
+  published CSS/JS to the Vite inputs,
 - registers `App\Providers\CraftPanelServiceProvider`, which loads
   `routes/craft/*.php` under `web` and `routes/api-craft/*.php` under
   `/api`,

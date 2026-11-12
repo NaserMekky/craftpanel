@@ -26,6 +26,8 @@
   - The generated navigation marks the active module with
     `craft-nav-link-active` and `aria-current="page"`, using route names only
     — no theme-specific code.
+  - Form fields expose their responsive width as `data-craft-span="1…12"`, so
+    a theme can rebuild the grid without parsing Tailwind utility classes.
 - **Consequences:**
   - Adding a theme is a theme-package job, not a stack change. AdminLTE 4,
     Tabler, Bootstrap and dark variants become cheap.

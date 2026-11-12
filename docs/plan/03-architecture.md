@@ -93,6 +93,7 @@ theme: asil         # الشكل البصري
 | الثيم | المصدر/الترخيص | ملاحظات |
 |---|---|---|
 | **Asil** (الافتراضي) | ملكنا — MIT | RTL-first + دعم LTR كامل، هويتنا البصرية |
+| **AdminLTE 4** | ColorlibHQ + Bootstrap — MIT | ثيم Bootstrap 5 مبني على Theme Contract v2، يعمل مع livewire وblade بلا تغيير في التوليد |
 | Flowbite-based | Flowbite — MIT | مبني من المكونات المجانية |
 | Windmill | Windmill — MIT | مرشح (فحص نهائي م.0) |
 | قوالب Cruip المجانية | Cruip — MIT | مرشح (فحص نهائي م.0) |
