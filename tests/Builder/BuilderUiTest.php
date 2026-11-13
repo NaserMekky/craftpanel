@@ -55,6 +55,12 @@ function write_builder_blueprints(): void
         'module' => 'Tag',
         'fields' => [['name' => 'name', 'type' => 'string']],
     ]));
+
+    file_put_contents(base_path('craft/modules/task.yaml'), Yaml::dump([
+        'schema' => 1,
+        'module' => 'Task',
+        'fields' => [['name' => 'title', 'type' => 'string']],
+    ]));
 }
 
 beforeEach(function () {
@@ -208,6 +214,27 @@ it('adds relations and pivot columns', function () {
     expect($raw['relations'][0])
         ->toMatchArray(['type' => 'belongsToMany', 'related' => 'Tag'])
         ->and($raw['relations'][0]['pivot']['fields'][0]['name'])->toBe('note');
+});
+
+it('round-trips through and morph relation settings', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->call('addRelation')
+        ->set('module.relations.0.type', 'hasManyThrough')
+        ->set('module.relations.0.related', 'Task')
+        ->set('module.relations.0.through', 'Tag')
+        ->call('addRelation')
+        ->set('module.relations.1.type', 'morphToMany')
+        ->set('module.relations.1.related', 'Tag')
+        ->set('module.relations.1.name', 'taggable')
+        ->call('save')
+        ->assertSet('blueprintErrors', []);
+
+    $raw = Yaml::parseFile(base_path('craft/modules/project.yaml'));
+
+    expect($raw['relations'][0])
+        ->toMatchArray(['type' => 'hasManyThrough', 'related' => 'Task', 'through' => 'Tag'])
+        ->and($raw['relations'][1])
+        ->toMatchArray(['type' => 'morphToMany', 'related' => 'Tag', 'name' => 'taggable']);
 });
 
 it('adds the restore permission when soft deletes are enabled', function () {

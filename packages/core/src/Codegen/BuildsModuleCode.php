@@ -272,15 +272,66 @@ trait BuildsModuleCode
                 ."\n    {\n        return \$this->".($isOne ? 'hasOne' : 'hasMany').'('.$signature.");\n    }";
         }
 
-        foreach ($this->module->morphMany as $relation) {
-            $addUse('Illuminate\Database\Eloquent\Relations\MorphMany');
+        foreach ($this->module->through as $relation) {
+            $isOne = $relation->type === 'hasOneThrough';
+
+            $addUse($isOne
+                ? 'Illuminate\Database\Eloquent\Relations\HasOneThrough'
+                : 'Illuminate\Database\Eloquent\Relations\HasManyThrough');
 
             $related = Str::studly($relation->related ?? '');
-            $name = Str::camel(Str::pluralStudly($related));
+            $through = Str::studly($relation->through ?? '');
+            $name = Str::camel($isOne ? $related : Str::pluralStudly($related));
+
+            $blocks[] = '    public function '.$name.'(): '.($isOne ? 'HasOneThrough' : 'HasManyThrough')
+                ."\n    {\n        return \$this->".($isOne ? 'hasOneThrough' : 'hasManyThrough')
+                .'('.$related.'::class, '.$through.'::class);'."\n    }";
+        }
+
+        foreach ($this->module->morphToMany as $morph) {
+            $addUse('Illuminate\Database\Eloquent\Relations\MorphToMany');
+
+            $relation = $morph['relation'];
+            $related = Str::studly($relation->related ?? '');
+            $name = $relation->field ?? Str::camel(Str::pluralStudly($related));
+
+            $extra = '';
+
+            if ($morph['withPivot'] !== []) {
+                $extra .= "->withPivot(['".implode("', '", $morph['withPivot'])."'])";
+            }
+
+            $blocks[] = '    public function '.$name.'(): MorphToMany'
+                ."\n    {\n        return \$this->morphToMany(".$related.'::class, '
+                .var_export($morph['morphName'], true).')'.$extra."->withTimestamps();\n    }";
+        }
+
+        foreach ($this->module->morphedByMany as $morph) {
+            $addUse('Illuminate\Database\Eloquent\Relations\MorphToMany');
+
+            $relation = $morph['relation'];
+            $related = Str::studly($relation->related ?? '');
+            $name = $relation->field ?? Str::camel(Str::pluralStudly($related));
+
+            $blocks[] = '    public function '.$name.'(): MorphToMany'
+                ."\n    {\n        return \$this->morphedByMany(".$related.'::class, '
+                .var_export($morph['morphName'], true).");\n    }";
+        }
+
+        foreach ($this->module->morphMany as $relation) {
+            $isOne = $relation->type === 'morphOne';
+
+            $addUse($isOne
+                ? 'Illuminate\Database\Eloquent\Relations\MorphOne'
+                : 'Illuminate\Database\Eloquent\Relations\MorphMany');
+
+            $related = Str::studly($relation->related ?? '');
+            $name = Str::camel($isOne ? $related : Str::pluralStudly($related));
             $morphName = strval($relation->name ?? Str::snake($related));
 
-            $blocks[] = '    public function '.$name.'(): MorphMany'
-                ."\n    {\n        return \$this->morphMany(".$related.'::class, '.var_export($morphName, true).');'."\n    }";
+            $blocks[] = '    public function '.$name.'(): '.($isOne ? 'MorphOne' : 'MorphMany')
+                ."\n    {\n        return \$this->".($isOne ? 'morphOne' : 'morphMany').'('.$related.'::class, '
+                .var_export($morphName, true).');'."\n    }";
         }
 
         foreach ($this->module->morphTo as $relation) {

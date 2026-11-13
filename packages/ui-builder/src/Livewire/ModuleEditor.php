@@ -88,6 +88,7 @@ class ModuleEditor extends Component
             'display' => '',
             'name' => '',
             'foreignKey' => '',
+            'through' => '',
             'onDelete' => '',
             'pivot' => [],
         ];

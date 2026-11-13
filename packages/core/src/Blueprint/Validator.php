@@ -271,7 +271,7 @@ final class Validator
             return;
         }
 
-        $key = $relation->name ?? $relation->field ?? $relation->related ?? $relation->type;
+        $key = $relation->name ?? $relation->field ?? ($relation->type.' '.strval($relation->related));
 
         if (in_array($key, $seenRelations, true)) {
             $errors[] = new ValidationError(
@@ -310,6 +310,37 @@ final class Validator
             return;
         }
 
+        if (in_array($relation->type, ['morphOne', 'morphMany', 'morphToMany', 'morphedByMany'], true)
+            && $relation->name === null) {
+            $errors[] = new ValidationError(
+                $file,
+                $location("type: {$relation->type}"),
+                "a {$relation->type} relation in [{$module->module}] requires a 'name' (e.g. name: commentable).",
+            );
+
+            return;
+        }
+
+        if (in_array($relation->type, ['hasOneThrough', 'hasManyThrough'], true)) {
+            if ($relation->through === null) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("type: {$relation->type}"),
+                    "a {$relation->type} relation in [{$module->module}] requires a 'through' module.",
+                );
+
+                return;
+            }
+
+            if (! isset($modules[Str::studly($relation->through)])) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location('through: '.$relation->through),
+                    "module [{$module->module}] passes through [{$relation->through}] but no blueprint defines that module.",
+                );
+            }
+        }
+
         if ($relation->related === null) {
             $errors[] = new ValidationError(
                 $file,
@@ -334,7 +365,7 @@ final class Validator
 
         $related = $modules[$relatedKey];
 
-        if (in_array($relation->type, ['belongsTo', 'belongsToMany'], true) && $relation->display !== null) {
+        if (in_array($relation->type, ['belongsTo', 'belongsToMany', 'morphToMany', 'morphedByMany'], true) && $relation->display !== null) {
             $displayFields = array_map(
                 static fn (FieldDefinition $f): string => $f->name,
                 $related->fields,
@@ -349,7 +380,7 @@ final class Validator
             }
         }
 
-        if ($relation->type === 'belongsToMany' && ! empty($relation->pivot) && ! isset($relation->pivot['fields'])) {
+        if (in_array($relation->type, ['belongsToMany', 'morphToMany', 'morphedByMany'], true) && ! empty($relation->pivot) && ! isset($relation->pivot['fields'])) {
             $errors[] = new ValidationError(
                 $file,
                 $location('pivot:'),
@@ -357,11 +388,11 @@ final class Validator
             );
         }
 
-        if ($relation->type !== 'belongsToMany' && $relation->pivot !== []) {
+        if (! in_array($relation->type, ['belongsToMany', 'morphToMany', 'morphedByMany'], true) && $relation->pivot !== []) {
             $errors[] = new ValidationError(
                 $file,
                 $location('pivot:'),
-                "pivot is only allowed on belongsToMany relations (relation [{$key}]).",
+                "pivot is only allowed on belongsToMany, morphToMany and morphedByMany relations (relation [{$key}]).",
             );
         }
     }

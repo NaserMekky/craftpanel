@@ -286,19 +286,35 @@
                                         </select>
                                     </div>
 
-                                    <div class="field">
-                                        <label>Display field</label>
-                                        <input class="input" type="text" wire:model="module.relations.{{ $index }}.display" placeholder="name">
-                                    </div>
+                                    @if (in_array($relation['type'], ['belongsTo', 'belongsToMany', 'morphToMany', 'morphedByMany'], true))
+                                        <div class="field">
+                                            <label>Display field</label>
+                                            <input class="input" type="text" wire:model="module.relations.{{ $index }}.display" placeholder="name">
+                                        </div>
+                                    @endif
 
                                     <div class="field">
                                         <label>Foreign key (optional)</label>
                                         <input class="input" type="text" wire:model="module.relations.{{ $index }}.foreignKey" placeholder="client_id">
                                     </div>
-                                @else
+                                @endif
+
+                                @if (in_array($relation['type'], ['morphTo', 'morphOne', 'morphMany', 'morphToMany', 'morphedByMany'], true))
                                     <div class="field">
                                         <label>Morph name</label>
                                         <input class="input" type="text" wire:model="module.relations.{{ $index }}.name" placeholder="commentable">
+                                    </div>
+                                @endif
+
+                                @if (in_array($relation['type'], ['hasOneThrough', 'hasManyThrough'], true))
+                                    <div class="field">
+                                        <label>Through module</label>
+                                        <select class="select" wire:model="module.relations.{{ $index }}.through">
+                                            <option value="">—</option>
+                                            @foreach ($modules as $through)
+                                                <option value="{{ $through }}">{{ $through }}</option>
+                                            @endforeach
+                                        </select>
                                     </div>
                                 @endif
 
@@ -313,7 +329,7 @@
                                 </div>
                             </div>
 
-                            @if ($relation['type'] === 'belongsToMany')
+                            @if (in_array($relation['type'], ['belongsToMany', 'morphToMany', 'morphedByMany'], true))
                                 <div class="divider"></div>
                                 <div class="muted" style="margin-bottom: 8px;">Pivot columns</div>
 

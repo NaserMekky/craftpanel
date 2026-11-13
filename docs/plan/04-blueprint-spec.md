@@ -245,17 +245,54 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
 
 > الأنواع المتبقية للمرحلة 2–3 (key-value مركّب، repeater، builder blocks، computed (readonly من accessor)…)
 
-## 4. العلاقات المدعومة في MVP
+## 4. العلاقات المدعومة
 
-| العلاقة | توليد DB | توليد نموذج | توليد واجهة |
-|---|---|---|---|
-| belongsTo | عمود FK (+ index) | دالة علاقة | select في النموذج، عمود عرض في الجدول |
-| hasMany | عمود FK في الجانب الآخر | دالة علاقة | tab تفاصيل داخل صفحة العرض/التعديل |
-| belongsToMany | جدول pivot (+pivot fields ✅) | دالة + withPivot | multiselect مع تحرير pivot |
-| hasOne | عمود FK فريد | دالة علاقة | حقول مضمّنة في نفس النموذج |
-| morphMany / morphTo (م.3) | أعمدة morph | دالة علاقة | عرض مبسّط |
+كل أنواع علاقات Eloquent القياسية مدعومة (11 نوعًا)، بما فيها العلاقات العميقة
+(through) والعلاقات متعددة الأشكال (polymorphic):
 
-**قواعد ذكية في مرحلة Resolve:** اكتشاف التبعيات الدائرية بين الجداول، ترتيب الترحيلات topologically، منع FK لجدول غير معرف، اقتراح `index()` تلقائيًا لكل عمود FK وحقول البحث.
+| النوع | المفاتيح المطلوبة | توليد DB | دالة النموذج | الواجهة |
+|---|---|---|---|---|
+| `belongsTo` | `related` | عمود FK (+ index) | `belongsTo` | select في النموذج، عمود عرض في الجدول |
+| `hasMany` | `related` | عمود FK في الجانب الآخر | `hasMany` | tab تفاصيل داخل صفحة العرض/التعديل |
+| `hasOne` | `related` | عمود FK فريد في الجانب الآخر | `hasOne` | حقول مضمّنة في نفس النموذج |
+| `hasOneThrough` | `related`, `through` | لا يضيف عمودًا | `hasOneThrough` | حقل مضمّن للقراءة |
+| `hasManyThrough` | `related`, `through` | لا يضيف عمودًا | `hasManyThrough` | tab تفاصيل للقراءة |
+| `belongsToMany` | `related` | جدول pivot (+ `pivot.fields`) | `belongsToMany` + `withPivot` | multiselect مع تحرير pivot |
+| `morphOne` | `related`, `name` | أعمدة morph في الجانب الآخر | `morphOne` | حقل مضمّن |
+| `morphMany` | `related`, `name` | أعمدة morph في الجانب الآخر | `morphMany` | tab تفاصيل |
+| `morphTo` | `name` | أعمدة morph موجودة في نفس الجدول | `morphTo` | select حسب النوع |
+| `morphToMany` | `related`, `name` | جدول pivot polymorphic (+ `pivot.fields`) | `morphToMany` + `withPivot` | multiselect مع تحرير pivot |
+| `morphedByMany` | `related`, `name` | يستخدم نفس جدول الـ pivot (يُولّد مرة واحدة) | `morphedByMany` | multiselect مع تحرير pivot |
+
+### 4.1 صياغة العلاقة
+
+داخل ملف الموديول، إمّا كحقل نموذج (`type: relation`) أو كقائمة `relations`
+بدون حقل:
+
+```yaml
+relations:
+  - type: hasMany
+    related: Task
+    foreignKey: project_id
+  - type: hasManyThrough
+    related: Task
+    through: Project          # الموديول الوسيط — يجب أن يكون معرّفًا
+  - type: morphMany
+    related: Comment
+    name: commentable         # اسم الـ morph — مطلوب
+  - type: morphToMany
+    related: Tag
+    name: taggable
+    display: name
+    pivot:
+      fields:
+        - {name: note, type: string, default: ''}
+  - type: morphedByMany       # الجانب العكسي في موديول Tag
+    related: Project
+    name: taggable
+```
+
+**قواعد ذكية في مرحلة Resolve:** اكتشاف التبعيات الدائرية بين الجداول، ترتيب الترحيلات topologically، منع FK لجدول غير معرف، اقتراح `index()` تلقائيًا لكل عمود FK وحقول البحث. جدول الـ pivot للعلاقات متعددة الأشكال يُولّد مرة واحدة فقط من جانب `morphToMany`، و`through` يجب أن يشير إلى موديول موجود وإلا يفشل `craft:validate`.
 
 ## 5. من `rules` إلى كل شيء (مبدأ المصدر الواحد)
 

@@ -16,6 +16,9 @@ final class ResolvedModule
      * @param  list<RelationDefinition>  $morphTo
      * @param  list<array{table: string, lines: list<string>}>  $pivotMigrations
      * @param  list<array{name: string, module: string}>  $morphedBy  modules that morphMany into this one
+     * @param  list<RelationDefinition>  $through  hasOneThrough / hasManyThrough relations
+     * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, withPivot: list<string>, morphName: string}>  $morphToMany
+     * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, withPivot: list<string>, morphName: string}>  $morphedByMany
      */
     public function __construct(
         public readonly ModuleDefinition $definition,
@@ -37,6 +40,9 @@ final class ResolvedModule
         public readonly array $morphTo,
         public readonly array $pivotMigrations,
         public readonly array $morphedBy = [],
+        public readonly array $through = [],
+        public readonly array $morphToMany = [],
+        public readonly array $morphedByMany = [],
     ) {}
 
     public function field(string $name): ?ResolvedField

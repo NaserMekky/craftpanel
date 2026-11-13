@@ -39,8 +39,11 @@ runtime dependency.
   project files identical across stacks.
 - **Fields** — string, text, email, phone, url, color, boolean, date, datetime,
   time, integer, decimal, currency, enum, uuid, password, rich editor and more.
-- **Relations** — `belongsTo`, `hasMany`, `belongsToMany` (with pivot columns)
-  and `morphMany`/`morphTo`.
+- **Relations** — all 11 Eloquent relation types: `belongsTo`, `hasMany`,
+  `hasOne`, `hasOneThrough`, `hasManyThrough`, `belongsToMany` (with pivot
+  columns), `morphOne`, `morphMany`, `morphTo`, `morphToMany` and
+  `morphedByMany`. Polymorphic pivot tables are generated once from the
+  `morphToMany` owner, and `through` modules are validated up front.
 - **Soft deletes** — generated restore action, "show deleted" toggle and
   restore test, guarded by the `*.restore` permission.
 - **i18n** — bilingual labels and flash messages (EN/AR) with an RTL layout.
@@ -160,8 +163,10 @@ runtime dependency.
 
 ### Known limitations
 
-- `unique` validation rules are deferred to v0.2 (update would fail on the
-  current row); pivot data is exposed on the model but not editable in the UI.
+- `unique` fields are enforced with an update-safe `Rule::unique(...)->ignore()`
+  in FormRequests and Livewire forms; factories use `fake()->unique()`.
+  Pivot data is exposed on the model and editable in the UI Builder, but not
+  yet editable in the generated visual forms.
 - One stack per project; the `filament` and `inertia` stacks are planned for
   later phases. The `api` stack is headless: it ships no UI, auth screens or
   token-management endpoints (issue tokens from your own code).

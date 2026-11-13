@@ -331,9 +331,29 @@ PHP))."\n";
             $relations[] = '            '.var_export($name, true).' => '.$related.'Resource::collection($this->whenLoaded('.var_export($name, true).')),';
         }
 
-        foreach ([...$this->module->hasMany, ...$this->module->morphMany] as $relation) {
+        foreach ([...$this->module->hasMany, ...$this->module->morphMany, ...$this->module->through] as $relation) {
             $related = Str::studly($relation->related ?? '');
-            $name = Str::camel(Str::pluralStudly($related));
+            $isOne = in_array($relation->type, ['hasOne', 'morphOne', 'hasOneThrough'], true);
+            $name = $isOne
+                ? Str::camel($related)
+                : Str::camel(Str::pluralStudly($related));
+
+            if (isset($seen[$name])) {
+                continue;
+            }
+
+            $seen[$name] = true;
+
+            $relations[] = '            '.var_export($name, true).' => '
+                .($isOne
+                    ? $related.'Resource::make($this->whenLoaded('.var_export($name, true).')),'
+                    : $related.'Resource::collection($this->whenLoaded('.var_export($name, true).')),');
+        }
+
+        foreach ([...$this->module->morphToMany, ...$this->module->morphedByMany] as $morph) {
+            $relation = $morph['relation'];
+            $related = Str::studly($relation->related ?? '');
+            $name = $relation->field ?? Str::camel(Str::pluralStudly($related));
 
             if (isset($seen[$name])) {
                 continue;

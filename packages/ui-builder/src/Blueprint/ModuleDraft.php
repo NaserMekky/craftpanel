@@ -329,6 +329,7 @@ final class ModuleDraft
             'display' => strval($relation['display'] ?? ''),
             'name' => strval($relation['name'] ?? ''),
             'foreignKey' => strval($relation['foreignKey'] ?? ''),
+            'through' => strval($relation['through'] ?? ''),
             'onDelete' => strval($relation['onDelete'] ?? ''),
             'pivot' => array_values(array_map(
                 static fn (array $field): array => [
@@ -352,6 +353,7 @@ final class ModuleDraft
             'display' => strval($state['display'] ?? ''),
             'name' => strval($state['name'] ?? ''),
             'foreignKey' => strval($state['foreignKey'] ?? ''),
+            'through' => strval($state['through'] ?? ''),
             'onDelete' => strval($state['onDelete'] ?? ''),
             'pivot' => ['fields' => array_values(array_map(
                 static fn (array $field): array => [
@@ -482,7 +484,7 @@ final class ModuleDraft
             $normalized['related'] = $related;
         }
 
-        foreach (['field', 'foreignKey', 'display', 'name', 'onDelete'] as $key) {
+        foreach (['field', 'foreignKey', 'display', 'name', 'through', 'onDelete'] as $key) {
             $value = trim(strval($relation[$key] ?? ''));
 
             if ($value !== '') {

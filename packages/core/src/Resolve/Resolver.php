@@ -46,7 +46,7 @@ final class Resolver
             $fields[] = $this->resolveField($field, $module, $table);
         }
 
-        [$belongsTo, $belongsToMany, $hasMany, $morphMany, $morphTo, $pivotMigrations, $morphedBy]
+        [$belongsTo, $belongsToMany, $hasMany, $morphMany, $morphTo, $pivotMigrations, $morphedBy, $through, $morphToMany, $morphedByMany]
             = $this->resolveRelations($module, $modules);
 
         return new ResolvedModule(
@@ -69,6 +69,9 @@ final class Resolver
             morphTo: $morphTo,
             pivotMigrations: $pivotMigrations,
             morphedBy: $morphedBy,
+            through: $through,
+            morphToMany: $morphToMany,
+            morphedByMany: $morphedByMany,
         );
     }
 
@@ -270,7 +273,7 @@ final class Resolver
 
     /**
      * @param  array<string, ModuleDefinition>  $modules
-     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>, 2: list<RelationDefinition>, 3: list<RelationDefinition>, 4: list<RelationDefinition>, 5: list<array<string, mixed>>, 6: list<array{name: string, module: string}>}
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>, 2: list<RelationDefinition>, 3: list<RelationDefinition>, 4: list<RelationDefinition>, 5: list<array<string, mixed>>, 6: list<array{name: string, module: string}>, 7: list<RelationDefinition>, 8: list<array<string, mixed>>, 9: list<array<string, mixed>>}
      */
     protected function resolveRelations(ModuleDefinition $module, array $modules): array
     {
@@ -281,6 +284,9 @@ final class Resolver
         $morphTo = [];
         $pivotMigrations = [];
         $morphedBy = [];
+        $through = [];
+        $morphToMany = [];
+        $morphedByMany = [];
 
         foreach ($module->relations as $relation) {
             $relatedKey = $relation->related !== null ? Str::studly($relation->related) : null;
@@ -311,38 +317,13 @@ final class Resolver
                     sort($singular);
                     $pivotTable = implode('_', $singular);
 
-                    $lines = [
+                    $pivot = $this->pivotFields((array) ($relation->pivot['fields'] ?? []));
+
+                    $lines = array_merge([
                         '$table->id();',
                         '$table->foreignId(\''.$thisTable.'_id\')->constrained(\''.$thisTableName.'\')->cascadeOnDelete();',
                         '$table->foreignId(\''.$thatTable.'_id\')->constrained(\''.$relatedTable.'\')->cascadeOnDelete();',
-                    ];
-
-                    $withPivot = [];
-
-                    foreach ((array) ($relation->pivot['fields'] ?? []) as $pivotField) {
-                        $pivotName = strval($pivotField['name'] ?? '');
-                        $pivotType = strval($pivotField['type'] ?? 'string');
-
-                        if ($pivotName === '') {
-                            continue;
-                        }
-
-                        $line = '$table->'.($pivotType === 'integer' ? 'integer' : 'string')
-                            .'(\''.$pivotName.'\')';
-
-                        if (isset($pivotField['default'])) {
-                            $line .= is_string($pivotField['default'])
-                                ? "->default('".$pivotField['default']."')"
-                                : '->default('.var_export($pivotField['default'], true).')';
-                        } elseif ($pivotType === 'integer') {
-                            $line .= '->default(0)';
-                        }
-
-                        $lines[] = $line.';';
-                        $withPivot[] = $pivotName;
-                    }
-
-                    $lines[] = '$table->timestamps();';
+                    ], $pivot['lines'], ['$table->timestamps();']);
 
                     $pivotMigrations[] = ['table' => $pivotTable, 'lines' => $lines];
 
@@ -351,7 +332,77 @@ final class Resolver
                         'table' => $pivotTable,
                         'relatedTable' => $relatedTable,
                         'pivotColumns' => $lines,
-                        'withPivot' => $withPivot,
+                        'withPivot' => $pivot['withPivot'],
+                    ];
+                    break;
+
+                case 'morphToMany':
+                    $relatedTable = $modules[$relatedKey]->table
+                        ?? Str::snake(Str::pluralStudly($relatedKey));
+
+                    $morphName = strval($relation->name);
+                    $pivotTable = Str::plural($morphName);
+                    $thatTable = Str::snake(Str::singular($relatedTable));
+
+                    $pivot = $this->pivotFields((array) ($relation->pivot['fields'] ?? []));
+
+                    $lines = array_merge([
+                        '$table->id();',
+                        '$table->morphs('.var_export($morphName, true).');',
+                        '$table->foreignId(\''.$thatTable.'_id\')->constrained(\''.$relatedTable.'\')->cascadeOnDelete();',
+                    ], $pivot['lines'], ['$table->timestamps();']);
+
+                    $pivotMigrations[] = ['table' => $pivotTable, 'lines' => $lines];
+
+                    $morphToMany[] = [
+                        'relation' => $relation,
+                        'table' => $pivotTable,
+                        'relatedTable' => $relatedTable,
+                        'withPivot' => $pivot['withPivot'],
+                        'morphName' => $morphName,
+                    ];
+                    break;
+
+                case 'morphedByMany':
+                    $relatedTable = $modules[$relatedKey]->table
+                        ?? Str::snake(Str::pluralStudly($relatedKey));
+
+                    $morphName = strval($relation->name);
+
+                    // The owning morphToMany side writes the pivot migration.
+                    // Only emit one here when no module declares the inverse.
+                    $ownsPivot = true;
+
+                    foreach ($modules as $other) {
+                        foreach ($other->relations as $candidate) {
+                            if ($candidate->type === 'morphToMany'
+                                && $candidate->name === $morphName
+                                && Str::studly($candidate->related ?? '') === $module->module) {
+                                $ownsPivot = false;
+                            }
+                        }
+                    }
+
+                    if ($ownsPivot) {
+                        $pivotTable = Str::plural($morphName);
+                        $thatTable = Str::snake(Str::singular($relatedTable));
+                        $pivot = $this->pivotFields((array) ($relation->pivot['fields'] ?? []));
+
+                        $lines = array_merge([
+                            '$table->id();',
+                            '$table->morphs('.var_export($morphName, true).');',
+                            '$table->foreignId(\''.$thatTable.'_id\')->constrained(\''.$relatedTable.'\')->cascadeOnDelete();',
+                        ], $pivot['lines'], ['$table->timestamps();']);
+
+                        $pivotMigrations[] = ['table' => $pivotTable, 'lines' => $lines];
+                    }
+
+                    $morphedByMany[] = [
+                        'relation' => $relation,
+                        'table' => Str::plural($morphName),
+                        'relatedTable' => $relatedTable,
+                        'withPivot' => [],
+                        'morphName' => $morphName,
                     ];
                     break;
 
@@ -360,6 +411,12 @@ final class Resolver
                     $hasMany[] = $relation;
                     break;
 
+                case 'hasOneThrough':
+                case 'hasManyThrough':
+                    $through[] = $relation;
+                    break;
+
+                case 'morphOne':
                 case 'morphMany':
                     $morphMany[] = $relation;
                     break;
@@ -370,10 +427,10 @@ final class Resolver
             }
         }
 
-        // Which modules morphMany INTO this module (used by factories/tests).
+        // Which modules morph into this module (used by factories/tests).
         foreach ($modules as $other) {
             foreach ($other->relations as $candidate) {
-                if ($candidate->type === 'morphMany'
+                if (in_array($candidate->type, ['morphOne', 'morphMany'], true)
                     && Str::studly($candidate->related ?? '') === $module->module) {
                     $morphedBy[] = [
                         'name' => strval($candidate->name ?? ''),
@@ -383,7 +440,42 @@ final class Resolver
             }
         }
 
-        return [$belongsTo, $belongsToMany, $hasMany, $morphMany, $morphTo, $pivotMigrations, $morphedBy];
+        return [$belongsTo, $belongsToMany, $hasMany, $morphMany, $morphTo, $pivotMigrations, $morphedBy, $through, $morphToMany, $morphedByMany];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $fields
+     * @return array{lines: list<string>, withPivot: list<string>}
+     */
+    protected function pivotFields(array $fields): array
+    {
+        $lines = [];
+        $withPivot = [];
+
+        foreach ($fields as $pivotField) {
+            $pivotName = strval($pivotField['name'] ?? '');
+            $pivotType = strval($pivotField['type'] ?? 'string');
+
+            if ($pivotName === '') {
+                continue;
+            }
+
+            $line = '$table->'.($pivotType === 'integer' ? 'integer' : 'string')
+                .'(\''.$pivotName.'\')';
+
+            if (isset($pivotField['default'])) {
+                $line .= is_string($pivotField['default'])
+                    ? "->default('".$pivotField['default']."')"
+                    : '->default('.var_export($pivotField['default'], true).')';
+            } elseif ($pivotType === 'integer') {
+                $line .= '->default(0)';
+            }
+
+            $lines[] = $line.';';
+            $withPivot[] = $pivotName;
+        }
+
+        return ['lines' => $lines, 'withPivot' => $withPivot];
     }
 
     protected function defaultDisplay(?ModuleDefinition $related): string

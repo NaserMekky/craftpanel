@@ -5,7 +5,9 @@ namespace CraftPanel\Definitions;
 final class RelationDefinition
 {
     public const TYPES = [
-        'belongsTo', 'hasMany', 'hasOne', 'belongsToMany', 'morphMany', 'morphTo',
+        'belongsTo', 'hasMany', 'hasOne', 'hasOneThrough', 'hasManyThrough',
+        'belongsToMany', 'morphOne', 'morphMany', 'morphTo', 'morphToMany',
+        'morphedByMany',
     ];
 
     /**
@@ -20,6 +22,7 @@ final class RelationDefinition
         public readonly ?string $name = null,
         public readonly array $pivot = [],
         public readonly ?string $onDelete = null,
+        public readonly ?string $through = null,
     ) {}
 
     /**
@@ -36,6 +39,7 @@ final class RelationDefinition
             name: $raw['name'] ?? null,
             pivot: (array) ($raw['pivot'] ?? []),
             onDelete: $raw['onDelete'] ?? null,
+            through: isset($raw['through']) ? strval($raw['through']) : null,
         );
     }
 }
