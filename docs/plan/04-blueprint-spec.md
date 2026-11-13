@@ -44,6 +44,7 @@ project:
         date_field: due_date
         title_field: title
         label: {en: Task due dates, ar: مواعيد المهام}
+  impersonation: true      # اختياري — دخول بصفة مستخدم آخر للدعم (livewire/blade)
 ```
 
 ```yaml
@@ -200,6 +201,20 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
 التنقل بين الشهور ومصادر متعددة وروابط لصفحات التفاصيل. يُرفض في التحقق:
 موديول/حقل غير معروف، حقل غير تاريخي، تكرار المصدر، لون غير صالح، لغة غير
 معرّفة، وموديول باسم `Calendar`.
+
+### Impersonation (اختياري)
+
+`project.impersonation: true` يفعّل أداة دعم بين `livewire` و`blade` (ستاك
+`api` يتجاهلها): صفحة اختيار مستخدم على `craft/impersonation`، وبدء/إنهاء
+جلسة انتحال هوية محفوظة في الجلسة، وشريط تنبيه يُحقن في القائمة المولّدة:
+
+- `GET craft/impersonation` و`POST craft/impersonation/{user}` محميان بـ
+  `impersonation.manage` (يُمنح لـ `admin`).
+- `DELETE craft/impersonation` متاح لأي مستخدم مسجّل أثناء الانتحال، حتى يعود
+  صاحب الجلسة الأصلي بأمان.
+- يمنع انتحال النفس والانتحال المتداخل، ويحفظ `craft.impersonator_id` في
+  الجلسة لاستعادة الحساب الأصلي.
+- يُرفض موديول باسم `Impersonation` عند التفعيل.
 
 ## 3. جدول أنواع الحقول (الـ MVP بالخط العريض)
 

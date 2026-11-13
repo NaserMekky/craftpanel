@@ -43,6 +43,10 @@ trait BuildsProjectCode
             $lines[] = "            'calendar.view',";
         }
 
+        if ($this->config->impersonation) {
+            $lines[] = "            'impersonation.manage',";
+        }
+
         return [
             'permissionLines' => implode("\n", $lines),
         ];
@@ -91,6 +95,13 @@ trait BuildsProjectCode
             $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
                 'pluralSnake' => 'calendar',
                 'label' => "{{ __('craft/calendar.title') }}",
+            ]);
+        }
+
+        if ($this->config->impersonation) {
+            $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
+                'pluralSnake' => 'impersonation',
+                'label' => "{{ __('craft/impersonation.title') }}",
             ]);
         }
 

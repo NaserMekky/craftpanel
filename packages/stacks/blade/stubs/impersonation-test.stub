@@ -1,0 +1,48 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+it('lists users to impersonate', function () {
+    $admin = CraftTestSupport::user('impersonation.manage');
+    $target = User::factory()->create(['name' => 'Target User']);
+
+    $this->actingAs($admin)
+        ->get(route('craft.impersonation.index'))
+        ->assertOk()
+        ->assertSee(__('craft/impersonation.title'))
+        ->assertSee('Target User');
+});
+
+it('starts and stops impersonation', function () {
+    $admin = CraftTestSupport::user('impersonation.manage');
+    $target = User::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('craft.impersonation.start', $target))
+        ->assertRedirect({{ homeRedirect }});
+
+    $this->assertAuthenticatedAs($target);
+    expect(session('craft.impersonator_id'))->toBe($admin->getKey());
+
+    $this->delete(route('craft.impersonation.stop'))
+        ->assertRedirect(route('craft.impersonation.index'));
+
+    $this->assertAuthenticatedAs($admin);
+});
+
+it('refuses to impersonate yourself', function () {
+    $admin = CraftTestSupport::user('impersonation.manage');
+
+    $this->actingAs($admin)
+        ->post(route('craft.impersonation.start', $admin))
+        ->assertForbidden();
+});
+
+it('blocks guests from impersonation', function () {
+    $this->get(route('craft.impersonation.index'))
+        ->assertRedirect('/login');
+});

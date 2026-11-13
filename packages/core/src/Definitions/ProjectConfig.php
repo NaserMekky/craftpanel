@@ -21,6 +21,7 @@ final class ProjectConfig
         public readonly array $settings = [],
         public readonly bool $activityLog = false,
         public readonly array $calendar = [],
+        public readonly bool $impersonation = false,
     ) {}
 
     /**
@@ -58,6 +59,11 @@ final class ProjectConfig
                 static fn (array $source): CalendarDefinition => CalendarDefinition::fromArray($source),
                 self::calendarSources($project['calendar'] ?? []),
             ),
+            impersonation: filter_var(
+                $project['impersonation'] ?? false,
+                FILTER_VALIDATE_BOOL,
+                FILTER_NULL_ON_FAILURE,
+            ) ?? false,
         );
     }
 

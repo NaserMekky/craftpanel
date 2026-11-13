@@ -876,4 +876,29 @@ final class Validator
 
         return $errors;
     }
+
+    /**
+     * Validate the project-level impersonation configuration.
+     *
+     * @param  array<string, ModuleDefinition>  $modules
+     * @return list<ValidationError>
+     */
+    public function validateImpersonation(ProjectConfig $config, array $modules, string $file): array
+    {
+        $errors = [];
+
+        if (! $config->impersonation) {
+            return $errors;
+        }
+
+        if (isset($modules['Impersonation'])) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'impersonation:'),
+                'a project with impersonation cannot also define a module named [Impersonation] — its routes would collide with the impersonation page.',
+            );
+        }
+
+        return $errors;
+    }
 }

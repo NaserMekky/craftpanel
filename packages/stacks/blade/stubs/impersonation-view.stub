@@ -1,0 +1,56 @@
+@section('title', __('craft/impersonation.title'))
+
+@component('craft.layouts.app')
+    <div class="craft-page craft-impersonation">
+        <header class="craft-page-header mb-6">
+            <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/impersonation.title') }}</h1>
+            <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ __('craft/impersonation.subtitle') }}</p>
+        </header>
+
+        @if ($users->isEmpty())
+            <p class="craft-empty rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+                {{ __('craft/impersonation.empty') }}
+            </p>
+        @else
+            <div class="craft-table-wrap overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+                <table class="craft-table w-full text-sm">
+                    <thead class="craft-table-head bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <tr>
+                            <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/impersonation.user') }}</th>
+                            <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/impersonation.email') }}</th>
+                            <th scope="col" class="craft-th px-4 py-3 text-end">{{ __('craft/global.actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="craft-table-body divide-y divide-gray-100">
+                        @foreach ($users as $user)
+                            <tr class="craft-table-row transition hover:bg-gray-50">
+                                <td class="craft-td px-4 py-3 font-medium text-gray-900">{{ $user->name ?? '—' }}</td>
+                                <td class="craft-td px-4 py-3 text-gray-600">{{ $user->email ?? '—' }}</td>
+                                <td class="craft-td px-4 py-3 text-end">
+                                    <form method="POST" action="{{ route('craft.impersonation.start', $user) }}">
+                                        @csrf
+
+                                        <button
+                                            type="submit"
+                                            class="craft-btn craft-btn-primary rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-700"
+                                        >
+                                            {{ __('craft/impersonation.impersonate') }}
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="craft-pagination mt-4">
+                {{ $users->links() }}
+            </div>
+        @endif
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own impersonation widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent

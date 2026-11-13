@@ -319,7 +319,26 @@ translations and a generated Pest test. Events are guarded by `calendar.view`,
 which the seeder grants to `admin`. The calendar is available on the
 `livewire` and `blade` stacks; the `api` stack ignores it.
 
-## 9. Regenerate safely
+## 9. Impersonation (optional)
+
+Let trusted support staff sign in as another user and return safely:
+
+```yaml
+project:
+  # …
+  impersonation: true
+```
+
+`craft:generate` writes `ImpersonationController`, a user picker at
+`/craft/impersonation`, start/stop routes, an amber banner included by the
+generated navigation, translations and a generated Pest test. Starting a
+session requires `impersonation.manage` (seeded for `admin`), refuses
+self-impersonation and nested sessions, and stores the original user in the
+session. The stop action stays available to the impersonated user so they can
+always return to the original account. Impersonation is available on the
+`livewire` and `blade` stacks; the `api` stack ignores it.
+
+## 10. Regenerate safely
 
 CraftPanel classifies every file it writes:
 
@@ -346,7 +365,7 @@ and files left behind by removed modules. Pass `--json` for CI or tooling.
 `.craft/manifest.json`, so regenerating on a later day does not create duplicate
 migrations.
 
-## 10. Themes and locales
+## 11. Themes and locales
 
 The theme owns only Blade views and CSS; switching it never changes generated
 PHP:
@@ -364,7 +383,7 @@ Set `APP_LOCALE=ar` to get the RTL layout, Arabic labels (when provided in the
 blueprint) and Arabic flash messages. `locales`/`default_locale` in
 `craft.yaml` control the generated translation files.
 
-## 11. Tests
+## 12. Tests
 
 Every module gets a Pest feature test (list, create, update, delete, restore,
 guest handling) using `RefreshDatabase` and `CraftTestSupport`. When reports

@@ -1,0 +1,16 @@
+<?php
+
+return [
+    'title' => '{{ title }}',
+    'subtitle' => '{{ subtitle }}',
+    'banner' => '{{ banner }}',
+    'stop' => '{{ stop }}',
+    'impersonate' => '{{ impersonate }}',
+    'empty' => '{{ empty }}',
+    'user' => '{{ user }}',
+    'email' => '{{ email }}',
+    'self' => '{{ self }}',
+    'already' => '{{ already }}',
+    'started' => '{{ started }}',
+    'stopped' => '{{ stopped }}',
+];

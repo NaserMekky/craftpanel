@@ -14,6 +14,9 @@ project:
   # Activity log — a dependency-free audit trail for every generated model.
   activity_log: true
 
+  # Impersonation — let support staff sign in as another user and return.
+  impersonation: true
+
   # Calendar — one month grid aggregating dates from several modules.
   calendar:
     sources:

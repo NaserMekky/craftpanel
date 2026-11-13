@@ -102,6 +102,14 @@ runtime dependency.
   and a generated Pest test. The validator rejects unknown modules/fields,
   non-date fields, duplicate sources, invalid colours and locale mismatches
   with file/line errors. The `api` stack ignores the calendar.
+- **Impersonation** — set `project.impersonation: true` and the
+  `livewire`/`blade` stacks generate a support tool: a user picker at
+  `craft/impersonation`, session-backed start/stop actions, an amber banner in
+  the generated navigation and a generated Pest test. Starting requires
+  `impersonation.manage`, refuses self-impersonation and nested sessions, and
+  remembers the original user; the stop route stays available to the
+  impersonated user so they can always return. The validator rejects an
+  `Impersonation` module collision. The `api` stack ignores impersonation.
 - **UI Builder (Phase 2)** — `craftpanel/ui-builder` ships a local Livewire
   app at `/craft-builder` (`php artisan craft:ui`, `--serve`). It creates and
   edits `craft/modules/*.yaml` and `craft.yaml`, previews the exact YAML it

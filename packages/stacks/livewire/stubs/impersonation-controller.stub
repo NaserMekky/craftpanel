@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+use Illuminate\View\View;
+
+class ImpersonationController extends Controller
+{
+    /**
+     * Where to send an impersonated user after starting. The original user
+     * may not have the impersonation permission, so we never land on the
+     * user picker.
+     */
+    protected function home(): string
+    {
+        return {{ homeRoute }};
+    }
+
+    public function index(Request $request): View
+    {
+        $current = $request->user();
+
+        $users = User::query()
+            ->when($current !== null, fn ($query) => $query->whereKeyNot($current->getKey()))
+            ->orderBy('id')
+            ->paginate(20);
+
+        return view('craft.impersonation.index', [
+            'users' => $users,
+        ]);
+    }
+
+    public function start(Request $request, User $user): RedirectResponse
+    {
+        $current = $request->user();
+
+        abort_if($current === null, 403);
+        abort_if($current->is($user), 403, __('craft/impersonation.self'));
+        abort_if($request->session()->has('craft.impersonator_id'), 403, __('craft/impersonation.already'));
+
+        Auth::login($user);
+
+        $request->session()->put('craft.impersonator_id', $current->getAuthIdentifier());
+        $request->session()->put('craft.impersonator_name', $current->name ?? $current->email);
+
+        $home = $this->home();
+
+        return $home !== '' && Route::has($home)
+            ? redirect()->route($home)->with('craft.message', __('craft/impersonation.started'))
+            : redirect('/')->with('craft.message', __('craft/impersonation.started'));
+    }
+
+    public function stop(Request $request): RedirectResponse
+    {
+        $id = $request->session()->pull('craft.impersonator_id');
+
+        abort_if($id === null, 403);
+
+        Auth::loginUsingId($id);
+
+        $request->session()->forget('craft.impersonator_name');
+
+        return redirect()
+            ->route('craft.impersonation.index')
+            ->with('craft.message', __('craft/impersonation.stopped'));
+    }
+
+    // @craft:custom start
+    // Add your own impersonation helpers here — they survive every regeneration.
+    // @craft:custom end
+}

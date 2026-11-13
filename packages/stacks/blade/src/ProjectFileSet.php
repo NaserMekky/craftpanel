@@ -4,6 +4,7 @@ namespace CraftPanel\Stacks\Blade;
 
 use CraftPanel\Codegen\BuildsActivityCode;
 use CraftPanel\Codegen\BuildsCalendarCode;
+use CraftPanel\Codegen\BuildsImpersonationCode;
 use CraftPanel\Codegen\BuildsProjectCode;
 use CraftPanel\Codegen\BuildsReportCode;
 use CraftPanel\Codegen\BuildsSettingsCode;
@@ -20,6 +21,7 @@ final class ProjectFileSet
 {
     use BuildsActivityCode;
     use BuildsCalendarCode;
+    use BuildsImpersonationCode;
     use BuildsProjectCode;
     use BuildsReportCode;
     use BuildsSettingsCode;
@@ -90,6 +92,7 @@ final class ProjectFileSet
             ...$this->settingsOperations(),
             ...$this->activityOperations(),
             ...$this->calendarOperations(),
+            ...$this->impersonationOperations(),
         ];
     }
 }

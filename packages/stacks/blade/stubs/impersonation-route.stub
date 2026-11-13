@@ -1,0 +1,16 @@
+<?php
+
+use App\Http\Controllers\ImpersonationController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth'])
+    ->prefix('craft/impersonation')
+    ->name('craft.impersonation.')
+    ->group(function (): void {
+        Route::delete('/', [ImpersonationController::class, 'stop'])->name('stop');
+
+        Route::middleware('permission:impersonation.manage')->group(function (): void {
+            Route::get('/', [ImpersonationController::class, 'index'])->name('index');
+            Route::post('/{user}', [ImpersonationController::class, 'start'])->name('start');
+        });
+    });

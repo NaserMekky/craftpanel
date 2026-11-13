@@ -50,6 +50,7 @@ final class Generator
             $validator->validateSettings($config, $modules, $this->loader->blueprintPath()),
             $validator->validateActivityLog($config, $modules, $this->loader->blueprintPath()),
             $validator->validateCalendar($config, $modules, $this->loader->blueprintPath()),
+            $validator->validateImpersonation($config, $modules, $this->loader->blueprintPath()),
         );
 
         if ($errors !== []) {

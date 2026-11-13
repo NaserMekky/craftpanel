@@ -89,6 +89,11 @@ final class CraftValidateCommand extends CraftCommand
             );
         }
 
+        if ($config->impersonation) {
+            $this->newLine();
+            $this->line('Impersonation: enabled (craft/impersonation)');
+        }
+
         $this->newLine();
         $this->line('Available field types: '.implode(', ', $registry->names()));
 
