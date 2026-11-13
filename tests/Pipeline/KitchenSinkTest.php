@@ -535,11 +535,21 @@ it('generates validation rules for every required column', function () {
         ->toContain("'attachments' => ['nullable', 'array']")
         ->toContain("'attachments.*' => ['file', 'max:10240']")
         ->toContain("'tags' => ['present', 'array']")
-        ->toContain("'tags.*' => ['integer', 'exists:tags,id']");
+        ->toContain("'tags.*' => ['integer', 'exists:tags,id']")
+        ->toContain('use Illuminate\\Validation\\Rule;')
+        ->toContain("'code' => ['nullable', 'string', 'max:30', Rule::unique('projects', 'code')->ignore(\$this->route('project'))]");
 
     $update = file_get_contents($this->outputDir.'/app/Http/Requests/UpdateProjectRequest.php');
 
-    expect($update)->toContain("'cover' => ['nullable', 'image', 'max:2048']");
+    expect($update)
+        ->toContain("'cover' => ['nullable', 'image', 'max:2048']")
+        ->toContain("Rule::unique('projects', 'code')->ignore(\$this->route('project'))");
+
+    $form = file_get_contents($this->outputDir.'/app/Livewire/Projects/Form.php');
+
+    expect($form)
+        ->toContain('use Illuminate\\Validation\\Rule;')
+        ->toContain("Rule::unique('projects', 'code')->ignore(\$this->project)");
 });
 
 it('regenerates idempotently with stable migration names', function () {

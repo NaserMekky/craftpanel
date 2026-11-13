@@ -352,20 +352,38 @@ trait BuildsModuleCode
      */
     protected function requestData(): array
     {
+        $imports = $this->hasUniqueField() ? "use Illuminate\\Validation\\Rule;\n\n" : '';
+
         return [
             'Store'.$this->module->module.'Request' => [
                 'class' => 'Store'.$this->module->module.'Request',
                 'module' => $this->permissionPrefix(),
                 'ability' => 'create',
+                'imports' => $imports,
                 'rulesLines' => $this->requestRules(),
             ],
             'Update'.$this->module->module.'Request' => [
                 'class' => 'Update'.$this->module->module.'Request',
                 'module' => $this->permissionPrefix(),
                 'ability' => 'update',
+                'imports' => $imports,
                 'rulesLines' => $this->requestRules(update: true),
             ],
         ];
+    }
+
+    /**
+     * Whether any field needs a `Rule::unique()` object rather than a string.
+     */
+    protected function hasUniqueField(): bool
+    {
+        foreach ($this->module->fields as $field) {
+            if ($field->definition->unique && $field->migrationLine !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function requestRules(bool $update = false, bool $livewire = false): string
@@ -446,9 +464,31 @@ trait BuildsModuleCode
                 continue;
             }
 
-            $rules = implode("', '", $field->rules);
+            $rules = $field->rules;
 
-            $lines[] = '            '.var_export($field->definition->name, true)." => ['".$rules."'],";
+            $literals = array_map(
+                static fn (string $rule): string => var_export($rule, true),
+                $rules,
+            );
+
+            if ($field->definition->unique) {
+                // Replace the string rule with a Rule object that ignores the
+                // current row on update (and stays a plain check on create).
+                $literals = array_values(array_filter(
+                    $literals,
+                    static fn (string $rule): bool => $rule !== "'unique'",
+                ));
+
+                $ignore = $livewire
+                    ? '$this->'.$this->module->variable
+                    : "\$this->route('".$this->module->variable."')";
+
+                $literals[] = "Rule::unique('".$this->module->table."', "
+                    .var_export($field->definition->name, true).')->ignore('.$ignore.')';
+            }
+
+            $lines[] = '            '.var_export($field->definition->name, true)
+                .' => ['.implode(', ', $literals).'],';
         }
 
         foreach ($this->module->belongsTo as $belongsTo) {
@@ -547,6 +587,20 @@ trait BuildsModuleCode
 
     protected function plainFactoryValue(ResolvedField $field): string
     {
+        if ($field->definition->unique) {
+            $max = $field->definition->numericMax();
+            $length = $max !== null ? max(4, min($max, 12)) : 10;
+
+            return match ($field->definition->type) {
+                'email' => 'fake()->unique()->safeEmail()',
+                'url' => 'fake()->unique()->url()',
+                'uuid' => 'fake()->unique()->uuid()',
+                'integer' => 'fake()->unique()->numberBetween(1, 1000000)',
+                default => 'fake()->unique()->regexify('
+                    .var_export('[A-Za-z0-9]{'.$length.'}', true).')',
+            };
+        }
+
         $value = match ($field->definition->type) {
             'integer' => 'fake()->numberBetween(1, 100)',
             'decimal', 'currency' => 'fake()->randomFloat('.($field->definition->scale ?? 2).', 0, 10000)',

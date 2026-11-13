@@ -29,6 +29,7 @@ fields:
   - name: code
     type: string
     nullable: true
+    unique: true
     rules: [max:30]
     list: {show: true, sortable: true}
     form: {colSpan: 6}

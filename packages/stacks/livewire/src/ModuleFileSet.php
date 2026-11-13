@@ -534,6 +534,7 @@ final class ModuleFileSet
             'syncLines' => implode("\n", $syncLines),
             'renderData' => implode("\n", $renderData),
             'mediaImport' => $mediaFields === [] ? '' : "use App\\Support\\MediaStore;\nuse Livewire\\WithFileUploads;\n",
+            'ruleImport' => $this->hasUniqueField() ? "use Illuminate\\Validation\\Rule;\n" : '',
             'mediaTrait' => $mediaFields === [] ? '' : "    use WithFileUploads;\n\n",
             'mediaSaveLines' => $this->mediaSaveLines($mediaFields),
         ];

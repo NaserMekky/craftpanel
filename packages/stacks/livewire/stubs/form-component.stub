@@ -3,7 +3,7 @@
 namespace App\Livewire\{{ pluralStudly }};
 
 use App\Models\{{ module }};
-{{ mediaImport }}use Livewire\Attributes\Layout;
+{{ mediaImport }}{{ ruleImport }}use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('craft.layouts.app')]
