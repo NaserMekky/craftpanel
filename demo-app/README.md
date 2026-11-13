@@ -5,8 +5,8 @@ all field types (string, text, email, phone, url, color, boolean, date,
 integer, currency, enum), all MVP relations (`belongsTo`, `belongsToMany`
 with a pivot column, `hasMany`, `morphMany`/`morphTo`), soft deletes,
 bilingual labels (EN + AR), navigation, a Reports Lite dashboard (bar,
-line, donut and table reports) and a Settings page (string, email, select,
-boolean and color settings).
+line, donut and table reports), a Settings page (string, email, select,
+boolean and color settings) and a dependency-free Activity Log.
 
 | Module | Shows off |
 |---|---|
@@ -77,5 +77,8 @@ php artisan craft:diff           # dry-run — shows what would change
 - The `project.settings` block generates a key/value settings page at
   `/craft/settings` (guarded by `settings.manage`). Read values anywhere with
   `\App\Models\Setting::fetch('site_name')`.
+- `activity_log: true` generates an audit trail at `/craft/activity` (guarded
+  by `activity.view`). Every generated model uses `LogsActivity`, so create,
+  update, delete and restore events appear automatically.
 - Switch to Arabic: set `APP_LOCALE=ar` — the Asil layout flips to RTL
   automatically.

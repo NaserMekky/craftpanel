@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+
+/**
+ * One row in the project-level activity log.
+ *
+ * The log is dependency-free: `changes` stores a JSON map of
+ * `field => {old, new}` for updates, while created/deleted/restored events
+ * only record the subject and the actor.
+ */
+class Activity extends Model
+{
+    protected $table = 'craft_activity_log';
+
+    protected $fillable = [
+        'event',
+        'subject_type',
+        'subject_id',
+        'causer_id',
+        'causer_name',
+        'changes',
+    ];
+
+    protected $casts = [
+        'changes' => 'array',
+    ];
+
+    public function subject(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    public function causer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'causer_id');
+    }
+
+    /**
+     * The translated event name (created, updated, deleted, restored).
+     */
+    public function eventLabel(): string
+    {
+        $key = 'craft/activity.'.$this->event;
+
+        return __($key) === $key ? (string) $this->event : __($key);
+    }
+
+    /**
+     * A short, readable subject label such as `Task #42`.
+     */
+    public function subjectLabel(): string
+    {
+        if ($this->subject_type === null) {
+            return '—';
+        }
+
+        return class_basename($this->subject_type).' #'.$this->subject_id;
+    }
+
+    /**
+     * The fields that changed in this update, in insertion order.
+     *
+     * @return list<string>
+     */
+    public function changedFields(): array
+    {
+        return array_keys((array) $this->changes);
+    }
+
+    // @craft:custom start
+    // Add your own activity helpers here — they survive every regeneration.
+    // @craft:custom end
+}

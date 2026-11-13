@@ -48,6 +48,7 @@ final class Generator
             $validator->validate($modules),
             $validator->validateReports($config, $modules, $this->loader->blueprintPath()),
             $validator->validateSettings($config, $modules, $this->loader->blueprintPath()),
+            $validator->validateActivityLog($config, $modules, $this->loader->blueprintPath()),
         );
 
         if ($errors !== []) {

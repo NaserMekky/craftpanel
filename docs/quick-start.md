@@ -258,6 +258,7 @@ project:
       type: select           # one of: string, text, email, url, integer,
       options: [USD, EUR, SAR] # decimal, boolean, date, color, select
       default: USD
+
     - key: maintenance_mode
       type: boolean
       default: false
@@ -270,7 +271,25 @@ and a generated Pest test. The page is guarded by `settings.manage`, which the
 seeder grants to `admin`. Settings are available on the `livewire` and `blade`
 stacks; the `api` stack ignores them.
 
-## 7. Regenerate safely
+## 7. Activity log (optional)
+
+Enable a dependency-free audit trail for every generated model:
+
+```yaml
+project:
+  # …
+  activity_log: true
+```
+
+`craft:generate` writes the `craft_activity_log` migration, an
+`App\Models\Activity` model, an `App\Models\Concerns\LogsActivity` trait that is
+injected into every generated model, a read-only page at `/craft/activity`, and
+translations. Created, updated, deleted and (for soft-deleting models) restored
+events are recorded automatically with the acting user and a `field => {old,
+new}` diff for updates. The page is guarded by `activity.view`. Activity logging
+is available on the `livewire` and `blade` stacks; the `api` stack ignores it.
+
+## 8. Regenerate safely
 
 CraftPanel classifies every file it writes:
 
@@ -297,7 +316,7 @@ and files left behind by removed modules. Pass `--json` for CI or tooling.
 `.craft/manifest.json`, so regenerating on a later day does not create duplicate
 migrations.
 
-## 8. Themes and locales
+## 9. Themes and locales
 
 The theme owns only Blade views and CSS; switching it never changes generated
 PHP:
@@ -315,7 +334,7 @@ Set `APP_LOCALE=ar` to get the RTL layout, Arabic labels (when provided in the
 blueprint) and Arabic flash messages. `locales`/`default_locale` in
 `craft.yaml` control the generated translation files.
 
-## 9. Tests
+## 10. Tests
 
 Every module gets a Pest feature test (list, create, update, delete, restore,
 guest handling) using `RefreshDatabase` and `CraftTestSupport`. When reports

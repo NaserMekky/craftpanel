@@ -1,0 +1,19 @@
+<?php
+
+return [
+    'title' => '{{ title }}',
+    'subtitle' => '{{ subtitle }}',
+    'empty' => '{{ empty }}',
+    'when' => '{{ when }}',
+    'user' => '{{ user }}',
+    'event' => '{{ event }}',
+    'subject' => '{{ subject }}',
+    'changes' => '{{ changes }}',
+    'search' => '{{ search }}',
+    'all_events' => '{{ all_events }}',
+    'created' => '{{ created }}',
+    'updated' => '{{ updated }}',
+    'deleted' => '{{ deleted }}',
+    'restored' => '{{ restored }}',
+    'system' => '{{ system }}',
+];

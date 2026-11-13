@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Models\Concerns;
+
+use App\Models\Activity;
+use BackedEnum;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
+use UnitEnum;
+
+/**
+ * Records created/updated/deleted/restored events for a model in the
+ * dependency-free `craft_activity_log` table.
+ *
+ * Add this trait to any model you want to audit. CraftPanel injects it into
+ * every generated model when `project.activity_log` is true.
+ */
+trait LogsActivity
+{
+    public static function bootLogsActivity(): void
+    {
+        static::created(function (Model $model): void {
+            static::recordActivity($model, 'created');
+        });
+
+        static::updated(function (Model $model): void {
+            static::recordActivity($model, 'updated');
+        });
+
+        static::deleted(function (Model $model): void {
+            static::recordActivity($model, 'deleted');
+        });
+
+        // `restored` only exists on models using SoftDeletes; checking first
+        // keeps this trait safe for ordinary models.
+        if (method_exists(static::class, 'restored')) {
+            static::restored(function (Model $model): void {
+                static::recordActivity($model, 'restored');
+            });
+        }
+    }
+
+    protected static function recordActivity(Model $model, string $event): void
+    {
+        $changes = $event === 'updated' ? static::activityChanges($model) : [];
+
+        // Ignore updates that only touched timestamps.
+        if ($event === 'updated' && $changes === []) {
+            return;
+        }
+
+        $user = Auth::user();
+
+        Activity::query()->create([
+            'event' => $event,
+            'subject_type' => $model->getMorphClass(),
+            'subject_id' => $model->getKey(),
+            'causer_id' => $user?->getAuthIdentifier(),
+            'causer_name' => $user?->name ?? $user?->email,
+            'changes' => $changes === [] ? null : $changes,
+        ]);
+    }
+
+    /**
+     * @return array<string, array{old: mixed, new: mixed}>
+     */
+    protected static function activityChanges(Model $model): array
+    {
+        $changes = [];
+
+        foreach ($model->getChanges() as $field => $new) {
+            if (in_array($field, ['created_at', 'updated_at', 'deleted_at'], true)) {
+                continue;
+            }
+
+            $changes[$field] = [
+                'old' => static::activityValue($model->getRawOriginal($field)),
+                'new' => static::activityValue($new),
+            ];
+        }
+
+        return $changes;
+    }
+
+    protected static function activityValue(mixed $value): mixed
+    {
+        if ($value instanceof DateTimeInterface) {
+            return $value->format('Y-m-d H:i:s');
+        }
+
+        if ($value instanceof BackedEnum) {
+            return $value->value;
+        }
+
+        if ($value instanceof UnitEnum) {
+            return $value->name;
+        }
+
+        if (is_scalar($value) || $value === null || is_array($value)) {
+            return $value;
+        }
+
+        return (string) $value;
+    }
+}

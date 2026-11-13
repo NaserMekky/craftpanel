@@ -681,4 +681,39 @@ final class Validator
 
         return $errors;
     }
+
+    /**
+     * Validate the project-level activity log configuration.
+     *
+     * @param  array<string, ModuleDefinition>  $modules
+     * @return list<ValidationError>
+     */
+    public function validateActivityLog(ProjectConfig $config, array $modules, string $file): array
+    {
+        $errors = [];
+
+        if (! $config->activityLog) {
+            return $errors;
+        }
+
+        if (isset($modules['Activity'])) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'activity_log:'),
+                'a project with activity logging cannot also define a module named [Activity] — its routes would collide with the activity log.',
+            );
+        }
+
+        foreach ($modules as $module) {
+            if ($module->table === 'craft_activity_log') {
+                $errors[] = new ValidationError(
+                    $file,
+                    LineFinder::find($file, 'activity_log:'),
+                    "module [{$module->module}] already uses the table [craft_activity_log], which is reserved for the activity log.",
+                );
+            }
+        }
+
+        return $errors;
+    }
 }

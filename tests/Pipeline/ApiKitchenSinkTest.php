@@ -40,6 +40,7 @@ beforeEach(function () {
         schema: $config->schema,
         reports: $config->reports,
         settings: $config->settings,
+        activityLog: $config->activityLog,
     );
 
     $this->outputDir = $this->tempDir('/api-app');
@@ -216,7 +217,13 @@ it('writes only the permissions seeder and test helper at project level', functi
         ->and(is_file($this->outputDir.'/routes/craft/reports.php'))->toBeFalse()
         ->and(is_file($this->outputDir.'/app/Http/Controllers/SettingController.php'))->toBeFalse()
         ->and(is_file($this->outputDir.'/routes/craft/settings.php'))->toBeFalse()
-        ->and(glob($this->outputDir.'/database/migrations/*_create_craft_settings_table.php') ?: [])->toBe([]);
+        ->and(glob($this->outputDir.'/database/migrations/*_create_craft_settings_table.php') ?: [])->toBe([])
+        ->and(is_file($this->outputDir.'/app/Models/Activity.php'))->toBeFalse()
+        ->and(is_file($this->outputDir.'/app/Models/Concerns/LogsActivity.php'))->toBeFalse()
+        ->and(is_file($this->outputDir.'/app/Http/Controllers/ActivityController.php'))->toBeFalse()
+        ->and(is_file($this->outputDir.'/routes/craft/activity.php'))->toBeFalse()
+        ->and(glob($this->outputDir.'/database/migrations/*_create_craft_activity_log_table.php') ?: [])->toBe([])
+        ->and(api_file('app/Models/Client.php'))->not->toContain('LogsActivity');
 });
 
 it('regenerates the api panel idempotently', function () {

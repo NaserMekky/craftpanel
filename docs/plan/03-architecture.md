@@ -139,6 +139,17 @@ snake_case فريد، نوع معروف، `options` لـ `select` فقط، `defa
 واختبار Pest. القيم تُخزَّن كنصوص ويتم التحقق منها حسب تعريف النوع، والستاك
 `api` يتجاهلها عمدًا.
 
+### 4.3 Activity Log (مشروعي، مستقل عن الستاك)
+
+`project.activity_log: true` يفعّل سجل تدقيق بلا أي اعتماد خارجي (بديل خفيف
+لـ spatie/activitylog). يولّد `BuildsActivityCode` جدول `craft_activity_log`
+(event, subject_type/id, causer_id/name, changes JSON) ونموذج `Activity`
+وtrait `LogsActivity` يُحقن في كل موديل مولّد، فيسجّل created/updated/deleted
+وrestored (فقط إذا كان الموديل يستخدم SoftDeletes). التعديلات تحفظ
+`field => {old, new}` وتُستثنى حقول التواريخ. الصفحة `craft/activity` قراءة
+فقط ومحمية بـ `activity.view` مع بحث وفلترة حسب الحدث، وترجمات واختبار Pest.
+الستاك `api` يتجاهل السجل عمدًا.
+
 ## 5. إعادة التوليد الآمنة (التمايز الجوهري) 🔐
 
 تصنيف كل ملف مولّد في الـ manifest:

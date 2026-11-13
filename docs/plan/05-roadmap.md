@@ -51,7 +51,7 @@ Phase 5                                   ∞ (Filament stack, AI, L14)
 1. **إعادة التوليد الآمنة:** الـ manifest + تصنيف الملفات + المناطق المحمية + تدفق التضارب (أهم ميزة في الخطة كلها — أولوية قصوى).
 2. **UI Builder v1** (المحرر المحلي: موديولات، حقول، علاقات، معاينة، توليد streaming).
 3. **موديول الوسائط** (صور/ملفات + conversions).
-4. **موديول Settings ✅ + Activity Log** (Settings جاهز: `project.settings` → جدول `craft_settings` وصفحة إدارة؛ Activity Log ما زال مطلوبًا).
+4. **موديول Settings ✅ + Activity Log ✅** (Settings: `project.settings` → جدول `craft_settings` وصفحة إدارة؛ Activity Log: `activity_log: true` → جدول `craft_activity_log` + trait `LogsActivity` + صفحة قراءة فقط).
 5. `craft:status` + توثيق منهجية "التوليد في CI".
 6. **نظام الثيمات (Theme Registry):** بنية `stack × theme` المتعامدة + الثيم الافتراضي **Asil** (RTL-first، ملكنا، MIT) + ثيمان مجانيان مدمجان (MIT) — والـ UI Builder يعاين بكل ثيم.
 

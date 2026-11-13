@@ -83,6 +83,15 @@ runtime dependency.
   or non-snake_case keys, unknown types, bad select options/defaults,
   non-numeric or non-boolean defaults, locale mismatches and a `Setting`
   module/table collision. The `api` stack ignores settings.
+- **Activity Log** — set `project.activity_log: true` and the `livewire`/`blade`
+  stacks generate a dependency-free audit trail: a `craft_activity_log` table,
+  an `Activity` model, a `LogsActivity` trait injected into every generated
+  model, a read-only page at `craft/activity` guarded by `activity.view`, EN/AR
+  translations and a generated Pest test. Created, updated, deleted and
+  restored events are recorded with the acting user; updates store a
+  `field => {old, new}` diff while timestamp-only updates are ignored. The
+  validator rejects an `Activity` module or a reserved `craft_activity_log`
+  table. The `api` stack ignores the activity log.
 - **UI Builder (Phase 2)** — `craftpanel/ui-builder` ships a local Livewire
   app at `/craft-builder` (`php artisan craft:ui`, `--serve`). It creates and
   edits `craft/modules/*.yaml` and `craft.yaml`, previews the exact YAML it

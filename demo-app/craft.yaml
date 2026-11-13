@@ -11,6 +11,9 @@ project:
   locales: [en, ar]
   default_locale: en
 
+  # Activity log — a dependency-free audit trail for every generated model.
+  activity_log: true
+
   # Reports Lite — a stack-agnostic dashboard rendered by the blade and
   # livewire stacks. Each report groups one module by a field or a date.
   reports:

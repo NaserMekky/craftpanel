@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Activity;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class ActivityController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->query('search', ''));
+        $event = (string) $request->query('event', '');
+
+        $activities = Activity::query()
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('event', 'like', "%{$search}%")
+                        ->orWhere('subject_type', 'like', "%{$search}%")
+                        ->orWhere('subject_id', 'like', "%{$search}%")
+                        ->orWhere('causer_name', 'like', "%{$search}%");
+                });
+            })
+            ->when($event !== '', fn ($query) => $query->where('event', $event))
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('craft.activity.index', [
+            'activities' => $activities,
+            'search' => $search,
+            'event' => $event,
+            'events' => ['created', 'updated', 'deleted', 'restored'],
+        ]);
+    }
+
+    // @craft:custom start
+    // Add your own activity helpers here — they survive every regeneration.
+    // @craft:custom end
+}

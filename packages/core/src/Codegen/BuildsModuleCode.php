@@ -10,7 +10,8 @@ use Illuminate\Support\Str;
  * Shared code builders for every stack: naming, migrations, models,
  * policies, requests, enums, factories, translations and test values.
  *
- * A stack using this trait must expose a `ResolvedModule $module` property.
+ * A stack using this trait must expose `ResolvedModule $module`,
+ * `ProjectConfig $config` and a stack instance with `name()`.
  */
 trait BuildsModuleCode
 {
@@ -95,6 +96,11 @@ trait BuildsModuleCode
         if ($this->module->softDeletes) {
             $imports[] = 'Illuminate\Database\Eloquent\SoftDeletes';
             $traits[] = 'SoftDeletes';
+        }
+
+        if ($this->config->activityLog && in_array($this->stack->name(), ['livewire', 'blade'], true)) {
+            $imports[] = 'App\\Models\\Concerns\\LogsActivity';
+            $traits[] = 'LogsActivity';
         }
 
         $fillable = [];

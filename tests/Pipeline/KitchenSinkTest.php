@@ -192,6 +192,15 @@ it('writes the expected file set for every module and the project', function () 
         'lang/en/craft/settings.php',
         'lang/ar/craft/settings.php',
         'tests/Feature/Craft/SettingsTest.php',
+        // Activity Log
+        'app/Models/Activity.php',
+        'app/Models/Concerns/LogsActivity.php',
+        'app/Http/Controllers/ActivityController.php',
+        'resources/views/craft/activity/index.blade.php',
+        'routes/craft/activity.php',
+        'lang/en/craft/activity.php',
+        'lang/ar/craft/activity.php',
+        'tests/Feature/Craft/ActivityLogTest.php',
     ];
 
     foreach ($expected as $path) {
@@ -204,14 +213,15 @@ it('writes the expected file set for every module and the project', function () 
         array_map('basename', glob($this->outputDir.'/database/migrations/*.php') ?: []),
     );
 
-    expect($migrations)->toHaveCount(7)
+    expect($migrations)->toHaveCount(8)
         ->toContain('create_clients_table.php')
         ->toContain('create_comments_table.php')
         ->toContain('create_projects_table.php')
         ->toContain('create_tasks_table.php')
         ->toContain('create_tags_table.php')
         ->toContain('create_project_tag_table.php')
-        ->toContain('create_craft_settings_table.php');
+        ->toContain('create_craft_settings_table.php')
+        ->toContain('create_craft_activity_log_table.php');
 
     // No stub placeholder (`{{ word }}`) ever leaks into generated code —
     // while genuine blade echoes (`{{ $var }}`, `{{ __('...') }}`) remain.

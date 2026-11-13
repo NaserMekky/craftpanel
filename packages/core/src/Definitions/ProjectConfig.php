@@ -18,6 +18,7 @@ final class ProjectConfig
         public readonly int $schema = 1,
         public readonly array $reports = [],
         public readonly array $settings = [],
+        public readonly bool $activityLog = false,
     ) {}
 
     /**
@@ -46,6 +47,11 @@ final class ProjectConfig
                 static fn (array $setting): SettingDefinition => SettingDefinition::fromArray($setting),
                 array_values(array_filter((array) ($project['settings'] ?? []), 'is_array')),
             ),
+            activityLog: filter_var(
+                $project['activity_log'] ?? false,
+                FILTER_VALIDATE_BOOL,
+                FILTER_NULL_ON_FAILURE,
+            ) ?? false,
         );
     }
 }

@@ -138,6 +138,14 @@ pipeline tests, so they are a stable contract.
 | `craft-settings` | settings page wrapper |
 | `craft-form-grid`, `craft-field`, `craft-label`, `craft-required`, `craft-input`, `craft-select`, `craft-textarea`, `craft-checkbox`, `craft-toggle`, `craft-form-actions` | reused form hooks (no settings-specific widgets yet) |
 
+### Activity log
+
+| Hook | Element |
+|---|---|
+| `craft-activity` | activity page wrapper |
+| `craft-activity-changes`, `craft-activity-change`, `craft-activity-field`, `craft-activity-old`, `craft-activity-new` | per-row change diff |
+| `craft-table`, `craft-table-row`, `craft-badge`, `craft-filters`, `craft-pagination` | reused table/filter hooks |
+
 ### Buttons and links
 
 | Hook | Element |

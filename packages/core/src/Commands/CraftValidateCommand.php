@@ -69,6 +69,11 @@ final class CraftValidateCommand extends CraftCommand
             );
         }
 
+        if ($config->activityLog) {
+            $this->newLine();
+            $this->line('Activity log: enabled (craft_activity_log)');
+        }
+
         $this->newLine();
         $this->line('Available field types: '.implode(', ', $registry->names()));
 

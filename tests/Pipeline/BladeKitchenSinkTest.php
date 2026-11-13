@@ -40,6 +40,7 @@ beforeEach(function () {
         schema: $config->schema,
         reports: $config->reports,
         settings: $config->settings,
+        activityLog: $config->activityLog,
     );
 
     $this->outputDir = $this->tempDir('/blade-app');

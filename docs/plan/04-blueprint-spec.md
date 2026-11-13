@@ -37,6 +37,7 @@ project:
       default: TaskFlow
       required: true
       label: {en: Site name, ar: اسم الموقع}
+  activity_log: true       # اختياري — سجل تدقيق تلقائي (livewire/blade)
 ```
 
 ```yaml
@@ -159,6 +160,19 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
 يُرفض في التحقق: مفتاح مكرر أو غير snake_case، نوع غير معروف، `options` على
 غير `select` أو غيابها عن `select`، `default` غير متوافق مع النوع أو خارج
 الخيارات، لغة غير معرّفة، وموديول باسم `Setting` أو جدول `craft_settings`.
+
+### Activity Log (اختياري)
+
+`project.activity_log: true` يفعّل سجل تدقيق بلا اعتماد خارجي بين `livewire`
+و`blade` (ستاك `api` يتجاهله). يولّد جدول `craft_activity_log` ونموذج
+`Activity` وtrait `LogsActivity` يُحقن في كل الموديلات المولّدة، وصفحة قراءة
+فقط على `craft/activity` محمية بـ `activity.view`:
+
+- يسجّل `created` / `updated` / `deleted`، و`restored` للموديلات التي تستخدم
+  SoftDeletes فقط.
+- في `updated` يحفظ `changes` كـ `field => {old, new}` ويستثني حقول التواريخ.
+- يحفظ `causer_id` و`causer_name` تلقائيًا من المستخدم الحالي.
+- يُرفض موديول باسم `Activity` أو جدول `craft_activity_log` عند التفعيل.
 
 ## 3. جدول أنواع الحقول (الـ MVP بالخط العريض)
 

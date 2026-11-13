@@ -1,0 +1,22 @@
+<?php
+
+use App\Models\Activity;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+{{ imports }}
+
+uses(RefreshDatabase::class);
+
+it('renders the activity log', function () {
+    $this->actingAs(CraftTestSupport::user('activity.view'))
+        ->get(route('craft.activity.index'))
+        ->assertOk()
+        ->assertSee(__('craft/activity.title'));
+});
+
+{{ recordingTest }}
+
+it('blocks guests from the activity log', function () {
+    $this->get(route('craft.activity.index'))
+        ->assertRedirect('/login');
+});

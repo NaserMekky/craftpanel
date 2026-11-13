@@ -1,0 +1,127 @@
+@section('title', __('craft/activity.title'))
+
+@component('craft.layouts.app')
+    @php
+        $formatValue = static function ($value): string {
+            if ($value === null) {
+                return '—';
+            }
+
+            if (is_bool($value)) {
+                return $value ? 'true' : 'false';
+            }
+
+            if (is_scalar($value)) {
+                return (string) $value;
+            }
+
+            return (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        };
+    @endphp
+
+    <div class="craft-page craft-activity">
+        <header class="craft-page-header mb-6">
+            <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/activity.title') }}</h1>
+            <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ __('craft/activity.subtitle') }}</p>
+        </header>
+
+        <form method="GET" action="{{ route('craft.activity.index') }}" class="craft-filters mb-4 flex flex-wrap items-end gap-3">
+            <input
+                type="search"
+                name="search"
+                value="{{ $search }}"
+                placeholder="{{ __('craft/activity.search') }}"
+                class="craft-input craft-search w-full max-w-xs rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 sm:w-64"
+            >
+
+            <select
+                name="event"
+                class="craft-select rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+            >
+                <option value="">{{ __('craft/activity.all_events') }}</option>
+                @foreach ($events as $option)
+                    <option value="{{ $option }}" @selected($event === $option)>{{ __('craft/activity.'.$option) }}</option>
+                @endforeach
+            </select>
+
+            <button
+                type="submit"
+                class="craft-btn craft-btn-secondary rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+            >
+                {{ __('craft/global.search') }}
+            </button>
+        </form>
+
+        <div class="craft-table-wrap overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+            <table class="craft-table w-full text-sm">
+                <thead class="craft-table-head bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <tr>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/activity.when') }}</th>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/activity.user') }}</th>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/activity.event') }}</th>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/activity.subject') }}</th>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/activity.changes') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="craft-table-body divide-y divide-gray-100">
+                    @forelse ($activities as $activity)
+                        <tr class="craft-table-row align-top transition hover:bg-gray-50">
+                            <td class="craft-td whitespace-nowrap px-4 py-3 text-gray-500">
+                                {{ $activity->created_at?->format('Y-m-d H:i') }}
+                            </td>
+                            <td class="craft-td px-4 py-3 text-gray-700">
+                                {{ $activity->causer_name ?? __('craft/activity.system') }}
+                            </td>
+                            <td class="craft-td px-4 py-3">
+                                <span @class([
+                                    'craft-badge',
+                                    'craft-badge-primary' => $activity->event === 'created' || $activity->event === 'restored',
+                                    'craft-badge-danger' => $activity->event === 'deleted',
+                                    'rounded-full px-2 py-0.5 text-xs font-medium',
+                                    'bg-emerald-50 text-emerald-700' => $activity->event === 'created' || $activity->event === 'restored',
+                                    'bg-amber-50 text-amber-700' => $activity->event === 'updated',
+                                    'bg-red-50 text-red-700' => $activity->event === 'deleted',
+                                ])>
+                                    {{ $activity->eventLabel() }}
+                                </span>
+                            </td>
+                            <td class="craft-td px-4 py-3 text-gray-700">
+                                {{ $activity->subjectLabel() }}
+                            </td>
+                            <td class="craft-td px-4 py-3 text-gray-500">
+                                @if ($activity->changes)
+                                    <ul class="craft-activity-changes space-y-1">
+                                        @foreach ($activity->changes as $field => $change)
+                                            <li class="craft-activity-change">
+                                                <span class="craft-activity-field font-medium text-gray-700">{{ $field }}</span>:
+                                                <span class="craft-activity-old">{{ $formatValue($change['old'] ?? null) }}</span>
+                                                <span aria-hidden="true">→</span>
+                                                <span class="craft-activity-new text-gray-700">{{ $formatValue($change['new'] ?? null) }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @else
+                                    <span class="text-gray-400">—</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="craft-table-empty px-4 py-10 text-center text-sm text-gray-500">
+                                {{ __('craft/activity.empty') }}
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div class="craft-pagination mt-4">
+            {{ $activities->links() }}
+        </div>
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own activity widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent
