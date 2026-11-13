@@ -49,6 +49,7 @@ final class Generator
             $validator->validateReports($config, $modules, $this->loader->blueprintPath()),
             $validator->validateSettings($config, $modules, $this->loader->blueprintPath()),
             $validator->validateActivityLog($config, $modules, $this->loader->blueprintPath()),
+            $validator->validateCalendar($config, $modules, $this->loader->blueprintPath()),
         );
 
         if ($errors !== []) {

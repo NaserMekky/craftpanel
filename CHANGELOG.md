@@ -92,6 +92,16 @@ runtime dependency.
   `field => {old, new}` diff while timestamp-only updates are ignored. The
   validator rejects an `Activity` module or a reserved `craft_activity_log`
   table. The `api` stack ignores the activity log.
+- **Calendar** — declare `project.calendar.sources` in `craft.yaml` and the
+  `livewire`/`blade` stacks generate one month grid that aggregates dates from
+  several modules. Each source picks a `date_field` (optionally an `end_field`
+  for multi-day events), a `title_field`, a colour and per-locale labels; the
+  page has previous/next/today navigation, a source legend and links to each
+  module's detail page. It writes `CalendarController`, a dependency-free Blade
+  view, a `craft/calendar` route guarded by `calendar.view`, EN/AR translations
+  and a generated Pest test. The validator rejects unknown modules/fields,
+  non-date fields, duplicate sources, invalid colours and locale mismatches
+  with file/line errors. The `api` stack ignores the calendar.
 - **UI Builder (Phase 2)** — `craftpanel/ui-builder` ships a local Livewire
   app at `/craft-builder` (`php artisan craft:ui`, `--serve`). It creates and
   edits `craft/modules/*.yaml` and `craft.yaml`, previews the exact YAML it

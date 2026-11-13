@@ -52,7 +52,7 @@
 | **Activity Log** ✅ | سجل تغييرات بسيط بلا أي اعتماد خارجي (`craft_activity_log` + صفحة قراءة فقط) | 2 |
 | **API Generator** | توليد API Controllers + JSON:API Resources (Laravel 13) + Sanctum لكل موديول بـ checkbox | 3 |
 | **Reports Lite** ✅ | لوحة تقارير من `project.reports`: تجميع حسب التاريخ/الحقول برسوم SVG مدمجة بلا Chart.js | 3 |
-| **Calendar** | تجميع مصادر أحداث من عدة موديولات في تقويم | 3 |
+| **Calendar** ✅ | تقويم شهري يجمع تواريخ عدة موديولات في شبكة واحدة بلا مكتبات خارجية | 3 |
 | **Impersonation** | دخول بصفة مستخدم آخر (للدعم) | 3 |
 | **Test Kit** | توليد Pest tests لكل موديول تلقائيًا | 3 |
 | **i18n Module** | ترجمات ديناميكية للمحتوى | 3 |

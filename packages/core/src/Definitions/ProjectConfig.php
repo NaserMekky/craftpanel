@@ -8,6 +8,7 @@ final class ProjectConfig
      * @param  list<string>  $locales
      * @param  list<ReportDefinition>  $reports
      * @param  list<SettingDefinition>  $settings
+     * @param  list<CalendarDefinition>  $calendar
      */
     public function __construct(
         public readonly string $name = 'Craft App',
@@ -19,6 +20,7 @@ final class ProjectConfig
         public readonly array $reports = [],
         public readonly array $settings = [],
         public readonly bool $activityLog = false,
+        public readonly array $calendar = [],
     ) {}
 
     /**
@@ -52,6 +54,29 @@ final class ProjectConfig
                 FILTER_VALIDATE_BOOL,
                 FILTER_NULL_ON_FAILURE,
             ) ?? false,
+            calendar: array_map(
+                static fn (array $source): CalendarDefinition => CalendarDefinition::fromArray($source),
+                self::calendarSources($project['calendar'] ?? []),
+            ),
         );
+    }
+
+    /**
+     * Normalise both supported calendar shapes: a bare list of sources, or a
+     * map with a `sources` key.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected static function calendarSources(mixed $calendar): array
+    {
+        if (! is_array($calendar)) {
+            return [];
+        }
+
+        if (array_key_exists('sources', $calendar)) {
+            $calendar = $calendar['sources'];
+        }
+
+        return array_values(array_filter((array) $calendar, 'is_array'));
     }
 }

@@ -289,7 +289,37 @@ events are recorded automatically with the acting user and a `field => {old,
 new}` diff for updates. The page is guarded by `activity.view`. Activity logging
 is available on the `livewire` and `blade` stacks; the `api` stack ignores it.
 
-## 8. Regenerate safely
+## 8. Calendar (optional)
+
+Aggregate dates from several modules into one month grid under
+`project.calendar.sources` in `craft.yaml`:
+
+```yaml
+project:
+  # …
+  calendar:
+    sources:
+      - module: Task
+        date_field: due_date
+        title_field: title
+        label: {en: Task due dates, ar: مواعيد المهام}
+
+      - module: Project
+        date_field: start_date
+        end_field: due_date      # optional — renders a multi-day event
+        title_field: name
+        color: '#0ea5e9'
+        label: {en: Projects, ar: المشاريع}
+```
+
+`craft:generate` writes `CalendarController`, a dependency-free month grid at
+`/craft/calendar` with previous/next/today navigation, a source legend and
+links to each module's detail page, plus `routes/craft/calendar.php`,
+translations and a generated Pest test. Events are guarded by `calendar.view`,
+which the seeder grants to `admin`. The calendar is available on the
+`livewire` and `blade` stacks; the `api` stack ignores it.
+
+## 9. Regenerate safely
 
 CraftPanel classifies every file it writes:
 
@@ -316,7 +346,7 @@ and files left behind by removed modules. Pass `--json` for CI or tooling.
 `.craft/manifest.json`, so regenerating on a later day does not create duplicate
 migrations.
 
-## 9. Themes and locales
+## 10. Themes and locales
 
 The theme owns only Blade views and CSS; switching it never changes generated
 PHP:
@@ -334,7 +364,7 @@ Set `APP_LOCALE=ar` to get the RTL layout, Arabic labels (when provided in the
 blueprint) and Arabic flash messages. `locales`/`default_locale` in
 `craft.yaml` control the generated translation files.
 
-## 10. Tests
+## 11. Tests
 
 Every module gets a Pest feature test (list, create, update, delete, restore,
 guest handling) using `RefreshDatabase` and `CraftTestSupport`. When reports

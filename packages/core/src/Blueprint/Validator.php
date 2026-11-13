@@ -683,6 +683,166 @@ final class Validator
     }
 
     /**
+     * Validate the project-level calendar configuration.
+     *
+     * @param  array<string, ModuleDefinition>  $modules
+     * @return list<ValidationError>
+     */
+    public function validateCalendar(ProjectConfig $config, array $modules, string $file): array
+    {
+        $errors = [];
+
+        if ($config->calendar === []) {
+            return $errors;
+        }
+
+        if (isset($modules['Calendar'])) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'calendar:'),
+                'a project with a calendar cannot also define a module named [Calendar] — its routes would collide with the calendar page.',
+            );
+        }
+
+        if (count($config->calendar) > 20) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'calendar:'),
+                'a project may declare at most 20 calendar sources.',
+            );
+        }
+
+        $seen = [];
+
+        foreach ($config->calendar as $source) {
+            $location = static fn (string $needle): ?int => LineFinder::find($file, $needle);
+
+            if ($source->module === '') {
+                $errors[] = new ValidationError($file, null, "a calendar source under 'project.calendar' is missing its 'module'.");
+
+                continue;
+            }
+
+            $module = $modules[$source->module] ?? null;
+
+            if ($module === null) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location('module: '.$source->module),
+                    "calendar source [{$source->module}] references an unknown module.",
+                );
+
+                continue;
+            }
+
+            if ($source->dateField === '') {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location('module: '.$source->module),
+                    "calendar source [{$source->module}] is missing its 'date_field'.",
+                );
+
+                continue;
+            }
+
+            $key = $source->module.'|'.$source->dateField;
+
+            if (in_array($key, $seen, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location('date_field: '.$source->dateField),
+                    "duplicate calendar source for module [{$source->module}] and field [{$source->dateField}].",
+                );
+            }
+
+            $seen[] = $key;
+
+            $dateFields = ['date', 'datetime', 'created_at', 'updated_at', 'deleted_at'];
+
+            if (! $this->moduleHasDateField($module, $source->dateField)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location('date_field: '.$source->dateField),
+                    "calendar source [{$source->module}] uses unknown date field [{$source->dateField}]; supported: ".implode(', ', $dateFields).'.',
+                );
+            }
+
+            if ($source->endField !== null && $source->endField !== '') {
+                if (! $this->moduleHasDateField($module, $source->endField)) {
+                    $errors[] = new ValidationError(
+                        $file,
+                        $location('end_field: '.$source->endField),
+                        "calendar source [{$source->module}] uses unknown end field [{$source->endField}].",
+                    );
+                }
+
+                if ($source->endField === $source->dateField) {
+                    $errors[] = new ValidationError(
+                        $file,
+                        $location('end_field: '.$source->endField),
+                        "calendar source [{$source->module}] cannot use the same field for 'date_field' and 'end_field'.",
+                    );
+                }
+            }
+
+            if ($source->titleField !== null && $source->titleField !== '') {
+                if ($this->moduleField($module, $source->titleField) === null) {
+                    $errors[] = new ValidationError(
+                        $file,
+                        $location('title_field: '.$source->titleField),
+                        "calendar source [{$source->module}] uses unknown title field [{$source->titleField}].",
+                    );
+                }
+            }
+
+            if ($source->color !== null && ! preg_match('/^#[0-9a-fA-F]{6}$/', $source->color)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location('color: '.$source->color),
+                    "calendar source [{$source->module}] color [{$source->color}] must be a six-digit hex colour such as #4f46e5.",
+                );
+            }
+
+            foreach (array_keys($source->label) as $locale) {
+                if (! in_array($locale, $config->locales, true)) {
+                    $errors[] = new ValidationError(
+                        $file,
+                        $location('module: '.$source->module),
+                        "calendar source [{$source->module}] declares a label for locale [{$locale}] but that locale is not listed under project.locales.",
+                    );
+                }
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Whether a module declares a calendar-compatible date field.
+     */
+    protected function moduleHasDateField(ModuleDefinition $module, string $name): bool
+    {
+        if (in_array($name, ['created_at', 'updated_at', 'deleted_at'], true)) {
+            return $module->timestamps || $name === 'deleted_at';
+        }
+
+        $field = $this->moduleField($module, $name);
+
+        return $field !== null && in_array($field->type, ['date', 'datetime'], true);
+    }
+
+    protected function moduleField(ModuleDefinition $module, string $name): ?FieldDefinition
+    {
+        foreach ($module->fields as $field) {
+            if ($field->name === $name) {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Validate the project-level activity log configuration.
      *
      * @param  array<string, ModuleDefinition>  $modules

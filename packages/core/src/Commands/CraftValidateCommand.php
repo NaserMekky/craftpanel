@@ -74,6 +74,21 @@ final class CraftValidateCommand extends CraftCommand
             $this->line('Activity log: enabled (craft_activity_log)');
         }
 
+        if ($config->calendar !== []) {
+            $this->newLine();
+            $this->line('Calendar ('.count($config->calendar).'):');
+
+            $this->table(
+                ['Module', 'Date field', 'End field', 'Title field'],
+                collect($config->calendar)->map(fn ($source) => [
+                    $source->module,
+                    $source->dateField,
+                    $source->endField ?? '—',
+                    $source->titleField ?? 'auto',
+                ])->all(),
+            );
+        }
+
         $this->newLine();
         $this->line('Available field types: '.implode(', ', $registry->names()));
 

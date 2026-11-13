@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+
+class CalendarController extends Controller
+{
+    /**
+     * Calendar sources baked from `project.calendar.sources` in craft.yaml.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function sources(): array
+    {
+        return {{ calendarSources }};
+    }
+
+    public function index(Request $request): View
+    {
+        $month = $this->resolveMonth($request->query('month'));
+        $gridStart = $month->copy()->startOfWeek(Carbon::MONDAY);
+        $gridEnd = $month->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
+
+        $days = [];
+        $cursor = $gridStart->copy();
+
+        while ($cursor->lessThanOrEqualTo($gridEnd)) {
+            $days[$cursor->toDateString()] = [
+                'date' => $cursor->copy(),
+                'in_month' => $cursor->month === $month->month,
+                'is_today' => $cursor->isToday(),
+                'events' => [],
+            ];
+
+            $cursor->addDay();
+        }
+
+        $sources = $this->sources();
+
+        foreach ($sources as $source) {
+            foreach ($this->eventsFor($source, $gridStart, $gridEnd) as $event) {
+                $start = $event['start']->copy()->startOfDay();
+                $end = $event['end']->copy()->startOfDay();
+                $lower = $gridStart->copy()->startOfDay();
+                $upper = $gridEnd->copy()->startOfDay();
+
+                if ($start->lessThan($lower)) {
+                    $start = $lower;
+                }
+
+                if ($end->greaterThan($upper)) {
+                    $end = $upper;
+                }
+
+                if ($end->lessThan($start)) {
+                    $end = $start->copy();
+                }
+
+                $day = $start->copy();
+
+                while ($day->lessThanOrEqualTo($end)) {
+                    $key = $day->toDateString();
+
+                    if (isset($days[$key])) {
+                        $days[$key]['events'][] = $event;
+                    }
+
+                    $day->addDay();
+                }
+            }
+        }
+
+        $legend = array_map(static fn (array $source): array => [
+            'label' => $source['labels'][app()->getLocale()] ?? $source['labels']['en'] ?? $source['module'],
+            'color' => $source['color'],
+        ], $sources);
+
+        return view('craft.calendar.index', [
+            'month' => $month,
+            'days' => array_values($days),
+            'weekdays' => array_values((array) __('craft/calendar.weekdays')),
+            'previousMonth' => $month->copy()->subMonthNoOverflow()->format('Y-m'),
+            'nextMonth' => $month->copy()->addMonthNoOverflow()->format('Y-m'),
+            'currentMonth' => $month->format('Y-m'),
+            'today' => Carbon::now()->format('Y-m-d'),
+            'legend' => $legend,
+        ]);
+    }
+
+    protected function resolveMonth(mixed $value): Carbon
+    {
+        if (is_string($value) && preg_match('/^\d{4}-\d{2}$/', $value) === 1) {
+            return Carbon::createFromFormat('!Y-m', $value)->startOfMonth();
+        }
+
+        return Carbon::now()->startOfMonth();
+    }
+
+    /**
+     * @param  array<string, mixed>  $source
+     * @return list<array<string, mixed>>
+     */
+    protected function eventsFor(array $source, Carbon $gridStart, Carbon $gridEnd): array
+    {
+        /** @var class-string<\Illuminate\Database\Eloquent\Model> $model */
+        $model = $source['model'];
+
+        $dateField = $source['date_field'];
+        $endField = $source['end_field'] ?? null;
+
+        $query = $model::query()
+            ->whereNotNull($dateField)
+            ->whereDate($dateField, '<=', $gridEnd->toDateString());
+
+        if ($endField !== null && $endField !== '') {
+            $query->where(function ($query) use ($endField, $gridStart): void {
+                $query->whereDate($endField, '>=', $gridStart->toDateString())
+                    ->orWhereNull($endField);
+            });
+        } else {
+            $query->whereDate($dateField, '>=', $gridStart->toDateString());
+        }
+
+        return $query
+            ->limit(500)
+            ->get()
+            ->map(function ($record) use ($source, $dateField, $endField): array {
+                $titleField = $source['title_field'];
+                $value = $record->{$titleField} ?? null;
+
+                if ($value instanceof \BackedEnum) {
+                    $value = $value->value;
+                }
+
+                $title = trim((string) $value);
+
+                if ($title === '') {
+                    $title = '#'.$record->getKey();
+                }
+
+                $start = Carbon::parse($record->{$dateField});
+                $end = $endField !== null && $endField !== '' && $record->{$endField} !== null
+                    ? Carbon::parse($record->{$endField})
+                    : $start->copy();
+
+                return [
+                    'title' => $title,
+                    'url' => route($source['route'], $record),
+                    'color' => $source['color'],
+                    'time' => $start->format('H:i') === '00:00' ? null : $start->format('H:i'),
+                    'start' => $start,
+                    'end' => $end,
+                ];
+            })
+            ->all();
+    }
+
+    // @craft:custom start
+    // Add your own calendar helpers here — they survive every regeneration.
+    // @craft:custom end
+}

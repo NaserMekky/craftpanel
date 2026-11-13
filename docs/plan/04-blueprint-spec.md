@@ -38,6 +38,12 @@ project:
       required: true
       label: {en: Site name, ar: اسم الموقع}
   activity_log: true       # اختياري — سجل تدقيق تلقائي (livewire/blade)
+  calendar:                # اختياري — تقويم شهري يجمع تواريخ عدة موديولات
+    sources:
+      - module: Task
+        date_field: due_date
+        title_field: title
+        label: {en: Task due dates, ar: مواعيد المهام}
 ```
 
 ```yaml
@@ -173,6 +179,27 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
 - في `updated` يحفظ `changes` كـ `field => {old, new}` ويستثني حقول التواريخ.
 - يحفظ `causer_id` و`causer_name` تلقائيًا من المستخدم الحالي.
 - يُرفض موديول باسم `Activity` أو جدول `craft_activity_log` عند التفعيل.
+
+### Calendar (اختياري)
+
+`project.calendar.sources` يولّد تقويمًا شهريًا مشتركًا بين `livewire` و`blade`
+(ستاك `api` يتجاهله). كل مصدر يجمع أحداث موديول من حقل تاريخ:
+
+| المفتاح | القيم | ملاحظات |
+|---|---|---|
+| `module` | اسم موديول موجود | StudlyCase |
+| `date_field` | حقل `date`/`datetime` أو `created_at`/`updated_at`/`deleted_at` | بداية الحدث |
+| `end_field` | حقل تاريخ اختياري | يجعل الحدث متعدد الأيام |
+| `title_field` | حقل نصي اختياري | الافتراضي: `name` ثم `title` ثم أول حقل نصي |
+| `color` | لون hex سداسي مثل `#4f46e5` | الافتراضي: لوحة ألوان تلقائية |
+| `label` | نص أو خريطة لغات | يظهر في مفتاح المصادر |
+
+يولّد ذلك: `CalendarController` + `resources/views/craft/calendar/index.blade.php`
++ `routes/craft/calendar.php` + ترجمات + اختبار Pest، ويضيف رابط «التقويم»
+إلى القائمة و`calendar.view` إلى الـ seeder. الشبكة بلا أي مكتبة خارجية، وتدعم
+التنقل بين الشهور ومصادر متعددة وروابط لصفحات التفاصيل. يُرفض في التحقق:
+موديول/حقل غير معروف، حقل غير تاريخي، تكرار المصدر، لون غير صالح، لغة غير
+معرّفة، وموديول باسم `Calendar`.
 
 ## 3. جدول أنواع الحقول (الـ MVP بالخط العريض)
 

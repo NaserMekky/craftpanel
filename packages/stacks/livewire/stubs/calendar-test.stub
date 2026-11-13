@@ -1,0 +1,21 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+{{ imports }}
+
+uses(RefreshDatabase::class);
+
+it('renders the calendar page', function () {
+    {{ seedLine }}
+
+    $this->actingAs(CraftTestSupport::user('calendar.view'))
+        ->get(route('craft.calendar.index', ['month' => '2026-05']))
+        ->assertOk()
+        ->assertSee(__('craft/calendar.title')){{ assertion }};
+});
+
+it('blocks guests from the calendar', function () {
+    $this->get(route('craft.calendar.index'))
+        ->assertRedirect('/login');
+});

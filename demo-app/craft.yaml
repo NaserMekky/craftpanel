@@ -14,6 +14,21 @@ project:
   # Activity log — a dependency-free audit trail for every generated model.
   activity_log: true
 
+  # Calendar — one month grid aggregating dates from several modules.
+  calendar:
+    sources:
+      - module: Task
+        date_field: due_date
+        title_field: title
+        label: {en: Task due dates, ar: مواعيد المهام}
+
+      - module: Project
+        date_field: start_date
+        end_field: due_date
+        title_field: name
+        color: '#0ea5e9'
+        label: {en: Projects, ar: المشاريع}
+
   # Reports Lite — a stack-agnostic dashboard rendered by the blade and
   # livewire stacks. Each report groups one module by a field or a date.
   reports:

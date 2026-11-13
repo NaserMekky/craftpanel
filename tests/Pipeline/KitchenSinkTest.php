@@ -201,6 +201,13 @@ it('writes the expected file set for every module and the project', function () 
         'lang/en/craft/activity.php',
         'lang/ar/craft/activity.php',
         'tests/Feature/Craft/ActivityLogTest.php',
+        // Calendar
+        'app/Http/Controllers/CalendarController.php',
+        'resources/views/craft/calendar/index.blade.php',
+        'routes/craft/calendar.php',
+        'lang/en/craft/calendar.php',
+        'lang/ar/craft/calendar.php',
+        'tests/Feature/Craft/CalendarTest.php',
     ];
 
     foreach ($expected as $path) {

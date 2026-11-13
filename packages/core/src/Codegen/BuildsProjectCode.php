@@ -39,6 +39,10 @@ trait BuildsProjectCode
             $lines[] = "            'activity.view',";
         }
 
+        if ($this->config->calendar !== []) {
+            $lines[] = "            'calendar.view',";
+        }
+
         return [
             'permissionLines' => implode("\n", $lines),
         ];
@@ -80,6 +84,13 @@ trait BuildsProjectCode
             $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
                 'pluralSnake' => 'activity',
                 'label' => "{{ __('craft/activity.title') }}",
+            ]);
+        }
+
+        if ($this->config->calendar !== []) {
+            $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
+                'pluralSnake' => 'calendar',
+                'label' => "{{ __('craft/calendar.title') }}",
             ]);
         }
 

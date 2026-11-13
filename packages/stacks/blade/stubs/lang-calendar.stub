@@ -1,0 +1,13 @@
+<?php
+
+return [
+    'title' => '{{ title }}',
+    'subtitle' => '{{ subtitle }}',
+    'today' => '{{ today }}',
+    'previous' => '{{ previous }}',
+    'next' => '{{ next }}',
+    'no_events' => '{{ no_events }}',
+    'all_day' => '{{ all_day }}',
+    'legend' => '{{ legend }}',
+    'weekdays' => {{ weekdays }},
+];

@@ -1,0 +1,11 @@
+<?php
+
+use App\Http\Controllers\CalendarController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'permission:calendar.view'])
+    ->prefix('craft/calendar')
+    ->name('craft.calendar.')
+    ->group(function (): void {
+        Route::get('/', [CalendarController::class, 'index'])->name('index');
+    });
