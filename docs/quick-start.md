@@ -338,7 +338,42 @@ session. The stop action stays available to the impersonated user so they can
 always return to the original account. Impersonation is available on the
 `livewire` and `blade` stacks; the `api` stack ignores it.
 
-## 10. Regenerate safely
+## 10. Translatable content fields
+
+Any text-like field can hold one value per project locale instead of
+duplicating columns:
+
+```yaml
+project:
+  locales: [en, ar]
+  default_locale: en
+
+fields:
+  - name: headline
+    type: string            # string | text | rich-editor | markdown
+    translatable: true
+    rules: [required, max:160]
+```
+
+The value is stored in a single nullable JSON column (`{"en": "…", "ar": "…"}`)
+with an `array` cast. `craft:generate` writes a dependency-free
+`App\Models\Concerns\HasTranslations` concern once per project, and the model
+uses it:
+
+```php
+$project->getTranslation('headline');        // current locale, then fallback
+$project->getTranslation('headline', 'ar');  // explicit locale
+$project->setTranslation('headline', 'ar', 'العنوان');
+$project->getTranslations('headline');       // ['en' => '…', 'ar' => '…']
+```
+
+Request rules are expanded per locale (`headline` → `array`, `headline.en` →
+`required`, `headline.ar` → `nullable`), and the Livewire/Blade forms render
+one input per locale. Search, sort and filter are disabled for translatable
+fields; use a plain column for those. The API resource returns the raw locale
+map. `translatable` cannot be combined with `unique`.
+
+## 11. Regenerate safely
 
 CraftPanel classifies every file it writes:
 
@@ -365,7 +400,7 @@ and files left behind by removed modules. Pass `--json` for CI or tooling.
 `.craft/manifest.json`, so regenerating on a later day does not create duplicate
 migrations.
 
-## 11. Themes and locales
+## 12. Themes and locales
 
 The theme owns only Blade views and CSS; switching it never changes generated
 PHP:
@@ -381,9 +416,10 @@ the layout and CSS, so commit or back up your edits first).
 
 Set `APP_LOCALE=ar` to get the RTL layout, Arabic labels (when provided in the
 blueprint) and Arabic flash messages. `locales`/`default_locale` in
-`craft.yaml` control the generated translation files.
+`craft.yaml` control the generated translation files and the per-locale inputs
+of `translatable` fields.
 
-## 12. Tests
+## 13. Tests
 
 Every module gets a Pest feature test (list, create, update, delete, restore,
 guest handling) using `RefreshDatabase` and `CraftTestSupport`. When reports

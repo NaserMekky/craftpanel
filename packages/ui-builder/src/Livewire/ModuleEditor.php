@@ -52,6 +52,7 @@ class ModuleEditor extends Component
             'type' => 'string',
             'rules' => '',
             'nullable' => false,
+            'translatable' => false,
             'default' => '',
             'options' => '',
             'length' => '',

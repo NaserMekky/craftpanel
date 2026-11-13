@@ -25,6 +25,7 @@ final class FieldDefinition
         public readonly array $list = [],
         public readonly array $form = [],
         public readonly array $label = [],
+        public readonly bool $translatable = false,
     ) {}
 
     /**
@@ -46,6 +47,7 @@ final class FieldDefinition
             list: (array) ($raw['list'] ?? []),
             form: (array) ($raw['form'] ?? []),
             label: array_map('strval', (array) ($raw['label'] ?? [])),
+            translatable: boolval($raw['translatable'] ?? false),
         );
     }
 

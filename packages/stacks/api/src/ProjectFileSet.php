@@ -61,6 +61,7 @@ final class ProjectFileSet
                 classification: FileOperation::USER_OWNED,
                 module: null,
             ),
+            ...$this->translationOperations(),
         ];
     }
 }

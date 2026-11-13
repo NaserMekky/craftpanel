@@ -32,6 +32,17 @@ trait BuildsModuleCode
         return Str::snake($this->module->module);
     }
 
+    protected function hasTranslatableFields(): bool
+    {
+        foreach ($this->module->fields as $field) {
+            if ($field->translatable) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // ── Migration ─────────────────────────────────────────────────────────
 
     protected function migrationData(): array
@@ -101,6 +112,11 @@ trait BuildsModuleCode
         if ($this->config->activityLog && in_array($this->stack->name(), ['livewire', 'blade'], true)) {
             $imports[] = 'App\\Models\\Concerns\\LogsActivity';
             $traits[] = 'LogsActivity';
+        }
+
+        if ($this->hasTranslatableFields()) {
+            $imports[] = 'App\\Models\\Concerns\\HasTranslations';
+            $traits[] = 'HasTranslations';
         }
 
         $fillable = [];
@@ -327,6 +343,27 @@ trait BuildsModuleCode
                 continue;
             }
 
+            if ($field->translatable) {
+                $lines[] = '            '.var_export($field->definition->name, true)
+                    .' => ['.($field->nullable ? "'nullable', " : '')."'array'],";
+
+                $valueRules = array_values(array_filter(
+                    $field->rules,
+                    static fn (string $rule): bool => ! in_array($rule, ['required', 'nullable'], true),
+                ));
+
+                foreach ($this->config->locales as $locale) {
+                    $localeRules = $locale === $this->config->defaultLocale
+                        ? array_merge([$field->nullable ? 'nullable' : 'required'], $valueRules)
+                        : array_merge(['nullable'], $valueRules);
+
+                    $lines[] = '            '.var_export($field->definition->name.'.'.$locale, true)
+                        ." => ['".implode("', '", $localeRules)."'],";
+                }
+
+                continue;
+            }
+
             $rules = implode("', '", $field->rules);
 
             $lines[] = '            '.var_export($field->definition->name, true)." => ['".$rules."'],";
@@ -409,6 +446,21 @@ trait BuildsModuleCode
 
     protected function factoryValue(ResolvedField $field): string
     {
+        if ($field->translatable) {
+            $values = [];
+
+            foreach ($this->config->locales as $locale) {
+                $values[] = var_export($locale, true).' => '.$this->plainFactoryValue($field);
+            }
+
+            return '['.implode(', ', $values).']';
+        }
+
+        return $this->plainFactoryValue($field);
+    }
+
+    protected function plainFactoryValue(ResolvedField $field): string
+    {
         $value = match ($field->definition->type) {
             'integer' => 'fake()->numberBetween(1, 100)',
             'decimal', 'currency' => 'fake()->randomFloat('.($field->definition->scale ?? 2).', 0, 10000)',
@@ -446,6 +498,18 @@ trait BuildsModuleCode
     protected function langKey(string $field): string
     {
         return "{{ __('craft/".$this->pluralSnake().'.fields.'.str_replace("'", "\\'", $field)."') }}";
+    }
+
+    protected function localeLabel(string $locale): string
+    {
+        return match ($locale) {
+            'en' => 'English',
+            'ar' => 'العربية',
+            'fr' => 'Français',
+            'es' => 'Español',
+            'de' => 'Deutsch',
+            default => strtoupper($locale),
+        };
     }
 
     protected function langData(string $locale): array
@@ -490,6 +554,21 @@ trait BuildsModuleCode
     }
 
     protected function testValue(ResolvedField $field): string
+    {
+        if ($field->translatable) {
+            $values = [];
+
+            foreach ($this->config->locales as $locale) {
+                $values[] = var_export($locale, true).' => '.$this->plainTestValue($field);
+            }
+
+            return '['.implode(', ', $values).']';
+        }
+
+        return $this->plainTestValue($field);
+    }
+
+    protected function plainTestValue(ResolvedField $field): string
     {
         return match ($field->definition->type) {
             'integer' => '2026',
@@ -588,7 +667,7 @@ trait BuildsModuleCode
     protected function firstUpdatableField(): ?ResolvedField
     {
         foreach ($this->module->fields as $field) {
-            if ($field->migrationLine === null || $field->nullable) {
+            if ($field->migrationLine === null || $field->nullable || $field->translatable) {
                 continue;
             }
 

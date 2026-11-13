@@ -93,6 +93,7 @@ final class ProjectFileSet
             ...$this->activityOperations(),
             ...$this->calendarOperations(),
             ...$this->impersonationOperations(),
+            ...$this->translationOperations(),
         ];
     }
 }

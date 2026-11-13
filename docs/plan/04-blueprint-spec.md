@@ -80,6 +80,12 @@ fields:
     type: rich-editor      # محرر نصوص غني
     list: {show: false}
     rules: [nullable]
+  - name: headline
+    type: string
+    translatable: true     # خريطة JSON لكل لغة (انظر 5.1)
+    rules: [required, max:160]
+    form: {colSpan: 12}
+    label: {en: Headline, ar: العنوان}
   - name: status
     type: enum
     options: [draft, active, archived]
@@ -258,6 +264,43 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
 2. **قواعد الـ Request:** حرفيًا + قواعد علاقة (`exists:clients,id`).
 3. **تحقق الواجهة (Livewire):** `#[Validate]` attributes أو rules property.
 4. **ملفات الترجمة:** مفاتيح الأسماء والرسائل لكل لغة مفعّلة.
+
+### 5.1 الحقول المترجمة (`translatable: true`)
+
+أي حقل نصي يمكن أن يحمل قيمة مستقلة لكل لغة مفعّلة في المشروع، بدلًا من
+تكرار الحقل يدويًا (`title_en`, `title_ar`…):
+
+```yaml
+project:
+  locales: [en, ar]
+  default_locale: en
+
+fields:
+  - name: headline
+    type: string           # string | text | rich-editor | markdown
+    translatable: true
+    rules: [required, max:160]
+```
+
+ما يولّده CraftPanel:
+
+| الطبقة | الناتج |
+|---|---|
+| الترحيل | عمود `json` واحد قابل لـ `null` (`$table->json('headline')->nullable()`). |
+| النموذج | cast `'headline' => 'array'` + استخدام `App\Models\Concerns\HasTranslations`. |
+| الـ concern | `getTranslation($field, $locale = null)` مع fallback إلى `app.fallback_locale`، و`setTranslation()` و`getTranslations()`. |
+| قواعد الـ Request | `headline` → `['array']` (أو `['nullable','array']`)، ثم قاعدة لكل لغة: اللغة الافتراضية `required` ما لم يكن الحقل nullable، وبقية اللغات `nullable`. |
+| الواجهة (livewire/blade) | مدخل مستقل لكل لغة مع عرض الخطأ `headline.en`، والجدول/العرض يستخدمان `getTranslation()`. |
+| الـ API | يعيد خريطة اللغات الخام كما هي: `{"en": "…", "ar": "…"}`. |
+| Factory/Test | قيمة اختبارية لكل لغة. |
+
+قيود مقصودة:
+
+- الأنواع المسموحة فقط: `string`, `text`, `rich-editor`, `markdown`.
+- لا يجوز الجمع بين `translatable` و`unique` (لا معنى لقيود فريدة على خريطة JSON).
+- البحث/الفرز/الفلترة تُعطّل تلقائيًا لهذه الحقول؛ استخدم حقلًا عاديًا للبحث.
+- الحقل يبقى `nullable` على مستوى قاعدة البيانات حتى لو كانت اللغة الافتراضية
+  مطلوبة؛ التحقق يتم في طبقة الطلب.
 
 ## 6. أوامر الـ CLI (عقد الواجهة للمطور)
 

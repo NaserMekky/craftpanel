@@ -391,6 +391,11 @@ PHP);
                     'name' => Str::camel(Str::singular($belongsTo['relation']->related ?? '')),
                     'display' => $belongsTo['display'],
                 ]);
+            } elseif ($field->translatable) {
+                $bodyCells[] = $this->renderer->renderSub($this->stubPath.'/table/cell-translatable.stub', [
+                    'variable' => $this->module->variable,
+                    'name' => $name,
+                ]);
             } elseif ($field->isEnum() || ($field->list['badge'] ?? false)) {
                 $bodyCells[] = $this->renderer->renderSub($this->stubPath.'/table/cell-badge.stub', [
                     'variable' => $this->module->variable,
@@ -511,6 +516,10 @@ PHP);
 
     protected function renderFormField(ResolvedField $field): string
     {
+        if ($field->translatable) {
+            return $this->renderTranslatableFormField($field);
+        }
+
         $component = match ($field->definition->type) {
             'boolean' => 'toggle',
             'date' => 'input-date',
@@ -557,6 +566,55 @@ PHP);
         return $field->isEnum()
             ? 'old('.$name.', '.$model.'?->'.$field->definition->name.'?->value)'
             : 'old('.$name.', '.$model.'?->'.$field->definition->name.')';
+    }
+
+    protected function renderTranslatableFormField(ResolvedField $field): string
+    {
+        $name = $field->definition->name;
+        $multiline = in_array($field->definition->type, ['text', 'rich-editor', 'markdown'], true);
+        $model = '$'.$this->module->variable;
+
+        $rows = [];
+
+        foreach ($this->config->locales as $locale) {
+            $id = $name.'-'.$locale;
+            $inputName = $name.'['.$locale.']';
+            $oldKey = $name.'.'.$locale;
+
+            $control = $multiline
+                ? '<textarea
+                    id="'.$id.'"
+                    name="'.e($inputName).'"
+                    rows="5"
+                    class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                >{{ old('.var_export($oldKey, true).', '.$model.'?->getTranslation('.var_export($name, true).', '.var_export($locale, true).')) }}</textarea>'
+                : '<input
+                    id="'.$id.'"
+                    type="text"
+                    name="'.e($inputName).'"
+                    value="{{ old('.var_export($oldKey, true).', '.$model.'?->getTranslation('.var_export($name, true).', '.var_export($locale, true).')) }}"
+                    class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                >';
+
+            $rows[] = '        <div class="craft-translation" data-locale="'.e($locale).'">
+            <label for="'.$id.'" class="craft-label mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">'.e($this->localeLabel($locale)).'</label>
+            '.$control.'
+            @error('.var_export($oldKey, true).') <p class="craft-error mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+        </div>';
+        }
+
+        return $this->renderer->renderSub(
+            $this->stubPath.'/form/'.($multiline ? 'translatable-textarea' : 'translatable-text').'.stub',
+            [
+                'name' => $name,
+                'label' => $this->langKey($name),
+                'span' => strval($field->form['colSpan'] ?? 6),
+                'help' => $field->form['help'] !== null
+                    ? '<p class="mt-1 text-sm text-gray-500">'.e(strval($field->form['help'])).'</p>'
+                    : '',
+                'rows' => implode("\n", $rows),
+            ],
+        );
     }
 
     /**
@@ -652,6 +710,16 @@ PHP);
     {
         $model = '$'.$this->module->variable;
         $name = $field->definition->name;
+
+        if ($field->translatable) {
+            $translation = $model.'->getTranslation('.var_export($name, true).')';
+
+            if (in_array($field->definition->type, ['text', 'rich-editor', 'markdown'], true)) {
+                return '{!! nl2br(e('.$translation.' ?? \'\')) !!}';
+            }
+
+            return '{{ '.$translation.' }}';
+        }
 
         // Multiline text keeps its line breaks; the content is escaped first
         // so the only raw HTML is the <br> that nl2br adds.

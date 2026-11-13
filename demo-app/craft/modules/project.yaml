@@ -10,6 +10,22 @@ fields:
     form: {colSpan: 6}
     label: {en: Project name, ar: اسم المشروع}
 
+  - name: headline
+    type: string
+    translatable: true
+    rules: [required, max:160]
+    list: {show: true}
+    form: {colSpan: 12}
+    label: {en: Headline, ar: العنوان}
+
+  - name: summary
+    type: text
+    translatable: true
+    nullable: true
+    list: {show: false}
+    form: {colSpan: 12}
+    label: {en: Summary, ar: الملخص}
+
   - name: code
     type: string
     nullable: true

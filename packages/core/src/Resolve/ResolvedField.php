@@ -18,6 +18,7 @@ final class ResolvedField
         public readonly FieldDefinition $definition,
         public readonly FieldType $type,
         public readonly bool $nullable,
+        public readonly bool $translatable,
         public readonly ?string $cast,
         public readonly array $list,
         public readonly array $form,

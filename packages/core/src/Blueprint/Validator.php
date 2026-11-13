@@ -22,8 +22,11 @@ final class Validator
     /** @var list<string> */
     protected const FIELD_KEYS = [
         'name', 'type', 'length', 'precision', 'scale', 'nullable', 'unique',
-        'default', 'options', 'rules', 'list', 'form', 'label',
+        'default', 'options', 'rules', 'list', 'form', 'label', 'translatable',
     ];
+
+    /** @var list<string> */
+    protected const TRANSLATABLE_TYPES = ['string', 'text', 'rich-editor', 'markdown'];
 
     /** @var list<string> */
     protected const RELATION_KEYS = [
@@ -210,6 +213,24 @@ final class Validator
                 $location('type: relation'),
                 "field [{$field->name}] uses the generic 'relation' type — declare relations under the 'relations' key instead.",
             );
+        }
+
+        if ($field->translatable) {
+            if (! in_array($field->type, self::TRANSLATABLE_TYPES, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$field->name}"),
+                    "field [{$field->name}] cannot be translatable; use one of: ".implode(', ', self::TRANSLATABLE_TYPES).'.',
+                );
+            }
+
+            if ($field->unique) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location("name: {$field->name}"),
+                    "field [{$field->name}] cannot be both translatable and unique.",
+                );
+            }
         }
     }
 

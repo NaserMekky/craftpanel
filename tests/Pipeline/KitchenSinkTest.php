@@ -177,6 +177,8 @@ it('writes the expected file set for every module and the project', function () 
         'tests/Craft/CraftTestSupport.php',
         'lang/en/craft/global.php',
         'lang/ar/craft/global.php',
+        // Content translations
+        'app/Models/Concerns/HasTranslations.php',
         // Reports Lite
         'app/Http/Controllers/ReportController.php',
         'resources/views/craft/reports/index.blade.php',

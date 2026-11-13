@@ -95,8 +95,9 @@ final class Resolver
             definition: $field,
             type: $type,
             nullable: $nullable,
-            cast: $this->registry->castFor($field, $enumClass),
-            list: $this->resolveListConfig($field, $type),
+            translatable: $field->translatable,
+            cast: $field->translatable ? "'array'" : $this->registry->castFor($field, $enumClass),
+            list: $this->resolveListConfig($field, $type, $field->translatable),
             form: $this->resolveFormConfig($field, $type),
             label: $this->resolveLabels($field),
             rules: $rules,
@@ -135,7 +136,7 @@ final class Resolver
     /**
      * @return array<string, mixed>
      */
-    protected function resolveListConfig(FieldDefinition $field, FieldType $type): array
+    protected function resolveListConfig(FieldDefinition $field, FieldType $type, bool $translatable = false): array
     {
         $longTypes = ['text', 'rich-editor', 'markdown', 'json', 'image', 'file', 'tags', 'multiselect'];
         $sortableTypes = ['string', 'integer', 'decimal', 'currency', 'boolean', 'date',
@@ -151,9 +152,11 @@ final class Resolver
 
         return [
             'show' => boolval($show),
-            'searchable' => boolval($list['searchable'] ?? false),
-            'sortable' => boolval($sortable),
-            'filter' => boolval($filter),
+            // A JSON translation map cannot be searched, sorted or filtered
+            // with a plain SQL comparison.
+            'searchable' => $translatable ? false : boolval($list['searchable'] ?? false),
+            'sortable' => $translatable ? false : boolval($sortable),
+            'filter' => $translatable ? false : boolval($filter),
             'badge' => boolval($badge),
         ];
     }
@@ -203,6 +206,12 @@ final class Resolver
 
     protected function migrationLine(FieldDefinition $field, FieldType $type, bool $nullable): ?string
     {
+        if ($field->translatable) {
+            // The translation map lives in one JSON column; requiredness is
+            // enforced per-locale by the request rules, not by the schema.
+            return '$table->json('.var_export($field->name, true).')->nullable();';
+        }
+
         if ($type->dbType === null || $type->isRelation) {
             return null;
         }

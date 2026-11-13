@@ -345,6 +345,11 @@ final class ModuleFileSet
                     'name' => Str::camel(Str::singular($belongsTo['relation']->related ?? '')),
                     'display' => $belongsTo['display'],
                 ]);
+            } elseif ($field->translatable) {
+                $bodyCells[] = $this->renderer->renderSub($this->stubPath.'/table/cell-translatable.stub', [
+                    'variable' => $this->module->variable,
+                    'name' => $name,
+                ]);
             } elseif ($field->isEnum() || ($field->list['badge'] ?? false)) {
                 $bodyCells[] = $this->renderer->renderSub($this->stubPath.'/table/cell-badge.stub', [
                     'variable' => $this->module->variable,
@@ -507,6 +512,10 @@ final class ModuleFileSet
 
     protected function propType(ResolvedField $field): string
     {
+        if ($field->translatable) {
+            return 'array';
+        }
+
         return match ($field->definition->type) {
             'integer' => '?int',
             'boolean' => 'bool',
@@ -520,6 +529,10 @@ final class ModuleFileSet
 
     protected function propDefault(ResolvedField $field): string
     {
+        if ($field->translatable) {
+            return '[]';
+        }
+
         if ($field->definition->type === 'boolean') {
             return $field->definition->default === null ? 'false' : var_export(boolval($field->definition->default), true);
         }
@@ -543,6 +556,10 @@ final class ModuleFileSet
     {
         $name = $field->definition->name;
         $variable = '$'.$this->module->variable;
+
+        if ($field->translatable) {
+            return $variable.'->getAttribute('.var_export($name, true).') ?? []';
+        }
 
         return match ($field->definition->type) {
             'boolean' => '(bool) '.$variable.'->'.$name,
@@ -583,6 +600,10 @@ final class ModuleFileSet
 
     protected function renderFormField(ResolvedField $field): string
     {
+        if ($field->translatable) {
+            return $this->renderTranslatableFormField($field);
+        }
+
         $component = match ($field->definition->type) {
             'boolean' => 'toggle',
             'date' => 'input-date',
@@ -613,6 +634,52 @@ final class ModuleFileSet
         ];
 
         return $this->renderer->renderSub($this->stubPath.'/form/'.$component.'.stub', $data);
+    }
+
+    protected function renderTranslatableFormField(ResolvedField $field): string
+    {
+        $name = $field->definition->name;
+        $multiline = in_array($field->definition->type, ['text', 'rich-editor', 'markdown'], true);
+
+        $rows = [];
+
+        foreach ($this->config->locales as $locale) {
+            $id = $name.'-'.$locale;
+            $property = $name.'.'.$locale;
+
+            $control = $multiline
+                ? '<textarea
+                    id="'.$id.'"
+                    wire:model="'.e($property).'"
+                    rows="5"
+                    class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                ></textarea>'
+                : '<input
+                    id="'.$id.'"
+                    type="text"
+                    wire:model="'.e($property).'"
+                    class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                >';
+
+            $rows[] = '        <div class="craft-translation" data-locale="'.e($locale).'">
+            <label for="'.$id.'" class="craft-label mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">'.e($this->localeLabel($locale)).'</label>
+            '.$control.'
+            @error('.var_export($property, true).') <p class="craft-error mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+        </div>';
+        }
+
+        return $this->renderer->renderSub(
+            $this->stubPath.'/form/'.($multiline ? 'translatable-textarea' : 'translatable-text').'.stub',
+            [
+                'name' => $name,
+                'label' => $this->langKey($name),
+                'span' => strval($field->form['colSpan'] ?? 6),
+                'help' => $field->form['help'] !== null
+                    ? '<p class="mt-1 text-sm text-gray-500">'.e(strval($field->form['help'])).'</p>'
+                    : '',
+                'rows' => implode("\n", $rows),
+            ],
+        );
     }
 
     protected function renderBelongsToSelect(array $belongsTo): string

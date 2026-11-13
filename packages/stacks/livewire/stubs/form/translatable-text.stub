@@ -1,0 +1,7 @@
+<div data-craft-span="{{ span }}" class="craft-field col-span-12 sm:col-span-{{ span }}">
+    <span class="craft-label mb-1 block text-sm font-medium text-gray-700">{{ label }}</span>
+    <div class="craft-translations space-y-3">
+{{ rows }}
+    </div>
+{{ help }}
+</div>

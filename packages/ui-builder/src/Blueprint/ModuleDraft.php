@@ -195,6 +195,7 @@ final class ModuleDraft
             'type' => strval($field['type'] ?? 'string'),
             'rules' => implode(', ', array_map('strval', (array) ($field['rules'] ?? []))),
             'nullable' => (bool) ($field['nullable'] ?? false),
+            'translatable' => (bool) ($field['translatable'] ?? false),
             'default' => self::defaultToState($field['default'] ?? null),
             'options' => implode(', ', array_map('strval', (array) ($field['options'] ?? []))),
             'length' => isset($field['length']) ? strval($field['length']) : '',
@@ -236,6 +237,10 @@ final class ModuleDraft
 
         if ((bool) ($state['nullable'] ?? false)) {
             $field['nullable'] = true;
+        }
+
+        if ((bool) ($state['translatable'] ?? false)) {
+            $field['translatable'] = true;
         }
 
         $default = self::defaultFromState($state['default'] ?? '', $field['type']);
@@ -377,6 +382,10 @@ final class ModuleDraft
 
         if (boolval($field['unique'] ?? false)) {
             $normalized['unique'] = true;
+        }
+
+        if (boolval($field['translatable'] ?? false)) {
+            $normalized['translatable'] = true;
         }
 
         if (array_key_exists('default', $field) && $field['default'] !== null && $field['default'] !== '') {

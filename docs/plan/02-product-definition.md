@@ -47,15 +47,15 @@
 | **Roles & Permissions** | صلاحيات لكل موديول (view/create/update/delete) + إدارة الأدوار بـ spatie/laravel-permission | 1 |
 | **SoftDeletes UI** | سلة محذوفات + استعادة + حذف نهائي | 1 |
 | **Search / Filters / Pagination** | جدول Livewire server-side بفلاتر لكل نوع حقل | 1 |
-| **Media Library** | حقول صور/ملفات بـ spatie/laravel-medialibrary + conversions | 2 |
+| **Media Library** | حقول صور/ملفات مدمجة بلا اعتماد خارجي (رفع/معاينة/حذف) | 2 |
 | **Settings** ✅ | إعدادات موقع key-value مع لوحة تحرير | 2 |
 | **Activity Log** ✅ | سجل تغييرات بسيط بلا أي اعتماد خارجي (`craft_activity_log` + صفحة قراءة فقط) | 2 |
-| **API Generator** | توليد API Controllers + JSON:API Resources (Laravel 13) + Sanctum لكل موديول بـ checkbox | 3 |
+| **API Generator** ✅ | توليد API Controllers + JSON:API Resources (Laravel 13) + Sanctum لكل موديول بـ checkbox | 3 |
 | **Reports Lite** ✅ | لوحة تقارير من `project.reports`: تجميع حسب التاريخ/الحقول برسوم SVG مدمجة بلا Chart.js | 3 |
 | **Calendar** ✅ | تقويم شهري يجمع تواريخ عدة موديولات في شبكة واحدة بلا مكتبات خارجية | 3 |
 | **Impersonation** ✅ | دخول بصفة مستخدم آخر (للدعم) مع شريط عودة آمن | 3 |
-| **Test Kit** | توليد Pest tests لكل موديول تلقائيًا | 3 |
-| **i18n Module** | ترجمات ديناميكية للمحتوى | 3 |
+| **Test Kit** ✅ | توليد Pest tests لكل موديول تلقائيًا | 3 |
+| **i18n Module** ✅ | حقول محتوى قابلة للترجمة (`translatable: true`) مخزّنة كـ JSON لكل لغة | 3 |
 
 ### 💎 PRO (مدفوعة — الحزمة المغلقة)
 

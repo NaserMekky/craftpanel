@@ -44,6 +44,17 @@ runtime dependency.
 - **Soft deletes** — generated restore action, "show deleted" toggle and
   restore test, guarded by the `*.restore` permission.
 - **i18n** — bilingual labels and flash messages (EN/AR) with an RTL layout.
+- **Translatable content fields** — mark any `string`, `text`, `rich-editor` or
+  `markdown` field with `translatable: true` and it is stored as one nullable
+  JSON locale map (`{"en": "…", "ar": "…"}`) with an `array` cast. The
+  generator writes a dependency-free `App\Models\Concerns\HasTranslations`
+  concern (`getTranslation()` with fallback, `setTranslation()`,
+  `getTranslations()`), expands request rules per locale (default locale
+  required unless nullable, other locales nullable), renders one input per
+  locale in the Livewire/Blade forms and reads values with `getTranslation()`
+  in tables and detail pages. Search, sort and filter are disabled for these
+  fields and `translatable` cannot be combined with `unique`. The API resource
+  returns the raw locale map.
 - **Asil theme** — RTL-first Tailwind theme, published into the app so it can
   be edited freely.
 - **AdminLTE 4 theme** — the first non-Tailwind theme and the proof that

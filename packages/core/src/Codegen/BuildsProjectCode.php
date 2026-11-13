@@ -2,6 +2,7 @@
 
 namespace CraftPanel\Codegen;
 
+use CraftPanel\Plan\FileOperation;
 use Illuminate\Support\Str;
 
 /**
@@ -12,6 +13,37 @@ use Illuminate\Support\Str;
  */
 trait BuildsProjectCode
 {
+    // ── Translations ───────────────────────────────────────────────────────
+
+    /**
+     * The `HasTranslations` concern is generated once per project when at
+     * least one module declares a translatable field.
+     *
+     * @return list<FileOperation>
+     */
+    protected function translationOperations(): array
+    {
+        foreach ($this->modules as $module) {
+            foreach ($module->fields as $field) {
+                if (! $field->translatable) {
+                    continue;
+                }
+
+                return [
+                    new FileOperation(
+                        path: 'app/Models/Concerns/HasTranslations.php',
+                        stub: 'translation-trait.stub',
+                        data: [],
+                        classification: FileOperation::HYBRID,
+                        module: null,
+                    ),
+                ];
+            }
+        }
+
+        return [];
+    }
+
     // ── Permissions seeder ────────────────────────────────────────────────
 
     /**
