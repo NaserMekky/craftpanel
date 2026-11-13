@@ -1,0 +1,21 @@
+@php($path = $path ?? null)
+@if ($path)
+    <a
+        href="{{ \App\Support\MediaStore::url($path) }}"
+        target="_blank"
+        rel="noopener"
+        class="craft-media-link inline-flex items-center gap-2 text-indigo-600 hover:underline"
+    >
+        @if (! empty($image))
+            <img
+                src="{{ \App\Support\MediaStore::url($path) }}"
+                alt="{{ \App\Support\MediaStore::name($path) }}"
+                class="craft-media-thumb h-10 w-10 rounded object-cover"
+            >
+        @else
+            {{ \App\Support\MediaStore::name($path) }}
+        @endif
+    </a>
+@else
+    <span class="craft-media-empty text-gray-400">—</span>
+@endif

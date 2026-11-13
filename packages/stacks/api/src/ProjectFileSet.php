@@ -62,6 +62,7 @@ final class ProjectFileSet
                 module: null,
             ),
             ...$this->translationOperations(),
+            ...$this->mediaOperations(),
         ];
     }
 }

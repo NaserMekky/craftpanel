@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Store{{ module }}Request;
 use App\Http\Requests\Update{{ module }}Request;
 use App\Models\{{ module }};
-use Illuminate\Http\RedirectResponse;
+{{ mediaImport }}use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -65,7 +65,10 @@ class {{ module }}Controller extends Controller
     {
         $validated = $request->validated();
 
-        ${{ variable }} = {{ module }}::create(collect($validated)->except({{ pivotExcept }})->all());
+        $data = collect($validated)->except({{ pivotExcept }})->all();
+{{ mediaStoreLines }}
+
+        ${{ variable }} = {{ module }}::create($data);
 {{ syncLines }}
         return redirect()
             ->route('craft.{{ pluralSnake }}.index')
@@ -97,7 +100,10 @@ class {{ module }}Controller extends Controller
 
         $validated = $request->validated();
 
-        ${{ variable }}->update(collect($validated)->except({{ pivotExcept }})->all());
+        $data = collect($validated)->except({{ pivotExcept }})->all();
+{{ mediaUpdateLines }}
+
+        ${{ variable }}->update($data);
 {{ syncLines }}
         return redirect()
             ->route('craft.{{ pluralSnake }}.index')

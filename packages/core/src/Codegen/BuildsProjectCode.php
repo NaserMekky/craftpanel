@@ -44,6 +44,64 @@ trait BuildsProjectCode
         return [];
     }
 
+    // ── Media ──────────────────────────────────────────────────────────────
+
+    /**
+     * The media concern, upload helper and shared partial are generated once
+     * per project when at least one module declares an image or file field.
+     *
+     * @return list<FileOperation>
+     */
+    protected function mediaOperations(): array
+    {
+        if (! $this->hasProjectMediaFields()) {
+            return [];
+        }
+
+        $operations = [
+            new FileOperation(
+                path: 'app/Models/Concerns/HasMediaFields.php',
+                stub: 'media-trait.stub',
+                data: [],
+                classification: FileOperation::HYBRID,
+                module: null,
+            ),
+        ];
+
+        if (in_array($this->stack->name(), ['blade', 'livewire'], true)) {
+            $operations[] = new FileOperation(
+                path: 'app/Support/MediaStore.php',
+                stub: 'media-store.stub',
+                data: [],
+                classification: FileOperation::HYBRID,
+                module: null,
+            );
+
+            $operations[] = new FileOperation(
+                path: 'resources/views/craft/partials/media.blade.php',
+                stub: 'media-partial.stub',
+                data: [],
+                classification: FileOperation::HYBRID,
+                module: null,
+            );
+        }
+
+        return $operations;
+    }
+
+    protected function hasProjectMediaFields(): bool
+    {
+        foreach ($this->modules as $module) {
+            foreach ($module->fields as $field) {
+                if ($field->type->isMedia()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     // ── Permissions seeder ────────────────────────────────────────────────
 
     /**

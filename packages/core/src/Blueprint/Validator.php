@@ -23,10 +23,14 @@ final class Validator
     protected const FIELD_KEYS = [
         'name', 'type', 'length', 'precision', 'scale', 'nullable', 'unique',
         'default', 'options', 'rules', 'list', 'form', 'label', 'translatable',
+        'multiple',
     ];
 
     /** @var list<string> */
     protected const TRANSLATABLE_TYPES = ['string', 'text', 'rich-editor', 'markdown'];
+
+    /** @var list<string> */
+    protected const MEDIA_TYPES = ['image', 'file'];
 
     /** @var list<string> */
     protected const RELATION_KEYS = [
@@ -231,6 +235,14 @@ final class Validator
                     "field [{$field->name}] cannot be both translatable and unique.",
                 );
             }
+        }
+
+        if ($field->multiple && ! in_array($field->type, self::MEDIA_TYPES, true)) {
+            $errors[] = new ValidationError(
+                $file,
+                $location("name: {$field->name}"),
+                "field [{$field->name}] only supports multiple on image and file fields.",
+            );
         }
     }
 

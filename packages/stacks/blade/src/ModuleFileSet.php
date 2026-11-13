@@ -261,6 +261,14 @@ final class ModuleFileSet
             $syncLines[] = '        $'.$module->variable.'->'.$field.'()->sync(array_map(\'intval\', $validated['.var_export($field, true).'] ?? []));';
         }
 
+        $mediaFields = $this->mediaFields();
+        $mediaNames = array_map(
+            static fn (ResolvedField $field): string => $field->definition->name,
+            $mediaFields,
+        );
+
+        $except = array_values(array_unique(array_merge($pivotFields, $mediaNames)));
+
         return [
             'module' => $module->module,
             'variable' => $module->variable,
@@ -276,11 +284,65 @@ final class ModuleFileSet
             'searchLines' => implode("\n", $searchLines),
             'filterLines' => $filterLines === [] ? '' : implode("\n", $filterLines)."\n",
             'renderData' => implode("\n", $this->relationListLines()),
-            'pivotExcept' => $pivotFields === [] ? '[]' : "['".implode("', '", $pivotFields)."']",
+            'pivotExcept' => $except === [] ? '[]' : "['".implode("', '", $except)."']",
             'syncLines' => implode("\n", $syncLines),
+            'mediaImport' => $mediaFields === [] ? '' : "use App\\Support\\MediaStore;\n",
+            'mediaStoreLines' => $this->mediaStoreLines($mediaFields, false),
+            'mediaUpdateLines' => $this->mediaStoreLines($mediaFields, true),
             'loadLine' => $eagerNames === [] ? '' : '        $'.$module->variable.'->load(['.$eagerList."]);\n\n",
             'restoreMethod' => $this->restoreMethod(),
         ];
+    }
+
+    /**
+     * @param  list<ResolvedField>  $mediaFields
+     */
+    protected function mediaStoreLines(array $mediaFields, bool $update): string
+    {
+        $lines = [];
+
+        $directory = 'uploads/'.$this->pluralSnake();
+        $variable = '$'.$this->module->variable;
+
+        foreach ($mediaFields as $field) {
+            $name = $field->definition->name;
+            $key = var_export($name, true);
+
+            if ($field->definition->multiple) {
+                $lines[] = '        if ($request->hasFile('.$key.')) {';
+
+                if ($update) {
+                    $lines[] = '            MediaStore::deleteMany('.$variable.'->'.$name.');';
+                }
+
+                $lines[] = '            $data['.$key.'] = MediaStore::storeMany($request->file('.$key.'), '.var_export($directory, true).');';
+                $lines[] = '        }';
+            } else {
+                $lines[] = '        if ($request->hasFile('.$key.')) {';
+
+                if ($update) {
+                    $lines[] = '            MediaStore::delete('.$variable.'->'.$name.');';
+                }
+
+                $lines[] = '            $data['.$key.'] = MediaStore::store($request->file('.$key.'), '.var_export($directory, true).');';
+                $lines[] = '        }';
+            }
+
+            $lines[] = '';
+        }
+
+        return rtrim(implode("\n", $lines));
+    }
+
+    /**
+     * @return list<ResolvedField>
+     */
+    protected function mediaFields(): array
+    {
+        return array_values(array_filter(
+            $this->module->fields,
+            static fn (ResolvedField $field): bool => $field->type->isMedia(),
+        ));
     }
 
     protected function restoreMethod(): string
@@ -390,6 +452,10 @@ PHP);
                     'variable' => $this->module->variable,
                     'name' => Str::camel(Str::singular($belongsTo['relation']->related ?? '')),
                     'display' => $belongsTo['display'],
+                ]);
+            } elseif ($field->type->isMedia()) {
+                $bodyCells[] = $this->renderer->renderSub($this->stubPath.'/table/cell-media.stub', [
+                    'content' => $this->mediaCellContent($field),
                 ]);
             } elseif ($field->translatable) {
                 $bodyCells[] = $this->renderer->renderSub($this->stubPath.'/table/cell-translatable.stub', [
@@ -510,12 +576,17 @@ PHP);
             'module' => $this->module->variable,
             'variable' => $this->module->variable,
             'pluralSnake' => $this->pluralSnake(),
+            'enctype' => $this->mediaFields() === [] ? '' : 'enctype="multipart/form-data"',
             'formFields' => implode("\n\n", $fields),
         ];
     }
 
     protected function renderFormField(ResolvedField $field): string
     {
+        if ($field->type->isMedia()) {
+            return $this->renderMediaFormField($field);
+        }
+
         if ($field->translatable) {
             return $this->renderTranslatableFormField($field);
         }
@@ -566,6 +637,58 @@ PHP);
         return $field->isEnum()
             ? 'old('.$name.', '.$model.'?->'.$field->definition->name.'?->value)'
             : 'old('.$name.', '.$model.'?->'.$field->definition->name.')';
+    }
+
+    protected function renderMediaFormField(ResolvedField $field): string
+    {
+        $name = $field->definition->name;
+
+        return $this->renderer->renderSub($this->stubPath.'/form/media.stub', [
+            'name' => $name,
+            'label' => $this->langKey($name),
+            'span' => strval($field->form['colSpan'] ?? 6),
+            'inputName' => $field->definition->multiple ? $name.'[]' : $name,
+            'multiple' => $field->definition->multiple ? 'multiple' : '',
+            'accept' => $field->definition->type === 'image' ? 'image/*' : '',
+            'current' => $this->mediaCurrentBlock($field),
+            'help' => $field->form['help'] !== null
+                ? '<p class="mt-1 text-sm text-gray-500">'.e(strval($field->form['help'])).'</p>'
+                : '',
+        ]);
+    }
+
+    protected function mediaCurrentBlock(ResolvedField $field): string
+    {
+        $name = $field->definition->name;
+        $model = '$'.$this->module->variable;
+        $image = $field->definition->type === 'image' ? 'true' : 'false';
+
+        if ($field->definition->multiple) {
+            return '    @foreach (('.$model.'?->'.$name.' ?? []) as $path)
+        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.'])</div>
+    @endforeach
+';
+        }
+
+        return '    @if ('.$model.'?->'.$name.')
+        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => '.$model.'->'.$name.', \'image\' => '.$image.'])</div>
+    @endif
+';
+    }
+
+    protected function mediaCellContent(ResolvedField $field): string
+    {
+        $name = $field->definition->name;
+        $model = '$'.$this->module->variable;
+        $image = $field->definition->type === 'image' ? 'true' : 'false';
+
+        if ($field->definition->multiple) {
+            return '@foreach (('.$model.'->'.$name.' ?? []) as $path)
+            @include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.'])
+        @endforeach';
+        }
+
+        return '@include(\'craft.partials.media\', [\'path\' => '.$model.'->'.$name.', \'image\' => '.$image.'])';
     }
 
     protected function renderTranslatableFormField(ResolvedField $field): string
@@ -711,6 +834,16 @@ PHP);
         $model = '$'.$this->module->variable;
         $name = $field->definition->name;
 
+        if ($field->type->isMedia()) {
+            $image = $field->definition->type === 'image' ? 'true' : 'false';
+
+            if ($field->definition->multiple) {
+                return '@foreach (('.$model.'->'.$name." ?? []) as \$path)\n                @include('craft.partials.media', ['path' => \$path, 'image' => ".$image."])\n            @endforeach";
+            }
+
+            return "@include('craft.partials.media', ['path' => ".$model.'->'.$name.", 'image' => ".$image.'])';
+        }
+
         if ($field->translatable) {
             $translation = $model.'->getTranslation('.var_export($name, true).')';
 
@@ -814,14 +947,66 @@ it('restores a %variable%', function () {
 PHP);
         }
 
+        $mediaFields = $this->mediaFields();
+
+        $imports = '';
+        $mediaSetup = '';
+        $createMediaAssertions = '';
+        $updateMediaAssertions = '';
+
+        if ($mediaFields !== []) {
+            $imports = "use Illuminate\\Http\\UploadedFile;\nuse Illuminate\\Support\\Facades\\Storage;\n";
+            $mediaSetup = "    Storage::fake('public');\n";
+
+            $createLines = ["\n    \$".$module->variable.' = '.$module->module.'::firstOrFail();'];
+
+            foreach ($mediaFields as $field) {
+                $name = $field->definition->name;
+
+                if ($field->definition->multiple) {
+                    $createLines[] = '    expect($'.$module->variable.'->'.$name.')->toHaveCount(2);';
+                    $createLines[] = '    foreach ($'.$module->variable.'->'.$name.' as $path) {';
+                    $createLines[] = "        Storage::disk('public')->assertExists(\$path);";
+                    $createLines[] = '    }';
+                } else {
+                    $createLines[] = '    expect($'.$module->variable.'->'.$name.')->not->toBeNull();';
+                    $createLines[] = "    Storage::disk('public')->assertExists(\$".$module->variable.'->'.$name.');';
+                }
+            }
+
+            $createMediaAssertions = implode("\n", $createLines);
+
+            $updateLines = [];
+
+            foreach ($mediaFields as $field) {
+                $name = $field->definition->name;
+
+                if ($field->definition->multiple) {
+                    $updateLines[] = '    expect($'.$module->variable.'->fresh()->'.$name.')->toHaveCount(2);';
+                    $updateLines[] = '    foreach ($'.$module->variable.'->fresh()->'.$name.' as $path) {';
+                    $updateLines[] = "        Storage::disk('public')->assertExists(\$path);";
+                    $updateLines[] = '    }';
+                } else {
+                    $updateLines[] = '    expect($'.$module->variable.'->fresh()->'.$name.')->not->toBeNull();';
+                    $updateLines[] = "    Storage::disk('public')->assertExists(\$".$module->variable.'->fresh()->'.$name.');';
+                }
+            }
+
+            $updateMediaAssertions = "\n".implode("\n", $updateLines);
+        }
+
         return [
             'module' => $module->module,
             'variable' => $module->variable,
             'pluralSnake' => $this->pluralSnake(),
             'permission' => $this->permissionPrefix(),
+            'imports' => $imports,
+            'mediaSetup' => $mediaSetup,
             'clientSetup' => implode("\n", array_values($setup)),
             'createPayload' => $this->testPayloadLines(false),
             'updatePayload' => $this->testPayloadLines(true),
+            'createMediaAssertions' => $createMediaAssertions,
+            'updateMediaAssertions' => $updateMediaAssertions,
             'updateAssertion' => $updateAssertion,
             'restoreTest' => $restoreTest,
         ];

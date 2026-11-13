@@ -237,7 +237,7 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
 | **select** (من مصفوفة) | string | select | نص | بدون Enum |
 | **multiselect** / **tags** | json | checkboxes / tags-input | عدد | |
 | **email** / **phone** / **url** / **password** | varchar | inputs مخصصة | قيمة | phone بتحقق عربي اختياري |
-| **image** / **file** | — (medialibrary) | upload + preview | thumbnail | يحتاج موديول الوسائط |
+| **image** / **file** | varchar (أو json مع `multiple`) | upload + preview | thumbnail / اسم الملف | تخزين dependency-free على قرص `public` |
 | **relation** | FK حسب العلاقة | select / multiselect | اسم العرض | انظر جدول العلاقات |
 | **color** | char(7) | color picker | نقطة لون | |
 | **json** | json | key-value editor | — | |
@@ -301,6 +301,44 @@ fields:
 - البحث/الفرز/الفلترة تُعطّل تلقائيًا لهذه الحقول؛ استخدم حقلًا عاديًا للبحث.
 - الحقل يبقى `nullable` على مستوى قاعدة البيانات حتى لو كانت اللغة الافتراضية
   مطلوبة؛ التحقق يتم في طبقة الطلب.
+
+### 5.2 حقول الوسائط (`image` / `file`)
+
+لا يحتاج CraftPanel إلى `spatie/laravel-medialibrary`؛ الرفع والتخزين والحذف
+كلها مولّدة اعتمادًا على Laravel فقط:
+
+```yaml
+fields:
+  - name: cover
+    type: image            # صورة واحدة
+    rules: [required, max:2048]
+    list: {show: true}
+
+  - name: attachments
+    type: file
+    multiple: true         # مصفوفة JSON من المسارات
+    nullable: true
+```
+
+ما يولّده CraftPanel:
+
+| الطبقة | الناتج |
+|---|---|
+| الترحيل | `string('cover')->nullable()` لصورة واحدة، و`json('attachments')->nullable()` مع `multiple: true`. |
+| النموذج | cast `'attachments' => 'array'` + `App\Models\Concerns\HasMediaFields` مع `mediaFields()`. |
+| الـ concern | يحذف الملفات من قرص `public` عند الحذف النهائي فقط (force delete)، ويحتفظ بها مع soft deletes. |
+| المساعد | `App\Support\MediaStore` (`store`, `storeMany`, `delete`, `deleteMany`, `url`, `name`) — بلا أي حزمة خارجية. |
+| قواعد الطلب | في livewire/blade: `image` أو `file` مع حد أقصى افتراضي (2MB للصور، 10MB للملفات)؛ في API: مسار نصي `string`. الحقل المطلوب يصبح `nullable` عند التعديل. |
+| الواجهة | `enctype="multipart/form-data"` تلقائيًا في blade، ومعاينة الملفات الحالية، و`multiple` للمصفوفات. |
+| الـ API | يستقبل ويعيد مسارات مخزّنة كنصوص (أو مصفوفة نصوص)، ولا يولّد واجهة رفع. |
+| الاختبارات | `Storage::fake('public')` + ملف PNG حقيقي صغير (بدون الحاجة إلى GD) للتأكد من الرفع والحذف. |
+
+قيود مقصودة:
+
+- `multiple` مسموح فقط على `image` و`file`.
+- الأعمدة تبقى `nullable` على مستوى قاعدة البيانات؛ اشتراط الرفع قاعدة طلب.
+- البحث/الفرز/الفلترة تُعطّل تلقائيًا لحقول الوسائط.
+- شغّل `php artisan storage:link` مرة واحدة بعد التوليد ليصل المتصفح إلى الملفات.
 
 ## 6. أوامر الـ CLI (عقد الواجهة للمطور)
 

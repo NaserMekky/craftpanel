@@ -37,6 +37,7 @@ it('creates a {{ variable }}', function () {
         ->assertJsonPath('data.id', {{ module }}::first()->id);
 
     expect({{ module }}::count())->toBe(1);
+{{ createMediaAssertions }}
 });
 
 it('updates a {{ variable }}', function () {

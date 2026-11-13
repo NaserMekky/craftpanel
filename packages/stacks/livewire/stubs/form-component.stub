@@ -3,13 +3,13 @@
 namespace App\Livewire\{{ pluralStudly }};
 
 use App\Models\{{ module }};
-use Livewire\Attributes\Layout;
+{{ mediaImport }}use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('craft.layouts.app')]
 class Form extends Component
 {
-    public ?{{ module }} ${{ variable }} = null;
+{{ mediaTrait }}    public ?{{ module }} ${{ variable }} = null;
 {{ props }}
     public function mount(?{{ module }} ${{ variable }} = null): void
     {
@@ -42,10 +42,13 @@ class Form extends Component
         // assignment calls need the pivot fields stripped.
         $validated = $this->validate();
 
+        $data = collect($validated)->except({{ pivotExcept }})->all();
+{{ mediaSaveLines }}
+
         if ($this->{{ variable }} !== null) {
-            $this->{{ variable }}->update(collect($validated)->except({{ pivotExcept }})->all());
+            $this->{{ variable }}->update($data);
         } else {
-            $this->{{ variable }} = {{ module }}::create(collect($validated)->except({{ pivotExcept }})->all());
+            $this->{{ variable }} = {{ module }}::create($data);
         }
 {{ syncLines }}
         session()->flash('craft.message', __('craft/{{ pluralSnake }}.flash_saved'));

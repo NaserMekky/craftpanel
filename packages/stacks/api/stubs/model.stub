@@ -13,7 +13,7 @@ class {{ module }} extends Model
     protected $fillable = [
 {{ fillableLines }}
     ];
-{{ castsBlock }}{{ relationMethods }}
+{{ castsBlock }}{{ relationMethods }}{{ mediaMethods }}
     // @craft:custom start
     // Anything you write between these markers survives `php artisan craft:generate`.
     // @craft:custom end

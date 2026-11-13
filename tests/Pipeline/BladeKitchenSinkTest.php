@@ -121,7 +121,7 @@ it('builds a controller with search, filters, sorting and soft deletes', functio
         ->toContain("'allTags' => \App\Models\Tag::orderBy('name')->get(),")
         ->toContain("->with(['client', 'tags'])")
         ->toContain('$project->tags()->sync(array_map(\'intval\', $validated[\'tags\'] ?? []));')
-        ->toContain('collect($validated)->except([\'tags\'])');
+        ->toContain("collect(\$validated)->except(['tags', 'cover', 'attachments'])");
 });
 
 it('generates resourceful routes and a withTrashed restore route', function () {

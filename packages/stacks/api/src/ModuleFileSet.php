@@ -6,6 +6,7 @@ use CraftPanel\Codegen\BuildsModuleCode;
 use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Plan\FileOperation;
 use CraftPanel\Render\StubRenderer;
+use CraftPanel\Resolve\ResolvedField;
 use CraftPanel\Resolve\ResolvedModule;
 use Illuminate\Support\Str;
 
@@ -453,6 +454,35 @@ it('restores a %variable%', function () {
 PHP)."\n";
         }
 
+        $mediaFields = array_values(array_filter(
+            $module->fields,
+            static fn (ResolvedField $field): bool => $field->type->isMedia(),
+        ));
+
+        $createMediaAssertions = '';
+
+        if ($mediaFields !== []) {
+            $lines = ["\n    \$".$module->variable.' = '.$module->module.'::firstOrFail();'];
+
+            foreach ($mediaFields as $field) {
+                $name = $field->definition->name;
+
+                if ($field->definition->multiple) {
+                    $lines[] = '    expect($'.$module->variable.'->'.$name.')->toBe(['
+                        .var_export('uploads/'.$name.'-1.'.($field->definition->type === 'image' ? 'png' : 'pdf'), true)
+                        .', '
+                        .var_export('uploads/'.$name.'-2.'.($field->definition->type === 'image' ? 'png' : 'pdf'), true)
+                        .']);';
+                } else {
+                    $lines[] = '    expect($'.$module->variable.'->'.$name.')->toBe('
+                        .var_export('uploads/'.$name.'-1.'.($field->definition->type === 'image' ? 'png' : 'pdf'), true)
+                        .');';
+                }
+            }
+
+            $createMediaAssertions = implode("\n", $lines);
+        }
+
         return [
             'module' => $module->module,
             'variable' => $module->variable,
@@ -461,6 +491,7 @@ PHP)."\n";
             'clientSetup' => $setup === [] ? '' : implode("\n", array_values($setup))."\n\n",
             'createPayload' => $this->testPayloadLines(false),
             'updatePayload' => $this->testPayloadLines(true),
+            'createMediaAssertions' => $createMediaAssertions,
             'updateAssertion' => $updateAssertion,
             'restoreTest' => $restoreTest,
         ];

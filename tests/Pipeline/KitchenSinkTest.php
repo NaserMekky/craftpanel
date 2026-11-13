@@ -179,6 +179,10 @@ it('writes the expected file set for every module and the project', function () 
         'lang/ar/craft/global.php',
         // Content translations
         'app/Models/Concerns/HasTranslations.php',
+        // Media Library
+        'app/Models/Concerns/HasMediaFields.php',
+        'app/Support/MediaStore.php',
+        'resources/views/craft/partials/media.blade.php',
         // Reports Lite
         'app/Http/Controllers/ReportController.php',
         'resources/views/craft/reports/index.blade.php',
@@ -281,11 +285,16 @@ it('builds models with relations, casts, fillable and soft deletes', function ()
         ->toContain('class Project extends Model')
         ->toContain('use HasFactory;')
         ->toContain('use SoftDeletes;')
+        ->toContain('use HasMediaFields;')
         ->toContain("protected \$table = 'projects';")
         ->toContain("'name',")
         ->toContain("'budget',")
+        ->toContain("'cover',")
+        ->toContain("'attachments',")
         ->toContain("'client_id',")
         ->toContain("'status' => \App\Enums\ProjectStatus::class,")
+        ->toContain("'attachments' => 'array',")
+        ->toContain('public function mediaFields(): array')
         ->not->toContain("'is_active'"); // belongs to Client, not Project
 
     // Relations.
@@ -405,7 +414,7 @@ it('keeps pivot fields out of mass assignment but still syncs them', function ()
 
     expect($form)
         ->toContain('$validated = $this->validate();')
-        ->toContain("collect(\$validated)->except(['tags'])->all()")
+        ->toContain("collect(\$validated)->except(['tags', 'cover', 'attachments'])->all()")
         ->toContain("->sync(array_map('intval', \$validated['tags'] ?? []))");
 });
 
@@ -522,8 +531,15 @@ it('generates validation rules for every required column', function () {
         ->toContain("'status' => ['required', 'string', 'in:planning,active,on_hold,done,cancelled']")
         ->toContain("'client_id' => ['required', 'integer', 'exists:clients,id']")
         ->toContain("'budget' => ['nullable', 'numeric']")
+        ->toContain("'cover' => ['required', 'image', 'max:2048']")
+        ->toContain("'attachments' => ['nullable', 'array']")
+        ->toContain("'attachments.*' => ['file', 'max:10240']")
         ->toContain("'tags' => ['present', 'array']")
         ->toContain("'tags.*' => ['integer', 'exists:tags,id']");
+
+    $update = file_get_contents($this->outputDir.'/app/Http/Requests/UpdateProjectRequest.php');
+
+    expect($update)->toContain("'cover' => ['nullable', 'image', 'max:2048']");
 });
 
 it('regenerates idempotently with stable migration names', function () {

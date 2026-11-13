@@ -373,7 +373,39 @@ one input per locale. Search, sort and filter are disabled for translatable
 fields; use a plain column for those. The API resource returns the raw locale
 map. `translatable` cannot be combined with `unique`.
 
-## 11. Regenerate safely
+## 11. Media fields (images and files)
+
+`image` and `file` fields need no extra package: CraftPanel generates the
+storage helper, the model concern and the upload UI itself.
+
+```yaml
+fields:
+  - name: cover
+    type: image
+    rules: [required, max:2048]
+    list: {show: true}
+
+  - name: attachments
+    type: file
+    multiple: true          # stored as a JSON array of paths
+    nullable: true
+```
+
+| Piece | What is generated |
+|---|---|
+| Migration | `string('cover')->nullable()`, or `json('attachments')->nullable()` with `multiple: true`. |
+| Model | `'attachments' => 'array'` cast plus `App\Models\Concerns\HasMediaFields` (`mediaFields()`, deletes files on force delete only). |
+| Helper | `App\Support\MediaStore` — `store`, `storeMany`, `delete`, `deleteMany`, `url`, `name`, on the `public` disk. |
+| Livewire / Blade | Real upload inputs, `enctype`, existing-file previews and replace-on-save. |
+| API | Accepts and returns stored path strings (or an array of them); no upload UI. |
+| Rules | `image`/`file` with 2 MB / 10 MB defaults for the visual stacks, `string` for the API. Required on create, nullable on update. |
+
+Search, sort and filter are disabled for media columns. Generated tests use
+`Storage::fake('public')` and a real 1×1 PNG, so GD is not required. Run
+`php artisan storage:link` once after generation so the browser can reach the
+uploaded files.
+
+## 12. Regenerate safely
 
 CraftPanel classifies every file it writes:
 
@@ -400,7 +432,7 @@ and files left behind by removed modules. Pass `--json` for CI or tooling.
 `.craft/manifest.json`, so regenerating on a later day does not create duplicate
 migrations.
 
-## 12. Themes and locales
+## 13. Themes and locales
 
 The theme owns only Blade views and CSS; switching it never changes generated
 PHP:
@@ -419,7 +451,7 @@ blueprint) and Arabic flash messages. `locales`/`default_locale` in
 `craft.yaml` control the generated translation files and the per-locale inputs
 of `translatable` fields.
 
-## 13. Tests
+## 14. Tests
 
 Every module gets a Pest feature test (list, create, update, delete, restore,
 guest handling) using `RefreshDatabase` and `CraftTestSupport`. When reports

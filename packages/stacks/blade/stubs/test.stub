@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\{{ module }};
-use Illuminate\Foundation\Testing\RefreshDatabase;
+{{ imports }}use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Craft\CraftTestSupport;
 
 uses(RefreshDatabase::class);
@@ -29,7 +29,7 @@ it('shows the create form', function () {
 });
 
 it('creates a {{ variable }}', function () {
-{{ clientSetup }}
+{{ mediaSetup }}{{ clientSetup }}
 
     $this->actingAs(CraftTestSupport::user('{{ permission }}.create'))
         ->post(route('craft.{{ pluralSnake }}.store'), [
@@ -38,18 +38,19 @@ it('creates a {{ variable }}', function () {
         ->assertRedirect(route('craft.{{ pluralSnake }}.index'));
 
     expect({{ module }}::count())->toBe(1);
+{{ createMediaAssertions }}
 });
 
 it('updates a {{ variable }}', function () {
     ${{ variable }} = {{ module }}::factory()->create();
-{{ clientSetup }}
+{{ mediaSetup }}{{ clientSetup }}
 
     $this->actingAs(CraftTestSupport::user('{{ permission }}.update'))
         ->put(route('craft.{{ pluralSnake }}.update', ${{ variable }}), [
 {{ updatePayload }}
         ])
         ->assertRedirect(route('craft.{{ pluralSnake }}.index'));
-{{ updateAssertion }}
+{{ updateAssertion }}{{ updateMediaAssertions }}
 });
 
 it('deletes a {{ variable }}', function () {

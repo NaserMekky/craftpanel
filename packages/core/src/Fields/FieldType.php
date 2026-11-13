@@ -19,6 +19,6 @@ final class FieldType
 
     public function isMedia(): bool
     {
-        return $this->dbType === null;
+        return in_array($this->name, ['image', 'file'], true);
     }
 }

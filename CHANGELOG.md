@@ -113,6 +113,19 @@ runtime dependency.
   and a generated Pest test. The validator rejects unknown modules/fields,
   non-date fields, duplicate sources, invalid colours and locale mismatches
   with file/line errors. The `api` stack ignores the calendar.
+- **Media Library** — `image` and `file` fields are dependency-free: no
+  `spatie/laravel-medialibrary`. A single file stores a nullable path string; add
+  `multiple: true` to store a JSON array of paths. The generator writes an
+  `App\Support\MediaStore` helper (`store`, `storeMany`, `delete`, `deleteMany`,
+  `url`, `name`) backed by the Laravel `public` disk and a
+  `App\Models\Concerns\HasMediaFields` concern that removes files on force
+  delete only. Livewire and Blade get real upload inputs, `enctype`, existing
+  previews and replace-on-save behaviour; the API accepts and returns stored
+  path strings. Request rules use `image`/`file` (with 2 MB / 10 MB defaults)
+  for the visual stacks and `string` for the API, required on create and
+  nullable on update. Search, sort and filter are disabled for media columns.
+  Generated tests use `Storage::fake('public')` and a real 1×1 PNG (no GD
+  needed). Run `php artisan storage:link` after generation.
 - **Impersonation** — set `project.impersonation: true` and the
   `livewire`/`blade` stacks generate a support tool: a user picker at
   `craft/impersonation`, session-backed start/stop actions, an amber banner in

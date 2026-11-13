@@ -43,6 +43,17 @@ trait BuildsModuleCode
         return false;
     }
 
+    protected function hasMediaFields(): bool
+    {
+        foreach ($this->module->fields as $field) {
+            if ($field->type->isMedia()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // ── Migration ─────────────────────────────────────────────────────────
 
     protected function migrationData(): array
@@ -119,6 +130,11 @@ trait BuildsModuleCode
             $traits[] = 'HasTranslations';
         }
 
+        if ($this->hasMediaFields()) {
+            $imports[] = 'App\\Models\\Concerns\\HasMediaFields';
+            $traits[] = 'HasMediaFields';
+        }
+
         $fillable = [];
 
         foreach ($this->module->fields as $field) {
@@ -163,7 +179,25 @@ trait BuildsModuleCode
             'fillableLines' => implode("\n", $fillable),
             'castsBlock' => $casts === [] ? '' : "\n    protected \$casts = [\n".implode("\n", $casts)."\n    ];\n",
             'relationMethods' => $relationBlock,
+            'mediaMethods' => $this->mediaMethods(),
         ];
+    }
+
+    protected function mediaMethods(): string
+    {
+        if (! $this->hasMediaFields()) {
+            return '';
+        }
+
+        $names = implode(', ', array_map(
+            static fn (ResolvedField $field): string => var_export($field->definition->name, true),
+            array_values(array_filter(
+                $this->module->fields,
+                static fn (ResolvedField $field): bool => $field->type->isMedia(),
+            )),
+        ));
+
+        return "\n    /**\n     * Media columns cleaned up when the model is force-deleted.\n     *\n     * @return list<string>\n     */\n    public function mediaFields(): array\n    {\n        return [".$names."];\n    }\n";
     }
 
     /**
@@ -329,17 +363,65 @@ trait BuildsModuleCode
                 'class' => 'Update'.$this->module->module.'Request',
                 'module' => $this->permissionPrefix(),
                 'ability' => 'update',
-                'rulesLines' => $this->requestRules(),
+                'rulesLines' => $this->requestRules(update: true),
             ],
         ];
     }
 
-    protected function requestRules(): string
+    protected function requestRules(bool $update = false, bool $livewire = false): string
     {
         $lines = [];
 
         foreach ($this->module->fields as $field) {
             if ($field->migrationLine === null && ! $field->type->isRelation) {
+                continue;
+            }
+
+            if ($field->type->isMedia()) {
+                $name = $field->definition->name;
+                $required = in_array('required', $field->definition->rules, true) && ! $update;
+
+                $requiredRule = match (true) {
+                    $required && $livewire => '$this->'.$this->module->variable." ? 'nullable' : 'required'",
+                    $required => "'required'",
+                    default => "'nullable'",
+                };
+
+                $custom = array_values(array_filter(
+                    $field->definition->rules,
+                    static fn (string $rule): bool => ! in_array($rule, ['required', 'nullable'], true),
+                ));
+
+                if ($this->uploadsSupported()) {
+                    $typeRule = $field->definition->type === 'image' ? 'image' : 'file';
+                    $defaultMax = $field->definition->type === 'image' ? 'max:2048' : 'max:10240';
+                } else {
+                    // JSON clients send a stored path; uploads are handled by
+                    // the client. The visual stacks validate the actual file.
+                    $typeRule = 'string';
+                    $defaultMax = 'max:2048';
+                }
+
+                $valueRules = array_values(array_unique(array_merge(
+                    [$typeRule],
+                    $custom !== [] ? $custom : [$defaultMax],
+                )));
+
+                $valueLiterals = array_map(
+                    static fn (string $rule): string => var_export($rule, true),
+                    $valueRules,
+                );
+
+                if ($field->definition->multiple) {
+                    $lines[] = '            '.var_export($name, true)
+                        .' => ['.$requiredRule.", 'array'],";
+                    $lines[] = '            '.var_export($name.'.*', true)
+                        .' => ['.implode(', ', $valueLiterals).'],';
+                } else {
+                    $lines[] = '            '.var_export($name, true)
+                        .' => ['.$requiredRule.', '.implode(', ', $valueLiterals).'],';
+                }
+
                 continue;
             }
 
@@ -446,6 +528,10 @@ trait BuildsModuleCode
 
     protected function factoryValue(ResolvedField $field): string
     {
+        if ($field->type->isMedia()) {
+            return $field->definition->multiple ? '[]' : 'null';
+        }
+
         if ($field->translatable) {
             $values = [];
 
@@ -555,6 +641,12 @@ trait BuildsModuleCode
 
     protected function testValue(ResolvedField $field): string
     {
+        if ($field->type->isMedia()) {
+            return $field->definition->multiple
+                ? '['.$this->mediaTestValue($field, 1).', '.$this->mediaTestValue($field, 2).']'
+                : $this->mediaTestValue($field);
+        }
+
         if ($field->translatable) {
             $values = [];
 
@@ -580,6 +672,27 @@ trait BuildsModuleCode
             'enum', 'select' => var_export($field->definition->options[0] ?? '', true),
             default => "'A test value'",
         };
+    }
+
+    protected function uploadsSupported(): bool
+    {
+        return in_array($this->stack->name(), ['blade', 'livewire'], true);
+    }
+
+    protected function mediaTestValue(ResolvedField $field, int $index = 1): string
+    {
+        $name = $field->definition->name.'-'.$index;
+
+        if (! $this->uploadsSupported()) {
+            return var_export('uploads/'.$name.'.'.($field->definition->type === 'image' ? 'png' : 'pdf'), true);
+        }
+
+        if ($field->definition->type === 'image') {
+            // A real 1×1 PNG so the `image` rule passes without needing GD.
+            return "UploadedFile::fake()->createWithContent('".$name.".png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='))";
+        }
+
+        return "UploadedFile::fake()->create('".$name.".pdf', 100, 'application/pdf')";
     }
 
     // ── Shared test / relation helpers ─────────────────────────────────────
@@ -634,15 +747,21 @@ trait BuildsModuleCode
         $changed = $updated ? $this->firstUpdatableField()?->definition->name : null;
 
         foreach ($this->module->fields as $field) {
-            if ($field->migrationLine === null || $field->nullable) {
+            if ($field->migrationLine === null || ($field->nullable && ! $field->type->isMedia())) {
                 continue;
             }
 
             $name = $field->definition->name;
 
-            $value = $changed === $name
-                ? "'Updated value'"
-                : $this->testValue($field);
+            if ($field->type->isMedia()) {
+                $value = $field->definition->multiple
+                    ? '['.$this->mediaTestValue($field, 1).', '.$this->mediaTestValue($field, 2).']'
+                    : $this->mediaTestValue($field);
+            } else {
+                $value = $changed === $name
+                    ? "'Updated value'"
+                    : $this->testValue($field);
+            }
 
             $lines[] = '            '.var_export($name, true).' => '.$value.',';
         }

@@ -3,7 +3,7 @@
 use App\Livewire\{{ pluralStudly }}\Form;
 use App\Livewire\{{ pluralStudly }}\Table;
 use App\Models\{{ module }};
-use Illuminate\Foundation\Testing\RefreshDatabase;
+{{ imports }}use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Craft\CraftTestSupport;
 
@@ -24,7 +24,7 @@ it('shows the create form', function () {
 });
 
 it('creates a {{ variable }}', function () {
-{{ clientSetup }}
+{{ mediaSetup }}{{ clientSetup }}
 
     Livewire::actingAs(CraftTestSupport::user('{{ permission }}.create'))
         ->test(Form::class)
@@ -34,16 +34,17 @@ it('creates a {{ variable }}', function () {
         ->assertRedirect(route('craft.{{ pluralSnake }}.index'));
 
     expect({{ module }}::count())->toBe(1);
+{{ createMediaAssertions }}
 });
 
 it('updates a {{ variable }}', function () {
     ${{ variable }} = {{ module }}::factory()->create();
-
+{{ mediaSetup }}
     Livewire::actingAs(CraftTestSupport::user('{{ permission }}.update'))
         ->test(Form::class, ['{{ variable }}' => ${{ variable }}])
         ->call('save')
         ->assertHasNoErrors();
-
+{{ updateMediaAssertions }}
     expect(${{ variable }}->fresh())->not->toBeNull();
 });
 

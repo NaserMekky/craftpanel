@@ -71,6 +71,21 @@ fields:
     form: {colSpan: 12}
     label: {en: Description, ar: الوصف}
 
+  - name: cover
+    type: image
+    rules: [required, max:2048]
+    list: {show: true}
+    form: {colSpan: 6}
+    label: {en: Cover image, ar: صورة الغلاف}
+
+  - name: attachments
+    type: file
+    multiple: true
+    nullable: true
+    list: {show: true}
+    form: {colSpan: 12}
+    label: {en: Attachments, ar: المرفقات}
+
 relations:
   - type: belongsTo
     related: Client

@@ -210,6 +210,7 @@
                             <div class="checks">
                                 <label><input type="checkbox" wire:model="module.fields.{{ $index }}.nullable"> nullable</label>
                                 <label><input type="checkbox" wire:model="module.fields.{{ $index }}.translatable"> translatable</label>
+                                <label><input type="checkbox" wire:model="module.fields.{{ $index }}.multiple"> multiple (media)</label>
                                 <label><input type="checkbox" wire:model="module.fields.{{ $index }}.show"> show in table</label>
                                 <label><input type="checkbox" wire:model="module.fields.{{ $index }}.searchable"> searchable</label>
                                 <label><input type="checkbox" wire:model="module.fields.{{ $index }}.sortable"> sortable</label>

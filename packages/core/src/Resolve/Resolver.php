@@ -96,7 +96,9 @@ final class Resolver
             type: $type,
             nullable: $nullable,
             translatable: $field->translatable,
-            cast: $field->translatable ? "'array'" : $this->registry->castFor($field, $enumClass),
+            cast: $field->translatable || ($type->isMedia() && $field->multiple)
+                ? "'array'"
+                : $this->registry->castFor($field, $enumClass),
             list: $this->resolveListConfig($field, $type, $field->translatable),
             form: $this->resolveFormConfig($field, $type),
             label: $this->resolveLabels($field),
@@ -144,6 +146,10 @@ final class Resolver
 
         $list = $field->list;
 
+        // Translation maps and media paths are not plain SQL scalars, so they
+        // cannot take part in the table's search, sort or filter helpers.
+        $opaque = $translatable || $type->isMedia();
+
         $show = $list['show'] ?? ! in_array($field->type, $longTypes, true);
         $sortable = $list['sortable'] ?? in_array($field->type, $sortableTypes, true);
         $filterTypes = ['enum', 'select', 'boolean'];
@@ -154,9 +160,9 @@ final class Resolver
             'show' => boolval($show),
             // A JSON translation map cannot be searched, sorted or filtered
             // with a plain SQL comparison.
-            'searchable' => $translatable ? false : boolval($list['searchable'] ?? false),
-            'sortable' => $translatable ? false : boolval($sortable),
-            'filter' => $translatable ? false : boolval($filter),
+            'searchable' => $opaque ? false : boolval($list['searchable'] ?? false),
+            'sortable' => $opaque ? false : boolval($sortable),
+            'filter' => $opaque ? false : boolval($filter),
             'badge' => boolval($badge),
         ];
     }
@@ -210,6 +216,15 @@ final class Resolver
             // The translation map lives in one JSON column; requiredness is
             // enforced per-locale by the request rules, not by the schema.
             return '$table->json('.var_export($field->name, true).')->nullable();';
+        }
+
+        if ($type->isMedia()) {
+            // Media columns always stay nullable: a required upload is a
+            // request rule, not a database constraint, so factories and
+            // partial updates can still omit the file.
+            return $field->multiple
+                ? '$table->json('.var_export($field->name, true).')->nullable();'
+                : '$table->string('.var_export($field->name, true).')->nullable();';
         }
 
         if ($type->dbType === null || $type->isRelation) {
