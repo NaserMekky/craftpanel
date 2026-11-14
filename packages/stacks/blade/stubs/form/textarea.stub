@@ -5,7 +5,8 @@
     <textarea
         id="{{ name }}"
         name="{{ name }}"
-        rows="5"
+        rows="{{ rows }}"
+        {{ placeholder }}
         class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
     >{{ old('{{ name }}', ${{ model }}?->{{ name }}) }}</textarea>
 {{ help }}

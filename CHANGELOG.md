@@ -44,6 +44,10 @@ runtime dependency.
   columns), `morphOne`, `morphMany`, `morphTo`, `morphToMany` and
   `morphedByMany`. Polymorphic pivot tables are generated once from the
   `morphToMany` owner, and `through` modules are validated up front.
+  `belongsToMany`/`morphToMany` pivot columns are editable in the generated
+  visual forms (checkbox + per-row pivot inputs), not just in the Builder.
+  Detail screens render read-only panels for reverse relations (`hasMany`,
+  `hasOne`, through, morph and many-to-many), eager-loaded by the controller.
 - **Soft deletes** — generated restore action, "show deleted" toggle and
   restore test, guarded by the `*.restore` permission.
 - **i18n** — bilingual labels and flash messages (EN/AR) with an RTL layout.
@@ -140,8 +144,13 @@ runtime dependency.
 - **UI Builder (Phase 2)** — `craftpanel/ui-builder` ships a local Livewire
   app at `/craft-builder` (`php artisan craft:ui`, `--serve`). It creates and
   edits `craft/modules/*.yaml` and `craft.yaml`, previews the exact YAML it
-  writes, validates before saving, and runs generation from the UI. It is
-  disabled outside the `local` environment unless `CRAFT_BUILDER_ENABLED=true`.
+  writes, validates before saving, and runs generation from the UI. It
+  round-trips every relation type plus `through`, `unique`, `help`,
+  `placeholder`, `rows` and module `navigation`, and renaming a module moves
+  its YAML file. It is disabled outside the `local` environment unless
+  `CRAFT_BUILDER_ENABLED=true`.
+- **Form hints** — `form.placeholder`, `form.help` and `form.rows` are
+  generated on text inputs, textareas and translatable controls.
 - **Safe regeneration** — generated/hybrid/user file classification, custom
   region preservation, conflict detection with `.bak` backups, stable migration
   timestamps across runs.
@@ -163,15 +172,12 @@ runtime dependency.
 
 ### Known limitations
 
-- `unique` fields are enforced with an update-safe `Rule::unique(...)->ignore()`
-  in FormRequests and Livewire forms; factories use `fake()->unique()`.
-  Pivot data is exposed on the model and editable in the UI Builder, but not
-  yet editable in the generated visual forms.
+- Reverse relation panels are read-only; add/edit stays with the related
+  module's own screens. Livewire links a related record to its index because
+  the Livewire stack has no show page (Blade links to the show page).
 - One stack per project; the `filament` and `inertia` stacks are planned for
   later phases. The `api` stack is headless: it ships no UI, auth screens or
   token-management endpoints (issue tokens from your own code).
-- The UI Builder does not rename modules or edit `navigation`, `unique`,
-  `help`, `placeholder` or `rows` yet (existing values are preserved).
 - Reports Lite renders only on the `livewire` and `blade` stacks; the `api`
   stack has no JSON report endpoint yet. Charts are intentionally lightweight
   (no Chart.js), so there are no tooltips or client-side interactions.

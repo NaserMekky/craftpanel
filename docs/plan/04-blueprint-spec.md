@@ -123,11 +123,10 @@ fields:
     type: boolean
     default: false
     list: {show: true}
-relations:                # علاقات بدون حقول نموذج (تظهر كـ tabs داخلية)
+relations:                # علاقات بدون حقول نموذج (تظهر كألواح قراءة فقط في صفحة العرض)
   - type: hasMany
     related: Task
-    foreignKey: project_id
-    tab: {label: Tasks, order: 1}    # إدارة تفاصيل المهام داخل صفحة المشروع
+    foreignKey: project_id            # يظهر كقائمة مهام داخل صفحة المشروع
   - type: morphMany
     related: Comment
     name: comments

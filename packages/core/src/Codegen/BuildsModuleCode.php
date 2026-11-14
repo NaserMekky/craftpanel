@@ -2,6 +2,7 @@
 
 namespace CraftPanel\Codegen;
 
+use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Resolve\ResolvedField;
 use CraftPanel\Resolve\ResolvedModule;
 use Illuminate\Support\Str;
@@ -553,8 +554,21 @@ trait BuildsModuleCode
 
             $field = $relation->field ?? Str::camel(Str::pluralStudly($relation->related ?? ''));
 
-            $lines[] = '            '.var_export($field, true)." => ['present', 'array'],";
+            $lines[] = '            '.var_export($field, true)." => ['".($livewire ? 'present' : 'nullable')."', 'array'],";
             $lines[] = '            '.var_export($field.'.*', true)." => ['integer', 'exists:".$belongsToMany['relatedTable'].",id'],";
+
+            if (! $this->uploadsSupported()) {
+                continue;
+            }
+
+            foreach ($belongsToMany['pivotSchema'] ?? [] as $column) {
+                $rules = $column['type'] === 'integer'
+                    ? "['nullable', 'integer']"
+                    : "['nullable', 'string', 'max:255']";
+
+                $lines[] = '            '.var_export('pivotData.'.$field.'.*.'.$column['name'], true)
+                    .' => '.$rules.',';
+            }
         }
 
         return implode("\n", $lines);
@@ -825,6 +839,74 @@ trait BuildsModuleCode
     }
 
     /**
+     * The default display column for a related module.
+     */
+    protected function relatedDisplay(string $related): string
+    {
+        return $this->module->relatedDisplays[Str::studly($related)] ?? 'name';
+    }
+
+    /**
+     * Reverse relations rendered as read-only panels on detail screens.
+     *
+     * @return list<array{relation: RelationDefinition, name: string, related: string, display: string, pluralSnake: string, one: bool}>
+     */
+    protected function reverseRelations(): array
+    {
+        $panels = [];
+
+        $add = function (RelationDefinition $relation, bool $one, ?string $name = null) use (&$panels): void {
+            $related = Str::studly($relation->related ?? '');
+
+            $panels[] = [
+                'relation' => $relation,
+                'name' => $name ?? Str::camel($one ? $related : Str::pluralStudly($related)),
+                'related' => $related,
+                'display' => $relation->display ?? $this->relatedDisplay($related),
+                'pluralSnake' => Str::snake(Str::pluralStudly($related)),
+                'one' => $one,
+            ];
+        };
+
+        foreach ($this->module->hasMany as $relation) {
+            $add($relation, $relation->type === 'hasOne');
+        }
+
+        foreach ($this->module->through as $relation) {
+            $add($relation, $relation->type === 'hasOneThrough');
+        }
+
+        foreach ($this->module->morphMany as $relation) {
+            $add($relation, $relation->type === 'morphOne');
+        }
+
+        foreach ($this->module->morphToMany as $morph) {
+            $relation = $morph['relation'];
+            $add($relation, false, $relation->field ?? Str::camel(Str::pluralStudly($relation->related ?? '')));
+        }
+
+        foreach ($this->module->morphedByMany as $morph) {
+            $relation = $morph['relation'];
+            $add($relation, false, $relation->field ?? Str::camel(Str::pluralStudly($relation->related ?? '')));
+        }
+
+        return $panels;
+    }
+
+    /**
+     * Relations eager-loaded by detail screens (reverse panels included).
+     *
+     * @return list<string>
+     */
+    protected function showEagerLoadNames(): array
+    {
+        return array_values(array_unique(array_merge(
+            $this->eagerLoadNames(),
+            array_map(static fn (array $panel): string => $panel['name'], $this->reverseRelations()),
+        )));
+    }
+
+    /**
      * The belongsToMany field names submitted with the form.
      *
      * @return list<string>
@@ -840,6 +922,48 @@ trait BuildsModuleCode
         }
 
         return array_values(array_unique($fields));
+    }
+
+    /**
+     * Whether any visual pivot table exposes editable pivot columns.
+     */
+    protected function hasPivotData(): bool
+    {
+        foreach ($this->module->belongsToMany as $belongsToMany) {
+            if ($belongsToMany['withPivot'] !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Render a pivot schema as a PHP literal usable inside a Blade view.
+     *
+     * @param  list<array{name: string, type: string}>  $columns
+     */
+    protected function pivotColumnsLiteral(array $columns): string
+    {
+        $parts = [];
+
+        foreach ($columns as $column) {
+            $parts[] = "['name' => ".var_export($column['name'], true)
+                .", 'type' => ".var_export($column['type'], true).']';
+        }
+
+        return '['.implode(', ', $parts).']';
+    }
+
+    /**
+     * @param  list<array{name: string, type: string}>  $columns
+     */
+    protected function pivotNamesLiteral(array $columns): string
+    {
+        return '['.implode(', ', array_map(
+            static fn (array $column): string => var_export($column['name'], true),
+            $columns,
+        )).']';
     }
 
     /**

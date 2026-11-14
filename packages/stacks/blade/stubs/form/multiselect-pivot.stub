@@ -1,0 +1,64 @@
+@php
+    ${{ selectedVariable }} = array_map('intval', (array) old('{{ name }}', ${{ model }}?->{{ name }}?->pluck('id')->all() ?? []));
+    ${{ existingVariable }} = ${{ model }}?->{{ name }}?->mapWithKeys(fn ($item) => [$item->id => $item->pivot?->only({{ pivotNames }}) ?? []])->all() ?? [];
+@endphp
+
+<div data-craft-span="{{ span }}" class="craft-field col-span-12 sm:col-span-{{ span }}">
+    <span class="craft-label mb-1 block text-sm font-medium text-gray-700">{{ label }}</span>
+    <div class="overflow-x-auto rounded-lg border border-gray-200">
+        <table class="craft-pivot-table min-w-full divide-y divide-gray-200 text-sm">
+            <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <tr>
+                    <th class="px-3 py-2"></th>
+                    <th class="px-3 py-2">{{ \Illuminate\Support\Str::headline('{{ display }}') }}</th>
+                    @foreach ({{ pivotColumns }} as $column)
+                        <th class="px-3 py-2">{{ \Illuminate\Support\Str::headline($column['name']) }}</th>
+                    @endforeach
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 bg-white">
+                @forelse ({{ optionsVariable }} as {{ optionVariable }})
+                    <tr>
+                        <td class="px-3 py-2">
+                            <input
+                                type="checkbox"
+                                name="{{ name }}[]"
+                                value="{{ {{ optionVariable }}->id }}"
+                                @checked(in_array({{ optionVariable }}->id, ${{ selectedVariable }}, true))
+                                class="craft-checkbox h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                            >
+                        </td>
+                        <td class="px-3 py-2 text-gray-700">{{ {{ optionVariable }}->{{ display }} }}</td>
+                        @foreach ({{ pivotColumns }} as $column)
+                            <td class="px-3 py-2">
+                                @if ($column['type'] === 'integer')
+                                    <input
+                                        type="number"
+                                        name="pivotData[{{ name }}][{{ {{ optionVariable }}->id }}][{{ $column['name'] }}]"
+                                        value="{{ old('pivotData.{{ name }}.'.{{ optionVariable }}->id.'.'.$column['name'], ${{ existingVariable }}[{{ optionVariable }}->id][$column['name']] ?? '') }}"
+                                        class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    >
+                                @else
+                                    <input
+                                        type="text"
+                                        name="pivotData[{{ name }}][{{ {{ optionVariable }}->id }}][{{ $column['name'] }}]"
+                                        value="{{ old('pivotData.{{ name }}.'.{{ optionVariable }}->id.'.'.$column['name'], ${{ existingVariable }}[{{ optionVariable }}->id][$column['name']] ?? '') }}"
+                                        class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    >
+                                @endif
+                                @error('pivotData.{{ name }}.'.{{ optionVariable }}->id.'.'.$column['name']) <p class="craft-error mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            </td>
+                        @endforeach
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="{{ 2 + count({{ pivotColumns }}) }}" class="px-3 py-3 text-sm text-gray-400">—</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+{{ help }}
+    @error('{{ name }}') <p class="craft-error mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+    @error('{{ name }}.*') <p class="craft-error mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+</div>

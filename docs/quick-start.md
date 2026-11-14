@@ -129,6 +129,13 @@ php artisan craft:make Project --fields="name:string, status:enum?options=draft|
 See [the blueprint specification](plan/04-blueprint-spec.md) for every field
 type, relation and option.
 
+`belongsTo` and `belongsToMany` appear as form controls. On detail screens
+Blade renders a read-only card for every reverse relation (`hasMany`,
+`hasOne`, through, morph and many-to-many) with links to the related records;
+Livewire renders the same cards below the edit form and links to the related
+index. Pivot columns are editable inline for `belongsToMany`/`morphToMany`
+relations.
+
 ### Visual editing (optional)
 
 Prefer a UI? The bundled local builder edits the same files:

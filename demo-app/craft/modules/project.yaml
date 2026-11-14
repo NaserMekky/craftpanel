@@ -7,7 +7,7 @@ fields:
     type: string
     rules: [required, max:120]
     list: {show: true, searchable: true, sortable: true}
-    form: {colSpan: 6}
+    form: {colSpan: 6, placeholder: 'e.g. Website redesign', help: 'Shown in the panel header.'}
     label: {en: Project name, ar: اسم المشروع}
 
   - name: headline

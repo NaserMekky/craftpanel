@@ -10,15 +10,16 @@ final class ResolvedModule
     /**
      * @param  list<ResolvedField>  $fields
      * @param  list<array{relation: RelationDefinition, column: string, display: string, table: string, rule: string}>  $belongsTo
-     * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, pivotColumns: list<string>, withPivot: list<string>}>  $belongsToMany
+     * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, pivotColumns: list<string>, withPivot: list<string>, pivotSchema: list<array{name: string, type: string}>}>  $belongsToMany
      * @param  list<RelationDefinition>  $hasMany
      * @param  list<RelationDefinition>  $morphMany
      * @param  list<RelationDefinition>  $morphTo
      * @param  list<array{table: string, lines: list<string>}>  $pivotMigrations
      * @param  list<array{name: string, module: string}>  $morphedBy  modules that morphMany into this one
      * @param  list<RelationDefinition>  $through  hasOneThrough / hasManyThrough relations
-     * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, withPivot: list<string>, morphName: string}>  $morphToMany
+     * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, withPivot: list<string>, morphName: string, pivotSchema: list<array{name: string, type: string}>}>  $morphToMany
      * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, withPivot: list<string>, morphName: string}>  $morphedByMany
+     * @param  array<string, string>  $relatedDisplays  default display column per related module
      */
     public function __construct(
         public readonly ModuleDefinition $definition,
@@ -43,6 +44,7 @@ final class ResolvedModule
         public readonly array $through = [],
         public readonly array $morphToMany = [],
         public readonly array $morphedByMany = [],
+        public readonly array $relatedDisplays = [],
     ) {}
 
     public function field(string $name): ?ResolvedField

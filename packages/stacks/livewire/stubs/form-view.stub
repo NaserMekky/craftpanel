@@ -36,4 +36,6 @@
             </button>
         </div>
     </form>
+
+{{ relationPanels }}
 </div>

@@ -160,6 +160,22 @@ it('generates morph one, morph many, morph to and morph to many', function () {
         ->toContain("return \$this->morphedByMany(Project::class, 'taggable');");
 });
 
+it('renders reverse relation panels for through and polymorphic relations', function () {
+    $client = relations_file('app/Livewire/Clients/Form.php');
+    $clientView = relations_file('resources/views/livewire/clients/form.blade.php');
+    $tagView = relations_file('resources/views/livewire/tags/form.blade.php');
+
+    expect($client)
+        ->toContain('$this->client->load([\'projects\', \'tasks\', \'task\']);');
+
+    expect($clientView)
+        ->toContain("route('craft.projects.index', \$item)")
+        ->toContain("route('craft.tasks.index', \$item)");
+
+    expect($tagView)
+        ->toContain("route('craft.projects.index', \$item)");
+});
+
 it('writes the polymorphic pivot migration once', function () {
     $migrations = glob($this->outputDir.'/database/migrations/*_create_taggables_table.php') ?: [];
 

@@ -226,7 +226,7 @@ it('stores and replaces uploads in the Blade controller', function () {
         ->toContain("MediaStore::storeMany(\$request->file('attachments'), 'uploads/projects')")
         ->toContain('MediaStore::delete($project->cover);')
         ->toContain('MediaStore::deleteMany($project->attachments);')
-        ->toContain("collect(\$validated)->except(['tags', 'cover', 'attachments'])->all()");
+        ->toContain("collect(\$validated)->except(['tags', 'cover', 'attachments', 'pivotData'])->all()");
 });
 
 it('validates real uploads in visual stacks and paths in the API', function () {

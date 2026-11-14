@@ -411,11 +411,46 @@ it('wires permissions into policies, routes and the seeder', function () {
 
 it('keeps pivot fields out of mass assignment but still syncs them', function () {
     $form = file_get_contents($this->outputDir.'/app/Livewire/Projects/Form.php');
+    $view = file_get_contents($this->outputDir.'/resources/views/livewire/projects/form.blade.php');
 
     expect($form)
         ->toContain('$validated = $this->validate();')
-        ->toContain("collect(\$validated)->except(['tags', 'cover', 'attachments'])->all()")
-        ->toContain("->sync(array_map('intval', \$validated['tags'] ?? []))");
+        ->toContain("collect(\$validated)->except(['tags', 'cover', 'attachments', 'pivotData'])->all()")
+        ->toContain('public array $pivotData = [];')
+        ->toContain("'pivotData.tags.*.note' => ['nullable', 'string', 'max:255'],")
+        ->toContain("\$pivotTags[(int) \$id] = \$validated['pivotData']['tags'][\$id] ?? [];")
+        ->toContain('$this->project->tags()->sync($pivotTags);')
+        ->and($view)
+        ->toContain('wire:model="pivotData.tags.{{ $tag->id }}.{{ $column[\'name\'] }}"')
+        ->toContain('wire:model="tags"');
+});
+
+it('applies form placeholder, help and rows hints', function () {
+    $project = file_get_contents($this->outputDir.'/resources/views/livewire/projects/form.blade.php');
+
+    expect($project)
+        ->toContain('placeholder="e.g. Website redesign"')
+        ->toContain('Shown in the panel header.');
+
+    $comment = file_get_contents($this->outputDir.'/resources/views/livewire/comments/form.blade.php');
+
+    expect($comment)
+        ->toContain('rows="4"')
+        ->toContain('placeholder="Write a comment…"');
+});
+
+it('renders read-only panels for reverse relations on the form', function () {
+    $component = file_get_contents($this->outputDir.'/app/Livewire/Projects/Form.php');
+    $view = file_get_contents($this->outputDir.'/resources/views/livewire/projects/form.blade.php');
+
+    expect($component)
+        ->toContain('$this->project->load([\'tasks\', \'comments\']);');
+
+    expect($view)
+        ->toContain('$relatedItems = $project->tasks')
+        ->toContain("route('craft.tasks.index', \$item)")
+        ->toContain("route('craft.comments.index', \$item)")
+        ->toContain("__('craft/global.no_results')");
 });
 
 it('generates soft-delete restore UI only for soft-deleting modules', function () {
@@ -534,7 +569,7 @@ it('generates validation rules for every required column', function () {
         ->toContain("'cover' => ['required', 'image', 'max:2048']")
         ->toContain("'attachments' => ['nullable', 'array']")
         ->toContain("'attachments.*' => ['file', 'max:10240']")
-        ->toContain("'tags' => ['present', 'array']")
+        ->toContain("'tags' => ['nullable', 'array']")
         ->toContain("'tags.*' => ['integer', 'exists:tags,id']")
         ->toContain('use Illuminate\\Validation\\Rule;')
         ->toContain("'code' => ['nullable', 'string', 'max:30', Rule::unique('projects', 'code')->ignore(\$this->route('project'))]");

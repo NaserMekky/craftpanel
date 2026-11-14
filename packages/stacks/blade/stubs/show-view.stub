@@ -51,4 +51,5 @@
 {{ showFields }}
         </dl>
     </div>
+{{ relatedPanels }}
 @endcomponent

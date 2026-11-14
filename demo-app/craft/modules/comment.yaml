@@ -6,7 +6,7 @@ fields:
     type: text
     rules: [required]
     list: {show: true, searchable: true}
-    form: {colSpan: 12}
+    form: {colSpan: 12, rows: 4, placeholder: 'Write a comment…'}
     label: {en: Comment, ar: التعليق}
 
   - name: is_internal

@@ -5,6 +5,7 @@
     <input
         id="{{ name }}"
         type="number"
+        {{ placeholder }}
         step="any"
         name="{{ name }}"
         value="{{ old('{{ name }}', ${{ model }}?->{{ name }}) }}"

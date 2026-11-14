@@ -5,6 +5,7 @@
     <input
         id="{{ name }}"
         type="number"
+        {{ placeholder }}
         step="any"
         wire:model="{{ name }}"
         class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"

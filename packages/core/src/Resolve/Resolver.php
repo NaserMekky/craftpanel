@@ -49,6 +49,12 @@ final class Resolver
         [$belongsTo, $belongsToMany, $hasMany, $morphMany, $morphTo, $pivotMigrations, $morphedBy, $through, $morphToMany, $morphedByMany]
             = $this->resolveRelations($module, $modules);
 
+        $relatedDisplays = [];
+
+        foreach ($modules as $key => $candidate) {
+            $relatedDisplays[$key] = $this->defaultDisplay($candidate);
+        }
+
         return new ResolvedModule(
             definition: $module,
             module: $name,
@@ -72,6 +78,7 @@ final class Resolver
             through: $through,
             morphToMany: $morphToMany,
             morphedByMany: $morphedByMany,
+            relatedDisplays: $relatedDisplays,
         );
     }
 
@@ -184,6 +191,7 @@ final class Resolver
             'colSpan' => min(12, max(1, intval($colSpan))),
             'help' => $form['help'] ?? null,
             'placeholder' => $form['placeholder'] ?? null,
+            'rows' => isset($form['rows']) ? max(1, intval($form['rows'])) : null,
         ];
     }
 
@@ -333,6 +341,7 @@ final class Resolver
                         'relatedTable' => $relatedTable,
                         'pivotColumns' => $lines,
                         'withPivot' => $pivot['withPivot'],
+                        'pivotSchema' => $pivot['columns'],
                     ];
                     break;
 
@@ -360,6 +369,7 @@ final class Resolver
                         'relatedTable' => $relatedTable,
                         'withPivot' => $pivot['withPivot'],
                         'morphName' => $morphName,
+                        'pivotSchema' => $pivot['columns'],
                     ];
                     break;
 
@@ -445,12 +455,13 @@ final class Resolver
 
     /**
      * @param  list<array<string, mixed>>  $fields
-     * @return array{lines: list<string>, withPivot: list<string>}
+     * @return array{lines: list<string>, withPivot: list<string>, columns: list<array{name: string, type: string}>}
      */
     protected function pivotFields(array $fields): array
     {
         $lines = [];
         $withPivot = [];
+        $columns = [];
 
         foreach ($fields as $pivotField) {
             $pivotName = strval($pivotField['name'] ?? '');
@@ -473,9 +484,13 @@ final class Resolver
 
             $lines[] = $line.';';
             $withPivot[] = $pivotName;
+            $columns[] = [
+                'name' => $pivotName,
+                'type' => $pivotType === 'integer' ? 'integer' : 'string',
+            ];
         }
 
-        return ['lines' => $lines, 'withPivot' => $withPivot];
+        return ['lines' => $lines, 'withPivot' => $withPivot, 'columns' => $columns];
     }
 
     protected function defaultDisplay(?ModuleDefinition $related): string

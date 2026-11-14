@@ -9,7 +9,7 @@ final class ResolvedField
 {
     /**
      * @param  array<string, mixed>  $list  [show, searchable, sortable, badge, filter]
-     * @param  array<string, mixed>  $form  [colSpan, help, placeholder]
+     * @param  array<string, mixed>  $form  [colSpan, help, placeholder, rows]
      * @param  array<string, string>  $label  locale => label
      * @param  array<string>  $rules
      * @param  list<array{name: string, type: string, default: string|null}>  $enumCases

@@ -5,6 +5,7 @@
     <input
         id="{{ name }}"
         type="color"
+        {{ placeholder }}
         wire:model="{{ name }}"
         class="craft-input craft-input-color h-10 w-20 cursor-pointer rounded-lg border border-gray-300 bg-white p-1"
     >

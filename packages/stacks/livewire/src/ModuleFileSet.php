@@ -487,6 +487,22 @@ final class ModuleFileSet
 
             $props[] = '    public array $'.$field.' = [];';
             $hydrates[] = '            $this->'.$field.' = $'.$this->module->variable.'->'.$field.'->pluck(\'id\')->map(fn ($id) => (string) $id)->all();';
+
+            if ($belongsToMany['withPivot'] !== []) {
+                $columns = [];
+
+                foreach ($belongsToMany['pivotSchema'] as $column) {
+                    $columns[] = var_export($column['name'], true).' => $item->pivot->'.$column['name'];
+                }
+
+                $hydrates[] = '            $this->pivotData['.var_export($field, true).'] = $'
+                    .$this->module->variable.'->'.$field.'->mapWithKeys(fn ($item) => ['
+                    .'(string) $item->id => ['.implode(', ', $columns).']])->all();';
+            }
+        }
+
+        if ($this->hasPivotData()) {
+            array_unshift($props, '    public array $pivotData = [];');
         }
 
         $pivotFields = [];
@@ -503,7 +519,19 @@ final class ModuleFileSet
 
             $field = $relation->field ?? Str::camel(Str::pluralStudly($relation->related ?? ''));
 
-            $syncLines[] = '        $this->'.$this->module->variable.'->'.$field.'()->sync(array_map(\'intval\', $validated['.var_export($field, true).'] ?? []));';
+            if ($belongsToMany['withPivot'] === []) {
+                $syncLines[] = '        $this->'.$this->module->variable.'->'.$field.'()->sync(array_map(\'intval\', $validated['.var_export($field, true).'] ?? []));';
+
+                continue;
+            }
+
+            $payload = '$pivot'.Str::studly($field);
+
+            $syncLines[] = '        '.$payload.' = [];';
+            $syncLines[] = '        foreach ($validated['.var_export($field, true).'] ?? [] as $id) {';
+            $syncLines[] = '            '.$payload.'[(int) $id] = $validated[\'pivotData\']['.var_export($field, true).'][$id] ?? [];';
+            $syncLines[] = '        }';
+            $syncLines[] = '        $this->'.$this->module->variable.'->'.$field.'()->sync('.$payload.');';
         }
 
         $renderData = [];
@@ -519,6 +547,12 @@ final class ModuleFileSet
             $renderData[] = '            \'all'.Str::studly(Str::camel(Str::pluralStudly($related))).'\' => \App\Models\\'.$related.'::orderBy(\''.($relation->display ?? 'id').'\')->get(),';
         }
 
+        $reverseNames = array_map(static fn (array $panel): string => $panel['name'], $this->reverseRelations());
+
+        $reverseLoadLine = $reverseNames === []
+            ? ''
+            : '            $this->'.$this->module->variable.'->load(['.implode(', ', array_map(static fn (string $name): string => var_export($name, true), $reverseNames))."]);\n";
+
         return [
             'module' => $this->module->module,
             'pluralStudly' => $this->pluralStudly(),
@@ -527,10 +561,11 @@ final class ModuleFileSet
             'permission' => $this->permissionPrefix(),
             'props' => implode("\n\n", $props),
             'hydrateLines' => implode("\n", $hydrates),
+            'reverseLoadLine' => $reverseLoadLine,
             'rulesLines' => $this->requestRules(livewire: true),
-            'pivotExcept' => array_merge($pivotFields, $mediaNames) === []
+            'pivotExcept' => array_merge($pivotFields, $mediaNames, $this->hasPivotData() ? ['pivotData'] : []) === []
                 ? '[]'
-                : "['".implode("', '", array_values(array_unique(array_merge($pivotFields, $mediaNames))))."']",
+                : "['".implode("', '", array_values(array_unique(array_merge($pivotFields, $mediaNames, $this->hasPivotData() ? ['pivotData'] : []))))."']",
             'syncLines' => implode("\n", $syncLines),
             'renderData' => implode("\n", $renderData),
             'mediaImport' => $mediaFields === [] ? '' : "use App\\Support\\MediaStore;\nuse Livewire\\WithFileUploads;\n",
@@ -666,10 +701,22 @@ final class ModuleFileSet
             $fields[] = $this->renderBelongsToManySelect($belongsToMany);
         }
 
+        $panels = [];
+
+        foreach ($this->reverseRelations() as $panel) {
+            $panels[] = $this->renderer->renderSub($this->stubPath.'/show/relation-panel.stub', [
+                'variable' => $this->module->variable,
+                'name' => $panel['name'],
+                'display' => $panel['display'],
+                'relatedPlural' => $panel['pluralSnake'],
+            ]);
+        }
+
         return [
             'module' => $this->module->variable,
             'pluralSnake' => $this->pluralSnake(),
             'formFields' => implode("\n\n", $fields),
+            'relationPanels' => implode("\n", $panels),
         ];
     }
 
@@ -701,6 +748,10 @@ final class ModuleFileSet
             'label' => $this->langKey($field->definition->name),
             'span' => strval($field->form['colSpan'] ?? 6),
             'help' => $field->form['help'] !== null ? '<p class="mt-1 text-sm text-gray-500">'.e(strval($field->form['help'])).'</p>' : '',
+            'placeholder' => $field->form['placeholder'] !== null && $field->form['placeholder'] !== ''
+                ? 'placeholder="'.e(strval($field->form['placeholder'])).'"'
+                : '',
+            'rows' => strval($field->form['rows'] ?? 5),
             'inputType' => match ($field->definition->type) {
                 'email' => 'email',
                 'url' => 'url',
@@ -773,6 +824,10 @@ final class ModuleFileSet
         $multiline = in_array($field->definition->type, ['text', 'rich-editor', 'markdown'], true);
 
         $rows = [];
+        $rowsCount = strval($field->form['rows'] ?? 5);
+        $placeholder = $field->form['placeholder'] !== null && $field->form['placeholder'] !== ''
+            ? 'placeholder="'.e(strval($field->form['placeholder'])).'"'
+            : '';
 
         foreach ($this->config->locales as $locale) {
             $id = $name.'-'.$locale;
@@ -782,13 +837,15 @@ final class ModuleFileSet
                 ? '<textarea
                     id="'.$id.'"
                     wire:model="'.e($property).'"
-                    rows="5"
+                    rows="'.$rowsCount.'"
+                    '.$placeholder.'
                     class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
                 ></textarea>'
                 : '<input
                     id="'.$id.'"
                     type="text"
                     wire:model="'.e($property).'"
+                    '.$placeholder.'
                     class="craft-input w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
                 >';
 
@@ -836,7 +893,7 @@ final class ModuleFileSet
 
         $field = $relation->field ?? Str::camel(Str::pluralStudly($related));
 
-        return $this->renderer->renderSub($this->stubPath.'/form/multiselect.stub', [
+        $data = [
             'name' => $field,
             'label' => $this->langKey($field),
             'span' => '6',
@@ -844,7 +901,15 @@ final class ModuleFileSet
             'optionsVariable' => '$all'.Str::studly(Str::camel(Str::pluralStudly($related))),
             'optionVariable' => '$'.Str::camel(Str::singular($related)),
             'display' => $relation->display ?? 'name',
-        ]);
+        ];
+
+        if ($belongsToMany['withPivot'] !== []) {
+            $data['pivotColumns'] = $this->pivotColumnsLiteral($belongsToMany['pivotSchema']);
+
+            return $this->renderer->renderSub($this->stubPath.'/form/multiselect-pivot.stub', $data);
+        }
+
+        return $this->renderer->renderSub($this->stubPath.'/form/multiselect.stub', $data);
     }
 
     // ── Route / lang / test ───────────────────────────────────────────────

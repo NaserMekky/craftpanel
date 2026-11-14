@@ -120,8 +120,30 @@ it('builds a controller with search, filters, sorting and soft deletes', functio
         ->toContain("'clients' => \App\Models\Client::orderBy('name')->get(),")
         ->toContain("'allTags' => \App\Models\Tag::orderBy('name')->get(),")
         ->toContain("->with(['client', 'tags'])")
-        ->toContain('$project->tags()->sync(array_map(\'intval\', $validated[\'tags\'] ?? []));')
-        ->toContain("collect(\$validated)->except(['tags', 'cover', 'attachments'])");
+        ->toContain('$pivotTags = [];')
+        ->toContain("\$pivotTags[(int) \$id] = \$validated['pivotData']['tags'][\$id] ?? [];")
+        ->toContain('$project->tags()->sync($pivotTags);')
+        ->toContain("collect(\$validated)->except(['tags', 'cover', 'attachments', 'pivotData'])");
+
+    $form = blade_file('resources/views/craft/projects/form.blade.php');
+
+    expect($form)
+        ->toContain('name="pivotData[tags][{{ $tag->id }}][{{ $column[\'name\'] }}]"')
+        ->toContain("old('pivotData.tags.'.\$tag->id");
+});
+
+it('applies form placeholder, help and rows hints', function () {
+    $project = blade_file('resources/views/craft/projects/form.blade.php');
+
+    expect($project)
+        ->toContain('placeholder="e.g. Website redesign"')
+        ->toContain('Shown in the panel header.');
+
+    $comment = blade_file('resources/views/craft/comments/form.blade.php');
+
+    expect($comment)
+        ->toContain('rows="4"')
+        ->toContain('placeholder="Write a comment…"');
 });
 
 it('generates resourceful routes and a withTrashed restore route', function () {
@@ -189,6 +211,20 @@ it('renders classic Blade views on the theme layout contract', function () {
     expect($create)
         ->toContain("@include('craft.clients.form', ['client' => null])")
         ->and($edit)->toContain("@include('craft.clients.form', ['client' => \$client])");
+});
+
+it('renders read-only panels for reverse relations on the show page', function () {
+    $controller = blade_file('app/Http/Controllers/ProjectController.php');
+    $show = blade_file('resources/views/craft/projects/show.blade.php');
+
+    expect($controller)
+        ->toContain('$project->load([\'client\', \'tags\', \'tasks\', \'comments\']);');
+
+    expect($show)
+        ->toContain('$relatedItems = $project->tasks')
+        ->toContain("route('craft.tasks.show', \$item)")
+        ->toContain("route('craft.comments.show', \$item)")
+        ->toContain("__('craft/global.no_results')");
 });
 
 it('writes HTTP feature tests instead of Livewire tests', function () {
