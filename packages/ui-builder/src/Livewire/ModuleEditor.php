@@ -52,6 +52,7 @@ class ModuleEditor extends Component
             'type' => 'string',
             'rules' => '',
             'nullable' => false,
+            'unique' => false,
             'translatable' => false,
             'multiple' => false,
             'default' => '',
@@ -65,6 +66,9 @@ class ModuleEditor extends Component
             'badge' => false,
             'filter' => false,
             'colSpan' => '6',
+            'help' => '',
+            'placeholder' => '',
+            'rows' => '',
             'labels' => [],
         ];
     }

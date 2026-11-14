@@ -71,10 +71,9 @@
                                 class="input"
                                 type="text"
                                 wire:model="module.module"
-                                @if ($original !== null) disabled @endif
                             >
                             <span class="muted">
-                                {{ $original !== null ? 'Renaming is not supported yet — create a new module and copy the fields.' : 'StudlyCase singular, e.g. Project' }}
+                                {{ $original !== null ? 'Renaming moves the YAML file and regenerates under the new name.' : 'StudlyCase singular, e.g. Project' }}
                             </span>
                         </div>
 
@@ -205,10 +204,26 @@
                                         <input class="input" type="text" wire:model="module.fields.{{ $index }}.scale" placeholder="2">
                                     </div>
                                 </div>
+
+                                <div class="field">
+                                    <label>Help text</label>
+                                    <input class="input" type="text" wire:model="module.fields.{{ $index }}.help" placeholder="shown below the input">
+                                </div>
+
+                                <div class="field">
+                                    <label>Placeholder</label>
+                                    <input class="input" type="text" wire:model="module.fields.{{ $index }}.placeholder" placeholder="optional">
+                                </div>
+
+                                <div class="field">
+                                    <label>Textarea rows</label>
+                                    <input class="input" type="text" wire:model="module.fields.{{ $index }}.rows" placeholder="5">
+                                </div>
                             </div>
 
                             <div class="checks">
                                 <label><input type="checkbox" wire:model="module.fields.{{ $index }}.nullable"> nullable</label>
+                                <label><input type="checkbox" wire:model="module.fields.{{ $index }}.unique"> unique</label>
                                 <label><input type="checkbox" wire:model="module.fields.{{ $index }}.translatable"> translatable</label>
                                 <label><input type="checkbox" wire:model="module.fields.{{ $index }}.multiple"> multiple (media)</label>
                                 <label><input type="checkbox" wire:model="module.fields.{{ $index }}.show"> show in table</label>

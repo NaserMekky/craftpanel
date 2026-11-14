@@ -237,6 +237,37 @@ it('round-trips through and morph relation settings', function () {
         ->toMatchArray(['type' => 'morphToMany', 'related' => 'Tag', 'name' => 'taggable']);
 });
 
+it('round-trips unique fields and form hints', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->set('module.fields.0.unique', true)
+        ->set('module.fields.0.help', 'Shown on invoices')
+        ->set('module.fields.0.placeholder', 'ACME')
+        ->set('module.fields.0.rows', '7')
+        ->call('save')
+        ->assertSet('blueprintErrors', []);
+
+    $raw = Yaml::parseFile(base_path('craft/modules/project.yaml'));
+
+    expect($raw['fields'][0]['unique'])->toBeTrue()
+        ->and($raw['fields'][0]['form'])->toBe([
+            'help' => 'Shown on invoices',
+            'placeholder' => 'ACME',
+            'rows' => 7,
+        ]);
+});
+
+it('renames a module and moves its blueprint file', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->set('module.module', 'Invoice')
+        ->call('save')
+        ->assertSet('blueprintErrors', [])
+        ->assertSet('original', 'Invoice');
+
+    expect(is_file(base_path('craft/modules/invoice.yaml')))->toBeTrue()
+        ->and(is_file(base_path('craft/modules/project.yaml')))->toBeFalse()
+        ->and(Yaml::parseFile(base_path('craft/modules/invoice.yaml'))['module'])->toBe('Invoice');
+});
+
 it('adds the restore permission when soft deletes are enabled', function () {
     Livewire::test(ModuleEditor::class, ['name' => 'project'])
         ->set('module.softDeletes', true)

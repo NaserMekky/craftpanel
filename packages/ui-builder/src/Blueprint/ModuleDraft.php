@@ -61,6 +61,7 @@ final class ModuleDraft
                 fn (array $relation): array => self::relationToState($relation),
                 array_values(array_filter((array) ($raw['relations'] ?? []), 'is_array')),
             )),
+            'navigation' => is_array($raw['navigation'] ?? null) ? $raw['navigation'] : [],
         ];
     }
 
@@ -92,6 +93,7 @@ final class ModuleDraft
                 fn (array $relation): array => self::relationFromState($relation),
                 array_values(array_filter((array) ($state['relations'] ?? []), 'is_array')),
             )),
+            'navigation' => (array) ($state['navigation'] ?? []),
         ];
 
         if (trim(strval($state['table'] ?? '')) !== '') {
@@ -195,6 +197,7 @@ final class ModuleDraft
             'type' => strval($field['type'] ?? 'string'),
             'rules' => implode(', ', array_map('strval', (array) ($field['rules'] ?? []))),
             'nullable' => (bool) ($field['nullable'] ?? false),
+            'unique' => (bool) ($field['unique'] ?? false),
             'translatable' => (bool) ($field['translatable'] ?? false),
             'multiple' => (bool) ($field['multiple'] ?? false),
             'default' => self::defaultToState($field['default'] ?? null),
@@ -208,6 +211,9 @@ final class ModuleDraft
             'badge' => (bool) ($list['badge'] ?? false),
             'filter' => (bool) ($list['filter'] ?? false),
             'colSpan' => strval($form['colSpan'] ?? 6),
+            'help' => strval($form['help'] ?? ''),
+            'placeholder' => strval($form['placeholder'] ?? ''),
+            'rows' => isset($form['rows']) ? strval($form['rows']) : '',
             'labels' => array_reduce($locales, static function (array $carry, string $locale) use ($labels): array {
                 $carry[$locale] = strval($labels[$locale] ?? '');
 
@@ -238,6 +244,10 @@ final class ModuleDraft
 
         if ((bool) ($state['nullable'] ?? false)) {
             $field['nullable'] = true;
+        }
+
+        if ((bool) ($state['unique'] ?? false)) {
+            $field['unique'] = true;
         }
 
         if ((bool) ($state['translatable'] ?? false)) {
@@ -283,10 +293,30 @@ final class ModuleDraft
             $field['list'] = $list;
         }
 
+        $form = [];
+
         $colSpan = trim(strval($state['colSpan'] ?? ''));
 
         if ($colSpan !== '' && ctype_digit($colSpan) && intval($colSpan) !== 6) {
-            $field['form'] = ['colSpan' => intval($colSpan)];
+            $form['colSpan'] = intval($colSpan);
+        }
+
+        foreach (['help', 'placeholder'] as $key) {
+            $value = trim(strval($state[$key] ?? ''));
+
+            if ($value !== '') {
+                $form[$key] = $value;
+            }
+        }
+
+        $rows = trim(strval($state['rows'] ?? ''));
+
+        if ($rows !== '' && ctype_digit($rows) && intval($rows) > 0) {
+            $form['rows'] = intval($rows);
+        }
+
+        if ($form !== []) {
+            $field['form'] = $form;
         }
 
         $labels = [];

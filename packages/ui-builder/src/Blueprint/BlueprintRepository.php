@@ -151,6 +151,17 @@ final class BlueprintRepository
             $file = $this->modulesPath().DIRECTORY_SEPARATOR.Str::snake($name).'.yaml';
         }
 
+        // Renaming a module moves its YAML file to match the new name.
+        if ($originalName !== null && Str::studly($originalName) !== Str::studly($name)) {
+            $target = $this->modulesPath().DIRECTORY_SEPARATOR.Str::snake($name).'.yaml';
+
+            if ($file !== $target && ! is_file($target)) {
+                @mkdir(dirname($target), 0755, true);
+                @rename($file, $target);
+                $file = $target;
+            }
+        }
+
         // Refuse to silently take over another module's file.
         $owner = $this->moduleNameIn($file);
 
