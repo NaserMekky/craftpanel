@@ -153,10 +153,13 @@ The `api` stack ignores these checks and all PRO output by design.
 
 ## Disabling and removing features
 
-Remove the key (or set it to `false`) and regenerate. PRO operations are part of
-the manifest, so the generator removes files it owns. If you edited a generated
-file, the usual safe-regeneration conflict handling asks before overwriting and
-keeps a `.bak` copy. Hand-written custom blocks survive in hybrid files.
+Remove the key (or set it to `false`) and regenerate. PRO stops planning that
+feature's files, but the generator does not delete files it no longer plans:
+the previously written paths stay in `.craft/manifest.json`. Delete those PRO
+files yourself (the module-owned ones can be removed with
+`craft:rollback Module`); they are not required by the rest of the app once the
+feature is off. Hand-written custom blocks in hybrid files survive as usual
+whenever a file is regenerated.
 
 ## Complete example
 

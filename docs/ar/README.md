@@ -1,0 +1,1062 @@
+# دليل CraftPanel الشامل
+
+> **الإصدار:** `0.1.0-alpha.1` — نسخة ألفا محلية.
+> **الترخيص:** النواة والستاكات والثيمات وUI Builder بترخيص MIT، وحزمة `craftpanel/pro` تجارية.
+> **الفكرة:** تصف الموديولات في YAML، فيولّد CraftPanel لوحة إدارة Laravel كاملة — بكود عادي تملكه أنت، وبدون أي اعتماد على CraftPanel بعد التوليد.
+
+هذا الملف يشرح الحزم كلها، التثبيت، صيغة الـ Blueprint كاملة، الميزات المجانية، ميزات PRO، الأوامر، إعادة التوليد الآمنة، والنشر. التوثيق التفصيلي لكل ميزة موجود أيضًا في مجلد [`docs/`](../) و[`docs/pro/`](../pro/README.md).
+
+---
+
+## المحتويات
+
+1. [نظرة عامة](#1-نظرة-عامة)
+2. [المتطلبات](#2-المتطلبات)
+3. [الحزم](#3-الحزم)
+4. [التثبيت](#4-التثبيت)
+5. [سير عمل سريع](#5-سير-عمل-سريع)
+6. [إعدادات المشروع `craft.yaml`](#6-إعدادات-المشروع-craftyaml)
+7. [ملفات الموديولات](#7-ملفات-الموديولات)
+8. [أنواع الحقول](#8-أنواع-الحقول)
+9. [العلاقات](#9-العلاقات)
+10. [الميزات المجانية الاختيارية](#10-الميزات-المجانية-الاختيارية)
+11. [الستاكات والثيمات](#11-الستاكات-والثيمات)
+12. [الصلاحيات](#12-الصلاحيات)
+13. [الأوامر](#13-الأوامر)
+14. [UI Builder](#14-ui-builder)
+15. [إعادة التوليد الآمنة](#15-إعادة-التوليد-الآمنة)
+16. [حزمة PRO](#16-حزمة-pro)
+17. [النشر للإنتاج](#17-النشر-للإنتاج)
+18. [استكشاف الأخطاء](#18-استكشاف-الأخطاء)
+19. [الأسئلة الشائعة](#19-الأسئلة-الشائعة)
+20. [الترخيص والتسعير](#20-الترخيص-والتسعير)
+21. [خريطة التوثيق](#21-خريطة-التوثيق)
+
+---
+
+## 1. نظرة عامة
+
+CraftPanel مولد لوحات إدارة **محلي** (local-first) يعمل داخل تطبيق Laravel نفسه:
+
+```
+craft.yaml + craft/modules/*.yaml
+            │
+            ▼
+   craft:validate → craft:diff → craft:generate
+            │
+            ▼
+ Laravel app (migrations/models/controllers/views/routes/tests)
+```
+
+المبادئ الأساسية:
+
+- **YAML هو مصدر الحقيقة الوحيد.** كل شيء — الحقول، العلاقات، الصلاحيات، التقارير — يُعرَّف في الملفات.
+- **Zero Runtime Dependency.** بعد التوليد لا يحتاج التطبيق إلى `craftpanel/*` إطلاقًا؛ يمكنك إزالة الحزم واللوحة تعمل.
+- **Open Core.** المجاني كامل وقابل للاستخدام تجاريًا بترخيص MIT. PRO إضافة تجارية اختيارية.
+- **`stack` منفصل عن `theme`.** نفس الـ Blueprint ينتج Livewire أو Blade أو JSON API، وكل ستاك يقبل أكثر من ثيم.
+- **إعادة توليد آمنة.** تعديلاتك اليدوية داخل المناطق المحمية تنجو، والتضارب يُكتشف قبل الكتابة.
+
+---
+
+## 2. المتطلبات
+
+| المتطلب | الإصدار / ملاحظات |
+|---|---|
+| PHP | `^8.3` |
+| Laravel | `^12.0` أو `^13.0` (حزم `illuminate/*`) |
+| قاعدة بيانات | MySQL / PostgreSQL / SQLite (القارئ نفسه لا يفرض نوعًا) |
+| `livewire/livewire` | مطلوب لستاك `livewire` فقط (تجلبه الحزمة) |
+| `laravel/sanctum` | مطلوب لستاك `api` فقط (تجلبه الحزمة) |
+| `spatie/laravel-permission` | تجلبه كل ستاكات الـ CRUD |
+| Node + Vite | للستاكين البصريين عند بناء أصول الثيم (Tailwind/Bootstrap) |
+| Composer | 2.x |
+
+> لا حاجة لـ GD أو Imagick: رفع الصور والملفات يعمل بدون أي إضافة، واختبارات التوليد تستخدم PNG حقيقيًا مضمّنًا في الاختبار.
+
+---
+
+## 3. الحزم
+
+المشروع Monorepo. كل حزمة قابلة للتثبيت منفصلة:
+
+| الحزمة | الدور | تعتمد على |
+|---|---|---|
+| `craftpanel/core` | محرك الـ Blueprint، الـ Resolver، المولد، الأوامر، الـ manifest | `illuminate/*`, `symfony/yaml` |
+| `craftpanel/stack-livewire` | توليد مكونات Livewire 3 للجداول والنماذج | core + Livewire |
+| `craftpanel/stack-blade` | توليد Controllers + FormRequests + Blade views (بدون Livewire) | core |
+| `craftpanel/stack-api` | توليد JSON Controllers + API Resources + routes | core + Sanctum |
+| `craftpanel/themes` | ثيمات الواجهة: **Asil** (Tailwind، RTL-first) و**AdminLTE 4** (Bootstrap، MIT) | core |
+| `craftpanel/ui-builder` | محرر محلي للـ Blueprints داخل المتصفح | core + Livewire |
+| `craftpanel/pro` | إضافات تجارية (Multi-Tenancy، Import/Export، Approvals، …) | core — وقت التوليد فقط |
+
+بنية الريبو:
+
+```
+packages/
+  core/            # المحرك والأوامر
+  stacks/
+    livewire/      # ستاك Livewire
+    blade/         # ستاك Blade
+    api/           # ستاك JSON API
+  themes/          # asil + adminlte4
+  ui-builder/      # المحرر المحلي
+  pro/             # الحزمة التجارية (منفصلة الترخيص)
+demo-app/          # Blueprint تجريبي لكل الميزات المجانية
+demo-app-pro/      # نفس المثال + كل ميزات PRO
+docs/              # التوثيق
+e2e/               # سيناريو التوليد والاختبار الكامل
+```
+
+---
+
+## 4. التثبيت
+
+### 4.1 من الريبو الحالي (نسخة ألفا)
+
+الحزم **لم تُنشر على Packagist بعد**. ثبّتها من نسخة محلية من الريبو عبر Composer path repositories:
+
+```bash
+# داخل تطبيق Laravel الذي تريد إضافة اللوحة إليه
+composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
+
+# اختر ستاكًا واحدًا + الثيمات للستاكين البصريين
+composer require craftpanel/stack-livewire craftpanel/themes
+# أو
+composer require craftpanel/stack-blade craftpanel/themes
+# أو (بدون واجهات)
+composer require craftpanel/stack-api
+```
+
+اختياريًا:
+
+```bash
+composer require craftpanel/ui-builder   # المحرر المحلي
+composer require craftpanel/pro          # للمرخصين فقط
+```
+
+### 4.2 بعد النشر على Packagist (لاحقًا)
+
+```bash
+composer require craftpanel/stack-blade craftpanel/themes
+php artisan craft:install --stack=blade --theme=asil
+```
+
+### 4.3 تجهيز تسجيل الدخول
+
+الستاكان البصريان يستخدمان `auth` middleware، فتحتاج صفحة تسجيل دخول. أسرع خيار هو Breeze:
+
+```bash
+composer require laravel/breeze --dev
+php artisan breeze:install blade
+npm install && npm run build
+```
+
+ستاك `api` لا يحتاج صفحة دخول: مساراته تستخدم `auth:sanctum`، وتصدر التوكنات من كودك.
+
+### 4.4 تنفيذ `craft:install`
+
+```bash
+php artisan craft:install --stack=blade --theme=asil
+```
+
+يفعل التالي:
+
+1. ينشئ `craft.yaml` و`craft/modules/` إن لم يكونا موجودين.
+2. للستاكين البصريين: ينشر ملفات الثيم إلى `resources/views/craft/` و`resources/css/craft.css` و`resources/js/craft.js`، ويكتب `resources/views/craft/partials/livewire-{styles,scripts}.blade.php`، ويضيف CSS/JS إلى مدخلات Vite.
+3. ينشئ `App\Providers\CraftPanelServiceProvider` الذي يحمّل `routes/craft/*.php` داخل `web` و`routes/api-craft/*.php` تحت `/api`.
+4. يضيف `HasRoles` إلى `App\Models\User` (و`HasApiTokens` لستاك API).
+5. يحمي تسجيل الحزمة الاختيارية للـ tenancy إذا كانت PRO مفعّلة.
+
+خيارات:
+
+| الخيار | المعنى |
+|---|---|
+| `--stack=livewire\|blade\|api` | الستاك |
+| `--theme=asil\|adminlte4` | الثيم (الستاكات البصرية فقط) |
+| `--force` | إعادة نشر ملفات الثيم الموجودة (عند تبديل الثيم) |
+| `--skip-user-patch` | لا تعدّل موديل `User` (أضف الـ traits يدويًا) |
+
+> بعد تثبيت PRO لاحقًا وتفعيل `project.pro.tenancy` أعد تشغيل `php artisan craft:install` مرة واحدة لتسجيل `ResolveTenant` في مجموعة `web`.
+
+### 4.5 أول تشغيل
+
+```bash
+php artisan migrate
+php artisan db:seed --class=CraftPermissionsSeeder
+php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
+php artisan serve
+# افتح http://127.0.0.1:8000/craft/projects
+```
+
+---
+
+## 5. سير عمل سريع
+
+```bash
+# 1) موديول جديد + حقول سريعة + توليد فوري
+php artisan craft:make Project --fields="name:string, status:enum?options=draft|active|done"
+
+# 2) عدّل الـ Blueprint أو أضف علاقات في craft/modules/project.yaml
+
+# 3) تحقق ثم شوف الفرق ثم ولّد
+php artisan craft:validate
+php artisan craft:diff
+php artisan craft:generate
+
+# 4) قاعدة البيانات + الصلاحيات
+php artisan migrate
+php artisan db:seed --class=CraftPermissionsSeeder
+```
+
+الـ Blueprint التجريبي الكامل (كل الأنواع والعلاقات والميزات المجانية) في [`demo-app/`](../../demo-app/)، والنسخة التي تضيف PRO في [`demo-app-pro/`](../../demo-app-pro/).
+
+---
+
+## 6. إعدادات المشروع `craft.yaml`
+
+```yaml
+schema: 1
+project:
+  name: CraftFlow
+  stack: blade                 # livewire | blade | api
+  theme: asil                  # asil | adminlte4
+  locales: [en, ar]
+  default_locale: en
+
+  activity_log: true
+  impersonation: true
+
+  reports:
+    - name: projects_by_status
+      module: Project
+      type: bar
+      group_by: status
+      aggregate: count
+      label: {en: Projects by status, ar: المشاريع حسب الحالة}
+
+  settings:
+    - key: site_name
+      type: string
+      default: CraftFlow
+      required: true
+      label: {en: Site name, ar: اسم الموقع}
+
+  calendar:
+    sources:
+      - module: Task
+        date_field: due_date
+        title_field: title
+        label: {en: Task due dates, ar: مواعيد المهام}
+
+  pro:                          # اختياري — انظر القسم 16
+    notifications: true
+```
+
+| المفتاح | القيم | ملاحظات |
+|---|---|---|
+| `schema` | `1` | إصدار صيغة الـ Blueprint |
+| `name` | نص | اسم التطبيق/اللوحة |
+| `stack` | `livewire`, `blade`, `api` | ستاك واحد لكل مشروع |
+| `theme` | `asil`, `adminlte4` | للستاكين البصريين |
+| `locales` | قائمة | كل لغة تُولَّد لها ملفات ترجمة |
+| `default_locale` | لغة من القائمة | لغة النماذج والترجمة الافتراضية |
+| `reports` | قائمة تقارير | Reports Lite — القسم 10.1 |
+| `settings` | قائمة إعدادات | صفحة Settings — القسم 10.2 |
+| `activity_log` | `true/false` | سجل النشاط — القسم 10.3 |
+| `calendar` | `{sources: [...]}` أو قائمة | التقويم — القسم 10.4 |
+| `impersonation` | `true/false` | انتحال الهوية — القسم 10.5 |
+| `pro` | كائن | حزمة PRO — القسم 16 |
+
+> مفاتيح المشروع غير المعروفة تُحفظ كما هي (مهم لـ PRO وللـ UI Builder)، لكنها لا تُنفَّذ.
+
+---
+
+## 7. ملفات الموديولات
+
+كل موديول في ملف مستقل: `craft/modules/{Module}.yaml`، والاسم **مفرد** بصيغة `StudlyCase`.
+
+```yaml
+schema: 1
+module: Project                 # مطلوب — مفرد StudlyCase
+table: projects                 # اختياري — يُستنبط
+model: App\Models\Project       # اختياري — يُستنبط
+softDeletes: true
+timestamps: true
+permissions: [view, create, update, delete, restore, forceDelete]
+
+fields:
+  - name: name
+    type: string
+    length: 191
+    unique: true
+    rules: [required, max:191]
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6, placeholder: "اسم المشروع"}
+    label: {en: Name, ar: الاسم}
+
+  - name: status
+    type: enum
+    options: [planning, active, done]
+    default: planning
+    rules: [required]
+    list: {show: true, badge: true, filter: true}
+    label: {en: Status, ar: الحالة}
+
+relations:
+  - type: belongsTo
+    related: Client
+    display: name
+
+  - type: belongsToMany
+    related: Tag
+    display: name
+    pivot:
+      fields:
+        - {name: note, type: string, default: ''}
+
+  - type: hasMany
+    related: Task
+    foreignKey: project_id
+
+  - type: morphMany
+    related: Comment
+    name: commentable
+```
+
+| المفتاح | مطلوب | ملاحظات |
+|---|---|---|
+| `schema` | نعم | `1` |
+| `module` | نعم | مفرد StudlyCase، ويُشتق منه الجدول/الموديل/المسارات/الصلاحيات |
+| `table` | لا | اسم جدول مخصص |
+| `model` | لا | FQCN مخصص للموديل |
+| `softDeletes` | لا | يضيف `deleted_at` ويدعم `restore` |
+| `timestamps` | لا | افتراضي `true` |
+| `permissions` | لا | الافتراضي `[view, create, update, delete]`؛ القيم المسموحة: `view`, `create`, `update`, `delete`, `restore`, `forceDelete` |
+| `fields` | نعم عمليًا | قائمة الحقول |
+| `relations` | لا | كل العلاقات تُعرَّف هنا (وليس كحقل `type: relation`) |
+| `navigation` | لا | محجوز للتوافق المستقبلي؛ ترتيب الروابط الحالي يتبع ترتيب تحميل الموديولات |
+
+> `softDeletes: true` + صلاحية `restore` يولّدان زر استعادة ومسار `restore` في الستاكين البصريين وواجهة API.
+
+---
+
+## 8. أنواع الحقول
+
+| النوع | عمود قاعدة البيانات | عنصر النموذج | ملاحظات |
+|---|---|---|---|
+| `string` | varchar | نص | `length` اختياري |
+| `text` | text | textarea | يظهر بعرض كامل |
+| `rich-editor` | longText | textarea | HTML |
+| `markdown` | longText | textarea | Markdown |
+| `integer` | integer | رقم | |
+| `decimal` | decimal | رقم | `precision` / `scale` |
+| `currency` | decimal | رقم | تنسيق عملة في العرض |
+| `boolean` | boolean | toggle | فلتر افتراضي |
+| `date` | date | منتقي تاريخ | |
+| `datetime` | dateTime | منتقي تاريخ ووقت | |
+| `time` | time | منتقي وقت | |
+| `enum` | varchar | select | يولّد PHP Enum + badge افتراضي |
+| `select` | varchar | select | يحتاج `options` بدون Enum |
+| `multiselect` | json | متعدد | cast `array` |
+| `tags` | json | وسوم | cast `array` |
+| `email` | varchar | بريد | |
+| `phone` | varchar | هاتف | |
+| `url` | varchar | رابط | |
+| `password` | varchar | كلمة مرور | يُستثنى من Import/Export |
+| `color` | varchar(7) | منتقي لون | |
+| `json` | json | محرر JSON | cast `array` |
+| `uuid` | uuid | نص | |
+| `image` | varchar أو json | رفع صورة | `multiple: true` يخزّن مصفوفة |
+| `file` | varchar أو json | رفع ملف | نفس المنطق |
+
+### 8.1 مفاتيح الحقل
+
+| المفتاح | المعنى |
+|---|---|
+| `name` | اسم الحقل snake_case |
+| `type` | أحد الأنواع أعلاه |
+| `length` | طول عمود النص |
+| `precision` / `scale` | لدقة `decimal`/`currency` |
+| `nullable` | يسمح بالقيمة الفارغة |
+| `unique` | فهرس فريد + `Rule::unique()->ignore()` عند التعديل |
+| `default` | القيمة الافتراضية |
+| `options` | قائمة قيم `enum`/`select` (إلزامية لهما) |
+| `rules` | قواعد تحقق Laravel القياسية |
+| `list` | إعدادات عمود الجدول |
+| `form` | إعدادات حقل النموذج |
+| `label` | خريطة ترجمة `{en: …, ar: …}` |
+| `translatable` | JSON لكل لغة — للنصوص فقط |
+| `multiple` | للـ `image`/`file` فقط |
+
+### 8.2 إعدادات `list`
+
+| المفتاح | الافتراضي |
+|---|---|
+| `show` | `true` إلا للنصوص الطويلة والملفات والـ JSON |
+| `searchable` | `false` (يُعطَّل تلقائيًا للحقول المترجمة والوسائط) |
+| `sortable` | `true` للأنواع القابلة للفرز |
+| `filter` | `true` لـ `enum`/`select`/`boolean` |
+| `badge` | `true` لـ `enum` |
+
+### 8.3 إعدادات `form`
+
+| المفتاح | الافتراضي |
+|---|---|
+| `colSpan` | `6` (و`12` للنصوص الطويلة)، من 1 إلى 12 |
+| `help` | نص مساعدة تحت الحقل |
+| `placeholder` | نص مؤقت |
+| `rows` | عدد صفوف الـ textarea |
+
+### 8.4 قواعد التحقق
+
+`rules` تُمرَّر إلى FormRequest/مكوّن Livewire كما هي (قواعد Laravel: `required`, `nullable`, `string`, `integer`, `numeric`, `email`, `url`, `min`, `max`, `in`, `date`, `after`, `before`, `regex`, …). مع ملاحظات:
+
+- `unique` تُعالج ككائن `Rule::unique(table, column)->ignore($record)` عند التعديل.
+- الحقول المترجمة تتحول إلى قاعدة لكل لغة: `headline` → `array`، و`headline.en` → `required` (أو `nullable`)، وباقي اللغات `nullable`.
+- ملفات الوسائط تُتحقق كـ `image`/`file` مع حد 2MB للصور و10MB للملفات افتراضيًا، و`string` في API.
+- `max` على النص يُستخدم أيضًا لضبط طول العمود عند غياب `length`.
+
+### 8.5 الحقول المترجمة
+
+```yaml
+fields:
+  - name: headline
+    type: string
+    translatable: true
+    rules: [required, max:160]
+    label: {en: Headline, ar: العنوان}
+```
+
+- تُخزَّن في عمود JSON واحد: `{"en":"…","ar":"…"}` مع cast `array`.
+- يولّد `App\Models\Concerns\HasTranslations`:
+
+```php
+$project->getTranslation('headline');        // اللغة الحالية ثم fallback
+$project->getTranslation('headline', 'ar');
+$project->setTranslation('headline', 'ar', 'العنوان');
+$project->getTranslations('headline');
+```
+
+- النماذج تعرض حقلًا لكل لغة، والـ API يعيد خريطة اللغات كما هي.
+- لا يمكن دمج `translatable` مع `unique`، ولا البحث/الفرز/الفلترة عليه.
+
+### 8.6 الوسائط
+
+```yaml
+fields:
+  - name: cover
+    type: image
+    rules: [required, max:2048]
+  - name: attachments
+    type: file
+    multiple: true
+    nullable: true
+```
+
+- التخزين على قرص `public` عبر `App\Support\MediaStore` (بدون أي حزمة).
+- `HasMediaFields` على الموديل، والحذف الفعلي للملفات عند force delete.
+- استبدال الملف عند الحفظ، ومعاينة الموجود مسبقًا.
+- `php artisan storage:link` مرة واحدة بعد التوليد.
+- في API تُرسَل/تُعاد المسارات النصية فقط.
+
+---
+
+## 9. العلاقات
+
+كل العلاقات تُعرَّف تحت `relations`، وليس كحقل `type: relation` (هذا النوع مرفوض من `craft:validate`).
+
+| النوع | المفاتيح المطلوبة | ما يولّده | الواجهة |
+|---|---|---|---|
+| `belongsTo` | `related` | عمود FK + index + دالة `belongsTo` | select في النموذج، وعرض في الجدول |
+| `hasMany` | `related` | لا يضيف عمودًا | لوح قراءة فقط في صفحة العرض/التعديل |
+| `hasOne` | `related` | لا يضيف عمودًا | لوح قراءة فقط |
+| `hasOneThrough` | `related`, `through` | لا يضيف عمودًا | لوح قراءة |
+| `hasManyThrough` | `related`, `through` | لا يضيف عمودًا | لوح قراءة |
+| `belongsToMany` | `related` | جدول pivot (+ `pivot.fields`) | multiselect + تحرير أعمدة الـ pivot |
+| `morphOne` | `related`, `name` | أعمدة morph على الجانب الآخر | لوح قراءة |
+| `morphMany` | `related`, `name` | أعمدة morph على الجانب الآخر | لوح قراءة |
+| `morphTo` | `name` | يستخدم أعمدة morph الموجودة | select حسب النوع |
+| `morphToMany` | `related`, `name` | جدول pivot polymorphic | multiselect + pivot |
+| `morphedByMany` | `related`, `name` | يستخدم نفس جدول الـ pivot (يُولَّد مرة واحدة) | multiselect + pivot |
+
+### 9.1 صياغة العلاقة
+
+```yaml
+relations:
+  - type: belongsTo
+    related: Client
+    foreignKey: client_id       # اختياري — يُستنبط
+    display: name               # الحقل المعروض في القائمة المنسدلة
+
+  - type: hasMany
+    related: Task
+    foreignKey: project_id
+
+  - type: hasManyThrough
+    related: Task
+    through: Project            # موديول وسيط موجود
+
+  - type: belongsToMany
+    related: Tag
+    display: name
+    pivot:
+      fields:
+        - {name: order, type: integer, default: 0}
+        - {name: note, type: string, default: ''}
+
+  - type: morphMany
+    related: Comment
+    name: commentable
+
+  - type: morphToMany
+    related: Tag
+    name: taggable
+    display: name
+    pivot:
+      fields:
+        - {name: note, type: string, default: ''}
+
+  - type: morphedByMany       # الجانب العكسي في موديول Tag
+    related: Project
+    name: taggable
+```
+
+المفاتيح:
+
+| المفتاح | الاستخدام |
+|---|---|
+| `type` | نوع العلاقة |
+| `related` | اسم الموديول المرتبط (StudlyCase) |
+| `name` | اسم الـ morph (إلزامي لعلاقات morph) |
+| `display` | عمود العرض في القوائم المنسدلة |
+| `foreignKey` أو `field` | اسم عمود المفتاح الأجنبي |
+| `through` | الموديول الوسيط في علاقات through |
+| `pivot.fields` | أعمدة إضافية في جدول الربط (`name`/`type`/`default`) |
+
+قواعد يفرضها `craft:validate`:
+
+- `related` و`through` يجب أن يشيرا إلى موديولات معرّفة.
+- يجب ألا تسبب العلاقات دورات FK غير قابلة للترتيب.
+- `pivot` مسموح فقط لـ `belongsToMany`/`morphToMany`/`morphedByMany` ويجب أن يحتوي `fields`.
+- العلاقات العكسية تُعرض **للقراءة فقط** في اللوحة، مع روابط للسجلات المرتبطة.
+- جدول pivot متعدد الأشكال يُولَّد مرة واحدة فقط.
+
+---
+
+## 10. الميزات المجانية الاختيارية
+
+كل الميزات التالية تعمل على `livewire` و`blade`، ويتجاهلها ستاك `api` بهدوء.
+
+### 10.1 Reports Lite
+
+```yaml
+project:
+  reports:
+    - name: tasks_by_priority
+      module: Task
+      type: bar                 # bar | line | donut | table
+      group_by: priority        # حقل، أو created_at/updated_at/deleted_at
+      aggregate: count          # count | sum | avg | min | max
+      label: {en: Tasks by priority, ar: المهام حسب الأولوية}
+
+    - name: budget_by_status
+      module: Project
+      type: bar
+      group_by: status
+      aggregate: sum
+      field: budget             # مطلوب لغير count
+
+    - name: tasks_created_monthly
+      module: Task
+      type: line
+      group_by: created_at
+      date_granularity: month   # day | week | month | year
+      aggregate: count
+      limit: 12                 # 1..100
+```
+
+- يولّد `ReportController` + صفحة `/craft/reports` + routes + ترجمات + اختبار.
+- رسوم SVG مدمجة بدون Chart.js.
+- الصلاحية: `report.view` (تُمنح لـ `admin` في الـ seeder).
+- `field` مطلوب لـ `sum`/`avg`/`min`/`max` ويجب أن يكون `integer`/`decimal`/`currency`.
+- `deleted_at` يتطلب `softDeletes: true`.
+
+### 10.2 Settings
+
+```yaml
+project:
+  settings:
+    - key: site_name
+      type: string
+      default: CraftFlow
+      required: true
+      label: {en: Site name, ar: اسم الموقع}
+
+    - key: default_currency
+      type: select
+      options: [USD, EUR, SAR]
+      default: USD
+
+    - key: maintenance_mode
+      type: boolean
+      default: false
+```
+
+- الأنواع: `string`, `text`, `email`, `url`, `integer`, `decimal`, `boolean`, `date`, `color`, `select`.
+- يولّد جدول `craft_settings`، موديل `App\Models\Setting`، صفحة `/craft/settings`، routes، ترجمات، اختبار.
+- الصلاحية: `settings.manage`.
+
+```php
+Setting::fetch('site_name');
+Setting::store('site_name', 'CraftFlow');
+```
+
+### 10.3 Activity Log
+
+```yaml
+project:
+  activity_log: true
+```
+
+- جدول `craft_activity_log` + موديل `Activity` + trait `LogsActivity` يُضاف لكل موديول مولَّد.
+- يسجل `created` / `updated` / `deleted` / `restored` مع المستخدم المسؤول وفرق `field => {old, new}`.
+- صفحة قراءة فقط: `/craft/activity`.
+- الصلاحية: `activity.view`.
+- حزمة PRO `audit_ui` تبني فوق نفس الجدول بدون أي ترحيل إضافي.
+
+### 10.4 Calendar
+
+```yaml
+project:
+  calendar:
+    sources:
+      - module: Task
+        date_field: due_date
+        title_field: title
+        label: {en: Task due dates, ar: مواعيد المهام}
+
+      - module: Project
+        date_field: start_date
+        end_field: due_date      # حدث متعدد الأيام (اختياري)
+        title_field: name
+        color: '#0ea5e9'
+        label: {en: Projects, ar: المشاريع}
+```
+
+- يولّد `CalendarController` + شبكة شهرية بدون مكتبات + تنقل سابق/تالي/اليوم + مفتاح مصادر.
+- المسار: `/craft/calendar`، الصلاحية: `calendar.view`.
+- يمكن استخدام `created_at`/`updated_at`/`deleted_at` كحقل تاريخ.
+
+### 10.5 Impersonation
+
+```yaml
+project:
+  impersonation: true
+```
+
+- يولّد `ImpersonationController` + صفحة `/craft/impersonation` + بدء/إنهاء + شريط تنبيه في القائمة + ترجمات + اختبار.
+- الصلاحية: `impersonation.manage` لبدء الانتحال.
+- يمنع انتحال النفس أو الانتحال المتداخل، ويحفظ المستخدم الأصلي في الـ session، ويظل زر العودة متاحًا للمستخدم المنتحَل.
+
+---
+
+## 11. الستاكات والثيمات
+
+### 11.1 مقارنة الستاكات
+
+| | `livewire` | `blade` | `api` |
+|---|---|---|---|
+| الواجهة | مكونات Livewire 3 + Blade | Controllers + Blade | JSON فقط |
+| Livewire | مطلوب | غير مطلوب | غير مطلوب |
+| المصادقة | session (`auth`) | session (`auth`) | Sanctum (`auth:sanctum`) |
+| المسارات | `/craft/{modules}` | `/craft/{modules}` | `/api/craft/{modules}` |
+| المناسب لـ | لوحات تفاعلية سريعة | تطبيقات خفيفة/كلاسيكية | موبايل/SPA/تكاملات |
+
+المولَّد المشترك في كل ستاك:
+
+- Migrations, Models, Enums, Policies, Factories.
+- FormRequests (للستاكين البصريين) أو تحقق داخل الكونترولر.
+- `CraftPermissionsSeeder` و`tests/Craft/CraftTestSupport.php` واختبار Pest لكل موديول.
+- ملفات ترجمة لكل `locales`.
+
+ملاحظات API:
+
+- كل قائمة تدعم `search`, `sort`, `direction`, فلاتر الحقول، و`trashed=1`، بصفحات من 15 سجلًا.
+- استخدم توكن Sanctum:
+
+```php
+$token = App\Models\User::first()->createToken('mobile')->plainTextToken;
+```
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8000/api/craft/projects?search=alpha&sort=name&direction=asc"
+```
+
+### 11.2 الثيمات
+
+| الثيم | التقنية | ملاحظات |
+|---|---|---|
+| `asil` | Tailwind CSS | الافتراضي، RTL-first، يدعم LTR |
+| `adminlte4` | Bootstrap 5 (AdminLTE 4) | مدمج بترخيص MIT، لا يحمّل Tailwind |
+
+الأوامر:
+
+```bash
+php artisan craft:install --stack=blade --theme=adminlte4
+# لتبديل ثيم موجود:
+php artisan craft:install --stack=blade --theme=asil --force
+php artisan craft:generate
+```
+
+- الثيم يملك **Blade views وCSS فقط**؛ لا منطق أعمال ولا صلاحيات.
+- الثيمات تلتزم بعقد **Theme Contract v2**: أصناف `craft-*` ثابتة (`craft-card`, `craft-btn`, `craft-table`, `craft-page-header`, …) وتُستخدمhooks لتخصيص المظهر دون كسر المولد.
+- يمكن تسجيل ثيم خاص عبر `ThemesServiceProvider::registerTheme('name', $root)` ونشره تحت tag `craft-theme-name`؛ التفاصيل في [`docs/adr/005-theme-contract-v2.md`](../adr/005-theme-contract-v2.md).
+- تخصيص الواجهة اليدوي داخل `@craft:custom` في views ينجو من إعادة التوليد.
+
+---
+
+## 12. الصلاحيات
+
+- صيغة كل صلاحية: `Str::snake(module).'.'.ability` — مثال: `project.view`, `project.update`.
+- القدرات: `view`, `create`, `update`, `delete`, `restore`, `forceDelete` (الأخيران مرتبطان بـ `softDeletes`).
+- `CraftPermissionsSeeder`:
+
+```bash
+php artisan db:seed --class=CraftPermissionsSeeder
+php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
+```
+
+- الـ seeder ينشئ كل الصلاحيات ودور `admin` ويمنحه إياها.
+- كل مسارات CRUD محمية بـ `permission:{module}.{ability}`، ومسارات API بنفس الصلاحيات + `auth:sanctum`.
+- صلاحيات صفحات المشروع:
+
+| الصفحة | الصلاحية |
+|---|---|
+| `/craft/reports` | `report.view` |
+| `/craft/settings` | `settings.manage` |
+| `/craft/activity` | `activity.view` |
+| `/craft/calendar` | `calendar.view` |
+| `/craft/impersonation` | `impersonation.manage` (للبدء) |
+| `/craft/audit` (PRO) | `activity.view` |
+
+- PRO يعيد استخدام صلاحيات الموديول (`project.update` …) بدل نظام صلاحيات ثانٍ.
+
+---
+
+## 13. الأوامر
+
+| الأمر | الوظيفة |
+|---|---|
+| `craft:install` | تهيئة التطبيق: Blueprint، ثيم، Provider، patch المستخدم |
+| `craft:make {Module}` | إنشاء Blueprint موديول ثم توليده فورًا |
+| `craft:validate` | التحقق من كل الملفات مع أخطاء ودّية (ملف + سطر) |
+| `craft:diff [module]` | معاينة ما سيتغير بدون كتابة |
+| `craft:generate [module]` | التوليد أو إعادة التوليد الآمنة |
+| `craft:status [--json]` | صحة المشروع: موديولات، تعديلات متضاربة، ملفات يتيمة، تغييرات غير مولَّدة |
+| `craft:rollback {module}` | حذف ملفات موديول واحد المولَّدة |
+| `craft:ui [--serve] [--host] [--port]` | فتح UI Builder المحلي |
+
+أمثلة:
+
+```bash
+# موديول بحقول سريعة (الصيغة: name:type أو name:type?options=a|b)
+php artisan craft:make Invoice --fields="number:string, total:currency, due_date:date"
+
+# معاينة فقط
+php artisan craft:diff
+php artisan craft:generate --dry-run
+
+# تجاوز التضاربات مع نسخة احتياطية .bak
+php artisan craft:generate --force
+
+# موديول واحد فقط
+php artisan craft:generate Project
+
+# فحص آلي
+php artisan craft:status --json
+```
+
+> `craft:generate` يعيد استخدام تواريخ الميجريشن المسجلة في `.craft/manifest.json`، فلا تظهر ميجريشنات مكررة عند التوليد في يوم آخر.
+
+---
+
+## 14. UI Builder
+
+محرر محلي يكتب نفس ملفات YAML:
+
+```bash
+composer require craftpanel/ui-builder
+php artisan craft:ui --serve
+# → http://127.0.0.1:8000/craft-builder
+```
+
+- يعرض الموديولات، ينشئ Blueprint جديدًا، ويحرر الحقول والعلاقات (بما فيها pivot) والصلاحيات وإعدادات المشروع.
+- معاينة حية لملف YAML النهائي، و`Save & generate` يشغّل التوليد.
+- **محلي فقط** افتراضيًا (`local`)، ويُفعَّل/يُعطَّل عبر `CRAFT_BUILDER_ENABLED`.
+- لا يخزّن حالة في مكان آخر: `craft/modules/*.yaml` هو المصدر الوحيد.
+- يحافظ على مفاتيح المشروع غير المعروفة (بما فيها `pro`) عند الحفظ.
+- قبل فتحه على الشبكة أضف middleware مصادقة في `config/craft-builder.php`.
+
+---
+
+## 15. إعادة التوليد الآمنة
+
+كل ملف يكتبه CraftPanel له تصنيف:
+
+| التصنيف | المعنى |
+|---|---|
+| `GENERATED` | ملك المولد؛ أي تعديل يدوي يُكتشف كتضارب |
+| `HYBRID` | يُعاد توليده، لكن ما بين علامات `@craft:custom start/end` ينجو |
+| `USER` | يُنشأ مرة واحدة ولا يُمَس (مثل `tests/Craft/CraftTestSupport.php`) |
+
+علامات المناطق المحمية:
+
+```blade
+{{-- @craft:custom start --}}
+{{-- أضف تعديلاتك هنا — تنجو من إعادة التوليد --}}
+{{-- @craft:custom end --}}
+```
+
+```php
+// @craft:custom start
+// أضف كودك هنا
+// @craft:custom end
+```
+
+سلوك التضارب:
+
+```bash
+php artisan craft:status          # اعرض التضاربات والتغييرات غير المولَّدة
+php artisan craft:diff            # شوف الفرق قبل أي كتابة
+php artisan craft:generate --force  # انسخ الملف المتضارب إلى .bak ثم اكتب
+php artisan craft:rollback Client   # احذف ملفات موديول (بعد تأكيد الحذف)
+```
+
+- تتبّع كل الملفات في `.craft/manifest.json` (الموديول، التصنيف، المسار).
+- إزالة موديول من الـ Blueprint **لا تحذف ملفاته تلقائيًا**: `craft:status` يعرضها كملفات يتيمة، و`craft:rollback Module` يحذفها مع نسخة `.bak`. نفس القاعدة تنطبق على ميزات PRO: إيقاف الميزة يوقف كتابة ملفاتها، لكن الملفات القديمة تبقى حتى تحذفها يدويًا (راجع المسارات في الـ manifest).
+- تغيير **نوع** حقل موجود لا يولّد `ALTER` تلقائيًا لكل قواعد البيانات؛ راجع `craft:diff` وأضف ميجريشن تعديل عند الحاجة.
+
+---
+
+## 16. حزمة PRO
+
+`craftpanel/pro` حزمة تجارية منفصلة الترخيص، تعمل **وقت التوليد فقط**. الكود الناتج لا يعتمد عليها، ويمكن إزالتها بعد التوليد.
+
+### 16.1 التثبيت
+
+```bash
+# من الريبو الحالي (للمرخصين)
+composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
+composer require craftpanel/pro
+
+# لتفعيل tenancy: أعد تشغيل install لتسجيل middleware
+php artisan craft:install
+php artisan craft:validate
+php artisan craft:generate
+php artisan migrate
+```
+
+`ProServiceProvider` يُكتشف تلقائيًا عبر Laravel package discovery ويسجّل الامتداد في `craft:generate`.
+
+### 16.2 الإعداد
+
+كل شيء تحت `project.pro`:
+
+```yaml
+project:
+  activity_log: true            # مطلوب لـ audit_ui
+  pro:
+    notifications: true
+    audit_ui: true
+    import_export: [Client, Project]
+    approvals: [Project]
+    tree: [Category]
+    tenancy:
+      model: Tenant
+      foreign_key: tenant_id
+      slug_column: slug
+      name_column: name
+    advanced_reports:
+      - name: projects_by_status
+        module: Project
+        type: bar
+        group_by: status
+        aggregate: count
+        label: {en: Projects by status, ar: المشاريع حسب الحالة}
+```
+
+أشكال مختصرة مقبولة:
+
+- `notifications: true` أو `{enabled: false}`.
+- `import_export: Client` أو `{modules: [Client]}` أو `{module: Client}`.
+- `tenancy: true` للقيم الافتراضية.
+- `advanced_reports: {...}` لتقرير واحد، أو قائمة، أو `{reports: [...]}`.
+
+### 16.3 الميزات
+
+| الميزة | ما تضيفه | المسار |
+|---|---|---|
+| **Multi-Tenancy** | موديل/جدول Tenant، عمود `tenant_id` لكل جدول، `TenantContext`، `TenantScope`، middleware، شاشة تبديل | `/craft/tenants` |
+| **Import / Export** | قالب CSV، تصدير، رفع → معاينة 5 صفوف → ربط أعمدة → استيراد مع تحقق لكل صف | `/craft/import-export` |
+| **Approvals** | جدول `craft_approvals`، `CraftApproval`، إرسال/موافقة/رفض وقائمة مراجعة | `/craft/approvals` |
+| **Notifications** | جدول `craft_notifications`، `CraftNotification::notify()`، صندوق وارد لكل مستخدم | `/craft/notifications` |
+| **Audit UI** | متصفح سجل النشاط مع فلاتر وفرق old/new | `/craft/audit` |
+| **Tree Manager** | إضافة `parent_id`/`sort_order` الناقصين فقط + شاشة شجرة بإعادة الترتيب والنقل | `/craft/tree/{module}` |
+| **Advanced Reports** | تقارير SVG (bar/line/donut/table) مع نطاق تاريخ وتجميعات | `/craft/advanced-reports` |
+
+ملاحظات مهمة:
+
+- `audit_ui` يتطلب `project.activity_log: true`، ويقرأ نفس جدول النشاط.
+- `tree` يضيف فقط الأعمدة الناقصة؛ إن كان الموديول يعرّفها فلا ميجريشن.
+- `import_export` يستثني كلمات المرور، ويدعم الحقول المترجمة (JSON أو قيمة واحدة).
+- `approvals` يعيد استخدام صلاحية `{module}.update`؛ لا صلاحية منفصلة.
+- `tenancy`: `null` في `TenantContext` يعني «كل المستأجرين» (للـ seed/console)، و`terminate()` ينظف السياق بعد كل طلب.
+- **`api` يتجاهل `project.pro` بالكامل**، فتولّد API نقيًا من نفس الـ Blueprint.
+- التقارير المتقدمة تستخدم `column` (وليس `field` مثل Reports Lite) للحقل الرقمي.
+- التوثيق الكامل: [`docs/pro/`](../pro/README.md).
+
+### 16.4 الفرق بين التقارير المجانية وPRO
+
+| | Reports Lite | Advanced Reports (PRO) |
+|---|---|---|
+| المكان | `/craft/reports` | `/craft/advanced-reports` |
+| التجميعات | count/sum/avg/min/max | count/sum/avg |
+| نطاق تاريخ | لا | نعم (`date_column`) |
+| الأنواع | bar/line/donut/table | bar/line/donut/table |
+| الصلاحية | `report.view` | `{module}.view` لكل تقرير |
+
+---
+
+## 17. النشر للإنتاج
+
+1. **ولّد واختبر محليًا**:
+
+```bash
+php artisan craft:validate
+php artisan craft:generate
+php artisan test
+```
+
+2. **جهّز الأصول والترحيلات**:
+
+```bash
+npm ci && npm run build
+php artisan migrate --force
+php artisan db:seed --class=CraftPermissionsSeeder --force
+php artisan storage:link
+```
+
+3. **الكاش**:
+
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+4. **أمان اللوحة**:
+   - عطّل UI Builder في الإنتاج (`CRAFT_BUILDER_ENABLED=false` أو اتركه غير محلي).
+   - راجع صلاحيات الأدوار؛ لا تمنح `admin` لكل المستخدمين.
+   - استخدم HTTPS وحدّث `APP_URL`.
+   - راجع `CraftPanelServiceProvider` وتأكد أن مسارات اللوحة محمية.
+
+5. **إزالة الحزم (اختياري)**:
+   بما أن التطبيق المولَّد لا يعتمد على CraftPanel وقت التشغيل، يمكنك إزالة `craftpanel/*` من `composer.json` والنشر بدونها. لكن إن كنت ستولّد مستقبلًا فاحتفظ بها في بيئة التطوير.
+
+6. **API**:
+   - أصدر التوكنات من كودك (`createToken`).
+   - راجع `config/sanctum.php` وحدود المعدل (rate limiting).
+
+---
+
+## 18. استكشاف الأخطاء
+
+| المشكلة | السبب المحتمل | الحل |
+|---|---|---|
+| 403 على صفحة | دور المستخدم لا يملك الصلاحية | `db:seed --class=CraftPermissionsSeeder` ثم `assignRole('admin')` |
+| 404 على `/craft/...` | Provider غير مسجل أو route cache قديم | `php artisan craft:install` ثم `route:clear` / `optimize:clear` |
+| صفحة بدون تنسيق | لم يُبنَ Vite أو الثيم لم يُنشر | `npm install && npm run build` أو `craft:install --force` |
+| `Class "App\Http\Middleware\ResolveTenant" not found` | فعّلت tenancy قبل إعادة install | `php artisan craft:install` ثم `composer dump-autoload` |
+| `craft:validate` يرفض مفتاحًا | مفتاح غير مدعوم أو خطأ إملائي | اقرأ اسم الملف والسطر في الخطأ؛ راجع جداول هذا الدليل |
+| ميجريشن مكرر | تشغيل مولّد آخر/تعديل يدوي للأسماء | لا تعدّل أسماء الميجريشنات المولَّدة؛ راجع `.craft/manifest.json` |
+| رفع الصور يعطي 404 | `storage:link` غير منفَّذ | `php artisan storage:link` |
+| فشل تحقق `unique` عند التعديل | الحقل غير معلَّم `unique` | أضف `unique: true` ثم أعد التوليد |
+| API يعيد 401 | لا يوجد توكن أو ترويسة خاطئة | `Authorization: Bearer …` + `auth:sanctum` |
+| Livewire غير موجود | ثبّت `stack-blade` بدل `stack-livewire` | ثبّت `craftpanel/stack-livewire` أو بدّل الستاك |
+| UI Builder معطّل | البيئة ليست `local` | `CRAFT_BUILDER_ENABLED=true` (تطوير فقط) |
+| تعارض عند التوليد | عدّلت ملف `GENERATED` | انقل تعديلك إلى `@craft:custom` أو استخدم `--force` مع مراجعة `.bak` |
+
+---
+
+## 19. الأسئلة الشائعة
+
+**هل أحتاج CraftPanel بعد التوليد؟**
+لا. الكود المولَّد Laravel عادي وبدون أي اعتماد على `craftpanel/*` وقت التشغيل. احتفظ بالحزم فقط إن كنت ستولّد/تعيد التوليد لاحقًا.
+
+**ما الفرق بين `stack` و`theme`؟**
+الستاك يحدد **شكل الكود** (Livewire/Blade/API). الثيم يحدد **المظهر** فقط (Blade + CSS). يمكن تغيير الثيم مع الحفاظ على نفس الستاك والمنطق.
+
+**هل يمكنني تغيير الستاك لاحقًا؟**
+نعم نظريًا: ثبّت حزمة الستاك الجديد، غيّر `project.stack`، ثم `craft:install --stack=...` و`craft:generate`. راجع `craft:status` و`craft:diff` واحذف ملفات الستاك القديم غير المستخدمة يدويًا عند الحاجة.
+
+**هل يدعم RTL والعربية؟**
+نعم. ثيم Asil مبني RTL-first، والترجمات تُولَّد لكل لغة في `locales`، والحقول المترجمة تحفظ قيمة لكل لغة.
+
+**هل يعمل مع Laravel 13؟**
+نعم، قيود الحزم `illuminate ^12|^13`. دعم Laravel 14 مخطط له كسبرنت «Day-One».
+
+**هل يوجد دعم لتحويلات الصور (thumbnails)؟**
+ليس في هذه النسخة: يُخزَّن الملف الأصلي ويُعرض مباشرة. أضف التحويلات في `@craft:custom` أو باستخدام حزمة صور خارجية.
+
+**هل يعمل PRO بدون حزمة `craftpanel/pro` في الإنتاج؟**
+نعم، ملفات PRO المولَّدة عادية ولا تشير إلى الحزمة. الـ E2E يثبت ذلك بتشغيل اختبارات التطبيق بعد تعطيل providers.
+
+**هل يوجد تفعيل/فحص ترخيص؟**
+في نسخة الألفا الحالية لا توجد آلية مفتاح/تفعيل داخل الحزمة؛ الترخيص موثق نصيًا فقط. نظام الترخيص والموقع التجاري ضمن خطة v1.0.
+
+**هل يمكن استخدامه لعدة مشاريع/مستأجرين؟**
+نعم. Multi-Tenancy في PRO يعزل البيانات لكل مستأجر داخل نفس التطبيق. لفصل كامل، شغّل نسخة تطبيق لكل عميل.
+
+---
+
+## 20. الترخيص والتسعير
+
+| الخطة | السعر | تشمل |
+|---|---|---|
+| Community | **0$** | MIT: كل الستاكات، الثيمات، CLI، UI Builder، وكل الميزات المجانية |
+| PRO Individual | **79$/سنة** أو **149$ مدى الحياة** | كل ميزات PRO، مقعد مطور واحد، تطبيق إنتاج واحد |
+| PRO Agency | **199$/سنة** | 5 مقاعد، تطبيقات عملاء غير محدودة، دعم أولوية (48 ساعة) |
+| Enterprise | من **1,500$/سنة** | SLA، تدريب/تأهيل، تطوير موديولات مخصصة، فواتير PO |
+
+- ملفات PRO **المولَّدة** ملكك ويمكنك تعديلها ونشرها بحرية.
+- لا يُسمح بإعادة توزيع حزمة `craftpanel/pro` نفسها أو stubsها.
+- لا يوجد phone-home أو فحص لكل طلب.
+- التفاصيل الكاملة: [`docs/pro/pricing-licensing.md`](../pro/pricing-licensing.md).
+
+---
+
+## 21. خريطة التوثيق
+
+| الملف | المحتوى |
+|---|---|
+| [`docs/quick-start.md`](../quick-start.md) | البدء السريع خطوة بخطوة |
+| [`docs/plan/04-blueprint-spec.md`](../plan/04-blueprint-spec.md) | مواصفات الـ Blueprint التفصيلية |
+| [`docs/THEMES.md`](../../THEMES.md) | الثيمات وتراخيصها |
+| [`docs/adr/`](../adr/) | قرارات المعمارية (ADR) |
+| [`docs/pro/README.md`](../pro/README.md) | فهرس PRO الكامل |
+| [`docs/pro/configuration.md`](../pro/configuration.md) | مرجع `project.pro` |
+| [`docs/pro/tenancy.md`](../pro/tenancy.md) | Multi-Tenancy |
+| [`docs/pro/import-export.md`](../pro/import-export.md) | Import/Export |
+| [`docs/pro/approvals.md`](../pro/approvals.md) | Approval Workflows |
+| [`docs/pro/notifications.md`](../pro/notifications.md) | Notification Center |
+| [`docs/pro/audit-ui.md`](../pro/audit-ui.md) | Audit UI |
+| [`docs/pro/tree.md`](../pro/tree.md) | Tree Manager |
+| [`docs/pro/advanced-reports.md`](../pro/advanced-reports.md) | Advanced Reports |
+| [`docs/pro/pricing-licensing.md`](../pro/pricing-licensing.md) | التسعير والترخيص |
+| [`demo-app/`](../../demo-app/) | Blueprint كل الميزات المجانية |
+| [`demo-app-pro/`](../../demo-app-pro/) | Blueprint كل الميزات + PRO |
+
+---
+
+> **ملاحظة ألفا:** واجهات الـ Blueprint والأوامر مستقرة نسبيًا لكنها قد تتغير قبل `1.0`. راجع `CHANGELOG.md` قبل الترقية، وثبّت إصدار الحزم في مشاريعك.

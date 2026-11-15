@@ -1,5 +1,7 @@
 # CraftPanel — Quick Start (v0.1 alpha)
 
+**Full guides:** [العربية](../ar/README.md) · [English](../en/README.md)
+
 CraftPanel generates a complete CRUD admin panel from YAML blueprints, **inside
 your own Laravel app**. The generated code is plain Laravel: after generation
 the app has **zero runtime dependency** on CraftPanel, so you can remove the

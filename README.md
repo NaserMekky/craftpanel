@@ -65,6 +65,7 @@ MIT، وPRO يضيف سير العمل الاحترافي الذي تدفع ال
 | الترخيص | MIT للجميع | ملفات PRO المولَّدة ملكك؛ لا إعادة توزيع للحزمة نفسها |
 
 - التوثيق الكامل للمجاني: [Quick Start](docs/quick-start.md).
+- الدليل الشامل بالعربي: [docs/ar](docs/ar/README.md) — وبالإنجليزية: [docs/en](docs/en/README.md).
 - توثيق PRO والتهيئة والتسعير: [docs/pro](docs/pro/README.md).
 - PRO يستخدم نفس الـ Blueprint: أضف `project.pro` في `craft.yaml` ثم
   `php artisan craft:generate`؛ لا يوجد Runtime dependency على الحزمة المدفوعة.

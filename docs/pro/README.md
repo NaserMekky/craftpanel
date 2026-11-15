@@ -137,8 +137,10 @@ The CI kitchen-sink scenario runs this check for both visual stacks.
   deterministically.
 - Hybrid files (models, controllers, views, middleware, `TenantContext`) carry
   `@craft:custom` regions; your additions survive regeneration.
-- Disable a feature and regenerate: PRO removes the files it owns unless you
-  edited them, in which case the normal conflict/`.bak` flow applies.
+- Disabling a feature stops writing its files on the next run, but the generator
+  does not delete files it no longer plans. Use `.craft/manifest.json` (and
+  `craft:status` for module-owned orphans) to find them, then delete them
+  yourself — or roll a whole module back with `craft:rollback Module`.
 - PRO migration filenames get real timestamps from the shared generator, so
   they order correctly after the free module migrations.
 
