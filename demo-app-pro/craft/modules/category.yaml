@@ -1,0 +1,17 @@
+schema: 1
+module: Category
+permissions: [view, create, update, delete]
+fields:
+  - name: name
+    type: string
+    rules: [required, max:120]
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Name, ar: الاسم}
+
+  - name: description
+    type: text
+    nullable: true
+    list: {show: false}
+    form: {colSpan: 12, rows: 3}
+    label: {en: Description, ar: الوصف}

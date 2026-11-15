@@ -1,0 +1,22 @@
+schema: 1
+module: Comment
+permissions: [view, create, update, delete]
+fields:
+  - name: body
+    type: text
+    rules: [required]
+    list: {show: true, searchable: true}
+    form: {colSpan: 12, rows: 4, placeholder: 'Write a comment…'}
+    label: {en: Comment, ar: التعليق}
+
+  - name: is_internal
+    type: boolean
+    default: false
+    list: {show: true, filter: true}
+    form: {colSpan: 6}
+    label: {en: Internal, ar: داخلي}
+
+relations:
+  # The name must match the `name` on every morphMany pointing here.
+  - type: morphTo
+    name: commentable

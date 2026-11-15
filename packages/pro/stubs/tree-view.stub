@@ -1,0 +1,41 @@
+@section('title', __('craft/pro.tree'))
+
+@component('craft.layouts.app')
+    <div class="craft-page craft-tree">
+        <header class="craft-page-header mb-6">
+            <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ $definition['plural'] }}</h1>
+            <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ __('craft/pro.tree_subtitle') }}</p>
+        </header>
+
+        @if (count($definitions) > 1)
+            <nav class="craft-tabs mb-4 flex flex-wrap gap-2">
+                @foreach ($definitions as $slug => $item)
+                    <a
+                        href="{{ route('craft.pro.tree.show', ['module' => $slug]) }}"
+                        @class([
+                            'craft-tab rounded-lg px-3 py-2 text-sm font-medium transition',
+                            'bg-indigo-600 text-white' => $slug === $definition['slug'],
+                            'bg-white text-gray-700 hover:bg-gray-50' => $slug !== $definition['slug'],
+                        ])
+                    >
+                        {{ $item['plural'] }}
+                    </a>
+                @endforeach
+            </nav>
+        @endif
+
+        @if ($nodes === [])
+            <p class="craft-empty rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+                {{ __('craft/pro.tree_empty') }}
+            </p>
+        @else
+            <div class="craft-tree-wrap rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                @include('craft.tree.branch', ['nodes' => $nodes, 'definition' => $definition, 'flat' => $flat, 'depth' => 0])
+            </div>
+        @endif
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own tree widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent

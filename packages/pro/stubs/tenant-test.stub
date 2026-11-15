@@ -1,0 +1,79 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+$definition = {{ definition }};
+$tenantModel = {{ tenantModel }};
+$slugColumn = {{ slugColumn }};
+$nameColumn = {{ nameColumn }};
+$foreignKey = {{ foreignKey }};
+
+beforeEach(function () use ($definition, $tenantModel, $slugColumn, $nameColumn, $foreignKey): void {
+    $this->tenantDefinition = $definition;
+    $this->tenantModel = $tenantModel;
+    $this->slugColumn = $slugColumn;
+    $this->nameColumn = $nameColumn;
+    $this->foreignKey = $foreignKey;
+});
+
+it('creates and switches tenants', function () {
+    $user = CraftTestSupport::user();
+    $tenantModel = $this->tenantModel;
+
+    $this->actingAs($user)
+        ->post(route('craft.tenants.store'), [
+            $this->slugColumn => 'acme',
+            $this->nameColumn => 'Acme Inc',
+        ])
+        ->assertRedirect(route('craft.tenants.index'));
+
+    $tenant = $tenantModel::query()->where($this->slugColumn, 'acme')->firstOrFail();
+
+    $this->actingAs($user)
+        ->post(route('craft.tenants.switch', $tenant->getKey()))
+        ->assertRedirect(route('craft.tenants.index'))
+        ->assertSessionHas('craft.tenant_id', $tenant->getKey());
+
+    $this->actingAs($user)
+        ->get(route('craft.tenants.index'))
+        ->assertOk()
+        ->assertSee('Acme Inc');
+});
+
+it('isolates module records by the active tenant', function () {
+    $definition = $this->tenantDefinition;
+
+    if ($definition === null) {
+        $this->markTestSkipped('No tenant-scoped modules were generated.');
+    }
+
+    $tenantModel = $this->tenantModel;
+    $foreignKey = $this->foreignKey;
+    $model = $definition['model'];
+    $display = $definition['display'];
+
+    $first = $tenantModel::create([$this->slugColumn => 'first', $this->nameColumn => 'First tenant']);
+    $second = $tenantModel::create([$this->slugColumn => 'second', $this->nameColumn => 'Second tenant']);
+
+    $firstRecord = $model::factory()->create([$display => 'Visible in first']);
+    $firstRecord->forceFill([$foreignKey => $first->getKey()])->save();
+
+    $secondRecord = $model::factory()->create([$display => 'Visible in second']);
+    $secondRecord->forceFill([$foreignKey => $second->getKey()])->save();
+
+    $user = CraftTestSupport::user($definition['permission'].'.view');
+
+    $this->withSession(['craft.tenant_id' => $first->getKey()])
+        ->actingAs($user)
+        ->get(route('craft.'.$definition['slug'].'.index'))
+        ->assertOk()
+        ->assertSee('Visible in first')
+        ->assertDontSee('Visible in second');
+});
+
+it('blocks guests from tenant management', function () {
+    $this->get(route('craft.tenants.index'))->assertRedirect('/login');
+});

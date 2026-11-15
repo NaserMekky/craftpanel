@@ -1,0 +1,58 @@
+schema: 1
+module: Client
+softDeletes: true
+permissions: [view, create, update, delete, restore]
+fields:
+  - name: name
+    type: string
+    rules: [required, max:120]
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Name, ar: الاسم}
+
+  - name: email
+    type: email
+    rules: [required, max:120]
+    list: {show: true, searchable: true}
+    form: {colSpan: 6}
+    label: {en: Email, ar: البريد الإلكتروني}
+
+  - name: phone
+    type: phone
+    nullable: true
+    rules: [max:30]
+    list: {show: false}
+    form: {colSpan: 6}
+    label: {en: Phone, ar: الهاتف}
+
+  - name: website
+    type: url
+    nullable: true
+    list: {show: false}
+    form: {colSpan: 6}
+    label: {en: Website, ar: الموقع الإلكتروني}
+
+  - name: color
+    type: color
+    nullable: true
+    list: {show: true}
+    form: {colSpan: 6}
+    label: {en: Color, ar: اللون}
+
+  - name: is_active
+    type: boolean
+    default: true
+    list: {show: true, filter: true}
+    form: {colSpan: 6}
+    label: {en: Active, ar: نشط}
+
+  - name: notes
+    type: text
+    nullable: true
+    list: {show: false}
+    form: {colSpan: 12}
+    label: {en: Notes, ar: ملاحظات}
+
+relations:
+  - type: hasMany
+    related: Project

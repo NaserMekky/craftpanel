@@ -1,0 +1,59 @@
+@section('title', __('craft/pro.import_report'))
+
+@component('craft.layouts.app')
+    <div class="craft-page craft-import-export-report">
+        <header class="craft-page-header mb-6 flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/pro.import_report') }}</h1>
+                <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ $definition['plural'] }}</p>
+            </div>
+
+            <a href="{{ route('craft.pro.import-export.'.$definition['slug']) }}" class="craft-btn craft-btn-secondary rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                {{ __('craft/pro.back') }}
+            </a>
+        </header>
+
+        <div class="craft-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <section class="craft-card rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
+                <p class="text-xs font-semibold uppercase tracking-wide text-emerald-600">{{ __('craft/pro.rows_imported') }}</p>
+                <p class="mt-2 text-3xl font-bold text-gray-900">{{ $created }}</p>
+            </section>
+
+            <section class="craft-card rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+                <p class="text-xs font-semibold uppercase tracking-wide text-red-600">{{ __('craft/pro.rows_failed') }}</p>
+                <p class="mt-2 text-3xl font-bold text-gray-900">{{ count($rowErrors) }}</p>
+            </section>
+        </div>
+
+        @if ($rowErrors !== [])
+            <div class="craft-table-wrap mt-6 overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+                <table class="craft-table w-full text-sm">
+                    <thead class="craft-table-head bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <tr>
+                            <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/pro.row') }}</th>
+                            <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/pro.error') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="craft-table-body divide-y divide-gray-100">
+                        @foreach ($rowErrors as $error)
+                            <tr class="craft-table-row align-top">
+                                <td class="craft-td px-4 py-3 text-gray-500">{{ $error['row'] }}</td>
+                                <td class="craft-td px-4 py-3 text-red-700">
+                                    <ul class="list-disc ps-5">
+                                        @foreach ($error['messages'] as $message)
+                                            <li>{{ $message }}</li>
+                                        @endforeach
+                                    </ul>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own import report widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent

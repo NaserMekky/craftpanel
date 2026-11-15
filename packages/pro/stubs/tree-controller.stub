@@ -1,0 +1,220 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class CraftTreeController extends Controller
+{
+    /**
+     * Module definitions baked at generation time.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    protected array $definitions = {{ definitions }};
+
+    public function index(Request $request, string $module): View
+    {
+        $definition = $this->definition($module);
+
+        abort_unless($request->user()->can($definition['permission'].'.view'), 403);
+
+        $tree = $this->tree($definition);
+        $flat = $this->flatten($tree);
+
+        return view('craft.tree.index', [
+            'definitions' => $this->definitions,
+            'definition' => $definition,
+            'nodes' => $tree,
+            'flat' => $flat,
+        ]);
+    }
+
+    public function move(Request $request, string $module): RedirectResponse
+    {
+        $definition = $this->definition($module);
+
+        abort_unless($request->user()->can($definition['permission'].'.update'), 403);
+
+        $data = $request->validate([
+            'id' => ['required', 'integer'],
+            'action' => ['required', 'in:up,down,parent,root'],
+            'parent_id' => ['required_if:action,parent', 'nullable', 'integer'],
+        ]);
+
+        $model = $definition['model'];
+        $record = $model::query()->findOrFail($data['id']);
+
+        match ($data['action']) {
+            'up' => $this->swap($model, $record, -1),
+            'down' => $this->swap($model, $record, 1),
+            'parent' => $this->reparent($model, $record, intval($data['parent_id'])),
+            'root' => $this->reparent($model, $record, null),
+        };
+
+        return redirect()
+            ->route('craft.pro.tree.show', ['module' => $module])
+            ->with('craft.message', __('craft/pro.tree_moved'));
+    }
+
+    /**
+     * Swap a record with its previous or next sibling.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     */
+    protected function swap(string $model, \Illuminate\Database\Eloquent\Model $record, int $offset): void
+    {
+        $this->normaliseSiblings($model, $record->parent_id);
+
+        $siblings = $this->siblings($model, $record->parent_id);
+        $ids = $siblings->pluck('id')->all();
+        $index = array_search($record->getKey(), $ids, true);
+
+        if ($index === false) {
+            return;
+        }
+
+        $record = $siblings->get($index);
+        $target = $siblings->get($index + $offset);
+
+        if ($target === null) {
+            return;
+        }
+
+        $currentOrder = $record->sort_order;
+        $record->sort_order = $target->sort_order;
+        $target->sort_order = $currentOrder;
+
+        $record->save();
+        $target->save();
+    }
+
+    /**
+     * Move a record under a new parent (or to the root when null).
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     */
+    protected function reparent(string $model, \Illuminate\Database\Eloquent\Model $record, ?int $parentId): void
+    {
+        if ($parentId !== null) {
+            abort_if($parentId === $record->getKey(), 422);
+
+            $parent = $model::query()->findOrFail($parentId);
+
+            // Walk up the target branch: moving a record under its own
+            // descendant would detach the whole subtree from the root.
+            $cursor = $parent;
+
+            while ($cursor !== null) {
+                abort_if($cursor->getKey() === $record->getKey(), 422);
+                $cursor = $cursor->parent_id === null
+                    ? null
+                    : $model::query()->find($cursor->parent_id);
+            }
+        }
+
+        $record->parent_id = $parentId;
+        $record->sort_order = intval($this->siblings($model, $parentId)->max('sort_order')) + 1;
+        $record->save();
+    }
+
+    /**
+     * Give every sibling a stable 1..n order before swapping.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     */
+    protected function normaliseSiblings(string $model, mixed $parentId): void
+    {
+        foreach ($this->siblings($model, $parentId) as $index => $sibling) {
+            if (intval($sibling->sort_order) !== $index + 1) {
+                $sibling->sort_order = $index + 1;
+                $sibling->save();
+            }
+        }
+    }
+
+    /**
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     * @return \Illuminate\Database\Eloquent\Collection<int, \Illuminate\Database\Eloquent\Model>
+     */
+    protected function siblings(string $model, mixed $parentId): \Illuminate\Database\Eloquent\Collection
+    {
+        return $model::query()
+            ->where('parent_id', $parentId)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     * @return list<array{id: int|string, label: string, children: list<array<string, mixed>>}>
+     */
+    protected function tree(array $definition): array
+    {
+        $model = $definition['model'];
+
+        $rows = $model::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $grouped[intval($row->parent_id ?? 0)][] = $row;
+        }
+
+        $build = function (int $parentId) use (&$build, $grouped, $definition): array {
+            $nodes = [];
+
+            foreach ($grouped[$parentId] ?? [] as $row) {
+                $nodes[] = [
+                    'id' => $row->getKey(),
+                    'label' => strval(data_get($row, $definition['display']) ?? '#'.$row->getKey()),
+                    'children' => $build(intval($row->getKey())),
+                ];
+            }
+
+            return $nodes;
+        };
+
+        return $build(0);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $nodes
+     * @param  int  $depth
+     * @return list<array{id: int|string, label: string, depth: int}>
+     */
+    protected function flatten(array $nodes, int $depth = 0): array
+    {
+        $flat = [];
+
+        foreach ($nodes as $node) {
+            $flat[] = ['id' => $node['id'], 'label' => $node['label'], 'depth' => $depth];
+
+            foreach ($this->flatten($node['children'], $depth + 1) as $child) {
+                $flat[] = $child;
+            }
+        }
+
+        return $flat;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function definition(string $slug): array
+    {
+        abort_unless(isset($this->definitions[$slug]), 404);
+
+        return $this->definitions[$slug];
+    }
+
+    // @craft:custom start
+    // Add your own tree helpers here — they survive every regeneration.
+    // @craft:custom end
+}

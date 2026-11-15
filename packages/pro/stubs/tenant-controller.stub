@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\TenantContext;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class CraftTenantController extends Controller
+{
+    protected string $tenantModel = {{ tenantModel }};
+
+    protected string $tenantTable = {{ tenantTable }};
+
+    protected string $slugColumn = {{ slugColumn }};
+
+    protected string $nameColumn = {{ nameColumn }};
+
+    public function index(Request $request): View
+    {
+        $model = $this->tenantModel;
+
+        return view('craft.tenants.index', [
+            'tenants' => $model::query()->orderBy($this->nameColumn)->get(),
+            'slugColumn' => $this->slugColumn,
+            'nameColumn' => $this->nameColumn,
+            'current' => $request->session()->get('craft.tenant_id'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            $this->slugColumn => ['required', 'string', 'max:120', 'unique:'.$this->tenantTable.','.$this->slugColumn],
+            $this->nameColumn => ['required', 'string', 'max:160'],
+        ]);
+
+        $model = $this->tenantModel;
+        $model::create($data);
+
+        return redirect()
+            ->route('craft.tenants.index')
+            ->with('craft.message', __('craft/pro.tenant_created'));
+    }
+
+    public function activate(Request $request, int $tenant): RedirectResponse
+    {
+        $model = $this->tenantModel;
+        $record = $model::query()->findOrFail($tenant);
+
+        $request->session()->put('craft.tenant_id', $record->getKey());
+        TenantContext::set(intval($record->getKey()));
+
+        return redirect()
+            ->route('craft.tenants.index')
+            ->with('craft.message', __('craft/pro.tenant_switched'));
+    }
+
+    public function destroy(Request $request, int $tenant): RedirectResponse
+    {
+        $model = $this->tenantModel;
+        $record = $model::query()->findOrFail($tenant);
+
+        $record->delete();
+
+        if (intval($request->session()->get('craft.tenant_id')) === intval($tenant)) {
+            $request->session()->forget('craft.tenant_id');
+            TenantContext::clear();
+        }
+
+        return redirect()
+            ->route('craft.tenants.index')
+            ->with('craft.message', __('craft/pro.tenant_deleted'));
+    }
+
+    // @craft:custom start
+    // Add your own tenant-management helpers here — they survive every regeneration.
+    // @craft:custom end
+}

@@ -473,6 +473,33 @@ php artisan test --filter=ProjectTest
 The generated panel does not need CraftPanel at runtime, so the suite keeps
 working after you remove the package.
 
+## PRO features (optional)
+
+Install `craftpanel/pro` and opt in under `project.pro` in `craft.yaml`:
+
+```bash
+composer require craftpanel/pro
+php artisan craft:install   # patches the provider for tenant middleware
+```
+
+```yaml
+project:
+  pro:
+    notifications: true
+    audit_ui: true              # needs project.activity_log: true
+    import_export: [Client]
+    approvals: [Project]
+    tree: [Category]
+    tenancy: {model: Tenant, foreign_key: tenant_id}
+    advanced_reports:
+      - {name: projects_by_status, module: Project, type: bar, group_by: status}
+```
+
+Then `php artisan craft:validate && php artisan craft:generate`. PRO writes
+plain application code with the same safe-regeneration rules and **no runtime
+dependency**; the `api` stack ignores the block. Full reference:
+[docs/pro](pro/README.md).
+
 ## Commands
 
 | Command | Description |

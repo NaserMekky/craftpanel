@@ -31,6 +31,8 @@ final class Generator
         protected readonly Resolver $resolver,
         protected readonly StackRegistry $stacks,
         protected readonly StubRenderer $renderer,
+        /** @var list<Extension> */
+        protected readonly array $extensions = [],
     ) {}
 
     /**
@@ -52,6 +54,10 @@ final class Generator
             $validator->validateCalendar($config, $modules, $this->loader->blueprintPath()),
             $validator->validateImpersonation($config, $modules, $this->loader->blueprintPath()),
         );
+
+        foreach ($this->extensions as $extension) {
+            $errors = array_merge($errors, $extension->validate($config, $modules));
+        }
 
         if ($errors !== []) {
             throw BlueprintException::validation($errors);
@@ -105,6 +111,12 @@ final class Generator
             $operations[] = $this->withMigrationTimestamp($operation, $counter, $previous);
         }
 
+        foreach ($this->extensions as $extension) {
+            foreach ($extension->files($resolved, $config) as $operation) {
+                $operations[] = $this->withMigrationTimestamp($operation, $counter, $previous);
+            }
+        }
+
         return $operations;
     }
 
@@ -150,6 +162,11 @@ final class Generator
         );
     }
 
+    protected function isAbsoluteStub(string $path): bool
+    {
+        return str_starts_with($path, '/') || preg_match('/^[A-Za-z]:[\\\\\\/]/', $path) === 1;
+    }
+
     /**
      * Execute the plan against the filesystem.
      *
@@ -166,7 +183,9 @@ final class Generator
         foreach ($operations as $operation) {
             $target = $basePath.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $operation->path);
 
-            $stub = $stack->stubPath().DIRECTORY_SEPARATOR.$operation->stub;
+            $stub = $this->isAbsoluteStub($operation->stub)
+                ? $operation->stub
+                : $stack->stubPath().DIRECTORY_SEPARATOR.$operation->stub;
 
             $rendered = $this->renderer->render($stub, $operation->data);
 

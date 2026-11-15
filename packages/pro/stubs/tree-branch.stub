@@ -1,0 +1,70 @@
+<ul class="craft-tree-list space-y-2">
+    @foreach ($nodes as $node)
+        <li class="craft-tree-node">
+            <div
+                class="craft-tree-row flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2"
+                style="margin-inline-start: {{ $depth * 1.5 }}rem"
+            >
+                <div class="craft-tree-label min-w-0 text-sm font-medium text-gray-900">
+                    {{ $node['label'] }}
+                    <span class="text-xs text-gray-400">#{{ $node['id'] }}</span>
+                </div>
+
+                <div class="craft-tree-actions flex flex-wrap items-center gap-1">
+                    <form method="POST" action="{{ route('craft.pro.tree.move', ['module' => $definition['slug']]) }}">
+                        @csrf
+                        <input type="hidden" name="id" value="{{ $node['id'] }}">
+                        <input type="hidden" name="action" value="up">
+                        <button type="submit" class="craft-btn craft-btn-secondary rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 transition hover:bg-gray-100" title="{{ __('craft/pro.move_up') }}">
+                            ↑
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{{ route('craft.pro.tree.move', ['module' => $definition['slug']]) }}">
+                        @csrf
+                        <input type="hidden" name="id" value="{{ $node['id'] }}">
+                        <input type="hidden" name="action" value="down">
+                        <button type="submit" class="craft-btn craft-btn-secondary rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 transition hover:bg-gray-100" title="{{ __('craft/pro.move_down') }}">
+                            ↓
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{{ route('craft.pro.tree.move', ['module' => $definition['slug']]) }}" class="flex items-center gap-1">
+                        @csrf
+                        <input type="hidden" name="id" value="{{ $node['id'] }}">
+                        <input type="hidden" name="action" value="parent">
+                        <select name="parent_id" class="craft-select rounded-md border-gray-300 text-xs focus:border-indigo-500 focus:ring-indigo-500">
+                            @foreach ($flat as $option)
+                                @continue($option['id'] === $node['id'])
+                                <option value="{{ $option['id'] }}">{{ str_repeat('— ', $option['depth']) }}{{ $option['label'] }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="craft-btn craft-btn-secondary rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 transition hover:bg-gray-100">
+                            {{ __('craft/pro.parent') }}
+                        </button>
+                    </form>
+
+                    @if ($depth > 0)
+                        <form method="POST" action="{{ route('craft.pro.tree.move', ['module' => $definition['slug']]) }}">
+                            @csrf
+                            <input type="hidden" name="id" value="{{ $node['id'] }}">
+                            <input type="hidden" name="action" value="root">
+                            <button type="submit" class="craft-btn craft-btn-secondary rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 transition hover:bg-gray-100">
+                                {{ __('craft/pro.root') }}
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+
+            @if ($node['children'] !== [])
+                @include('craft.tree.branch', [
+                    'nodes' => $node['children'],
+                    'definition' => $definition,
+                    'flat' => $flat,
+                    'depth' => $depth + 1,
+                ])
+            @endif
+        </li>
+    @endforeach
+</ul>

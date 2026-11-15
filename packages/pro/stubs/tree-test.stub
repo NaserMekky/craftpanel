@@ -1,0 +1,79 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+$definition = {{ definition }};
+
+beforeEach(function () use ($definition): void {
+    $this->treeDefinition = $definition;
+});
+
+function makeTreeNode(array $definition, string $label, int $order, mixed $parentId = null)
+{
+    $model = $definition['model'];
+
+    $record = $model::factory()->create([$definition['display'] => $label]);
+    $record->forceFill(['parent_id' => $parentId, 'sort_order' => $order])->save();
+
+    return $record->refresh();
+}
+
+it('renders the nested tree', function () {
+    $definition = $this->treeDefinition;
+    $user = CraftTestSupport::user($definition['permission'].'.view');
+
+    $root = makeTreeNode($definition, 'Root node', 1);
+    makeTreeNode($definition, 'Child node', 1, $root->getKey());
+
+    $this->actingAs($user)
+        ->get(route('craft.pro.tree.show', ['module' => $definition['slug']]))
+        ->assertOk()
+        ->assertSee('Root node')
+        ->assertSee('Child node');
+});
+
+it('reorders siblings and moves nodes between branches', function () {
+    $definition = $this->treeDefinition;
+    $user = CraftTestSupport::user($definition['permission'].'.view', $definition['permission'].'.update');
+
+    $first = makeTreeNode($definition, 'First', 1);
+    $second = makeTreeNode($definition, 'Second', 2);
+    $third = makeTreeNode($definition, 'Third', 3);
+
+    $this->actingAs($user)
+        ->post(route('craft.pro.tree.move', ['module' => $definition['slug']]), [
+            'id' => $third->getKey(),
+            'action' => 'up',
+        ])
+        ->assertRedirect(route('craft.pro.tree.show', ['module' => $definition['slug']]));
+
+    expect($third->fresh()->sort_order)->toBeLessThan($second->fresh()->sort_order);
+
+    $this->actingAs($user)
+        ->post(route('craft.pro.tree.move', ['module' => $definition['slug']]), [
+            'id' => $third->getKey(),
+            'action' => 'parent',
+            'parent_id' => $first->getKey(),
+        ])
+        ->assertRedirect();
+
+    expect($third->fresh()->parent_id)->toBe($first->getKey());
+
+    $this->actingAs($user)
+        ->post(route('craft.pro.tree.move', ['module' => $definition['slug']]), [
+            'id' => $third->getKey(),
+            'action' => 'root',
+        ])
+        ->assertRedirect();
+
+    expect($third->fresh()->parent_id)->toBeNull();
+});
+
+it('blocks guests from the tree manager', function () {
+    $definition = $this->treeDefinition;
+
+    $this->get(route('craft.pro.tree.show', ['module' => $definition['slug']]))->assertRedirect('/login');
+});

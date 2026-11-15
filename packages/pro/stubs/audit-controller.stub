@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Activity;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class CraftAuditController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->query('search', ''));
+        $event = (string) $request->query('event', '');
+        $subject = (string) $request->query('subject_type', '');
+
+        $activities = Activity::query()
+            ->with('causer')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('subject_type', 'like', "%{$search}%")
+                        ->orWhere('subject_id', 'like', "%{$search}%")
+                        ->orWhere('causer_name', 'like', "%{$search}%");
+                });
+            })
+            ->when($event !== '', fn ($query) => $query->where('event', $event))
+            ->when($subject !== '', fn ($query) => $query->where('subject_type', $subject))
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $subjects = Activity::query()
+            ->select('subject_type')
+            ->whereNotNull('subject_type')
+            ->distinct()
+            ->orderBy('subject_type')
+            ->pluck('subject_type')
+            ->all();
+
+        return view('craft.audit.index', [
+            'activities' => $activities,
+            'search' => $search,
+            'event' => $event,
+            'subjectType' => $subject,
+            'subjects' => $subjects,
+            'events' => ['created', 'updated', 'deleted', 'restored'],
+        ]);
+    }
+
+    public function show(Activity $activity): View
+    {
+        $activity->load('causer');
+
+        $subject = $activity->subject;
+
+        return view('craft.audit.show', [
+            'activity' => $activity,
+            'changes' => (array) ($activity->changes ?? []),
+            'subject' => $subject,
+        ]);
+    }
+
+    // @craft:custom start
+    // Add your own audit helpers here — they survive every regeneration.
+    // @craft:custom end
+}

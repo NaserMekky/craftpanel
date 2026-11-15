@@ -1,0 +1,19 @@
+<?php
+
+use App\Http\Controllers\CraftApprovalController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth'])
+    ->prefix('craft/approvals')
+    ->name('craft.pro.approvals.')
+    ->group(function (): void {
+        Route::get('/', [CraftApprovalController::class, 'index'])->name('index');
+
+        Route::post('/submit/{module}/{record}', [CraftApprovalController::class, 'submit'])
+            ->whereIn('module', {{ modules }})
+            ->whereNumber('record')
+            ->name('submit');
+
+        Route::post('/{approval}/approve', [CraftApprovalController::class, 'approve'])->name('approve');
+        Route::post('/{approval}/reject', [CraftApprovalController::class, 'reject'])->name('reject');
+    });

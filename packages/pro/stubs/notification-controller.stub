@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CraftNotification;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class CraftNotificationController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $notifications = CraftNotification::query()
+            ->where('user_id', $request->user()->getKey())
+            ->latest('id')
+            ->paginate(20);
+
+        $unread = CraftNotification::query()
+            ->where('user_id', $request->user()->getKey())
+            ->whereNull('read_at')
+            ->count();
+
+        return view('craft.notifications.index', [
+            'notifications' => $notifications,
+            'unread' => $unread,
+        ]);
+    }
+
+    public function read(Request $request, CraftNotification $notification): RedirectResponse
+    {
+        abort_unless($notification->user_id === $request->user()->getKey(), 403);
+
+        $notification->markAsRead();
+
+        return redirect()->to($notification->url ?: route('craft.notifications.index'));
+    }
+
+    public function readAll(Request $request): RedirectResponse
+    {
+        CraftNotification::query()
+            ->where('user_id', $request->user()->getKey())
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
+
+        return redirect()
+            ->route('craft.notifications.index')
+            ->with('craft.message', __('craft/pro.all_read'));
+    }
+
+    // @craft:custom start
+    // Add your own notification helpers here — they survive every regeneration.
+    // @craft:custom end
+}

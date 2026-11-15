@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+use Throwable;
+
+class CraftAdvancedReportController extends Controller
+{
+    /**
+     * Report definitions baked at generation time.
+     *
+     * @var list<array<string, mixed>>
+     */
+    protected array $definitions = {{ definitions }};
+
+    public function index(Request $request): View
+    {
+        $from = $this->date($request->query('from'));
+        $to = $this->date($request->query('to'));
+
+        $reports = [];
+
+        foreach ($this->definitions as $definition) {
+            if (! $request->user()->can($definition['permission'].'.view')) {
+                continue;
+            }
+
+            $reports[] = $this->build($definition, $from, $to);
+        }
+
+        return view('craft.pro-reports.index', [
+            'reports' => $reports,
+            'from' => $request->query('from'),
+            'to' => $request->query('to'),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     * @return array<string, mixed>
+     */
+    protected function build(array $definition, ?Carbon $from, ?Carbon $to): array
+    {
+        $model = $definition['model'];
+        $query = $model::query();
+
+        if ($definition['date_column'] !== null) {
+            if ($from !== null) {
+                $query->whereDate($definition['date_column'], '>=', $from->toDateString());
+            }
+
+            if ($to !== null) {
+                $query->whereDate($definition['date_column'], '<=', $to->toDateString());
+            }
+        }
+
+        $groupBy = $definition['group_by'];
+        $expression = $this->aggregateExpression($definition);
+
+        if ($groupBy !== null) {
+            $rows = $query
+                ->selectRaw($groupBy.' as label, '.$expression.' as value')
+                ->groupBy($groupBy)
+                ->orderByDesc('value')
+                ->limit(20)
+                ->get();
+        } else {
+            $row = $query->selectRaw($expression.' as value')->first();
+            $rows = collect([(object) [
+                'label' => __('craft/pro.total'),
+                'value' => $row->value ?? 0,
+            ]]);
+        }
+
+        $data = [];
+        $max = 1.0;
+
+        foreach ($rows as $row) {
+            $value = floatval($row->value ?? 0);
+            $max = max($max, $value);
+
+            $data[] = [
+                'label' => strval($row->label ?? '—'),
+                'value' => $value,
+            ];
+        }
+
+        return [
+            'name' => $definition['name'],
+            'label' => $definition['label'],
+            'type' => $definition['type'],
+            'aggregate' => $definition['aggregate'],
+            'group_by' => $groupBy,
+            'date_column' => $definition['date_column'],
+            'data' => $data,
+            'max' => $max,
+            'total' => array_sum(array_column($data, 'value')),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     */
+    protected function aggregateExpression(array $definition): string
+    {
+        return match ($definition['aggregate']) {
+            'sum' => 'COALESCE(SUM('.$definition['column'].'), 0)',
+            'avg' => 'COALESCE(AVG('.$definition['column'].'), 0)',
+            default => 'COUNT(*)',
+        };
+    }
+
+    protected function date(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    // @craft:custom start
+    // Add your own report helpers here — they survive every regeneration.
+    // @craft:custom end
+}

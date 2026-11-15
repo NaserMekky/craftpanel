@@ -108,6 +108,13 @@ final class CraftInstallCommand extends CraftCommand
                     $router->aliasMiddleware('permission', \Spatie\Permission\Middleware\PermissionMiddleware::class);
                     $router->aliasMiddleware('role_or_permission', \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class);
 
+                    // CraftPanel PRO tenancy: the file only exists after a
+                    // project enables `project.pro.tenancy`, so check first.
+                    if (class_exists(\App\Http\Middleware\ResolveTenant::class)) {
+                        $router->aliasMiddleware('tenant', \App\Http\Middleware\ResolveTenant::class);
+                        $router->pushMiddlewareToGroup('web', \App\Http\Middleware\ResolveTenant::class);
+                    }
+
                     Route::middleware('web')->group(function (): void {
                         foreach (glob(base_path('routes/craft/*.php')) ?: [] as $craftRoute) {
                             require $craftRoute;
@@ -126,6 +133,7 @@ final class CraftInstallCommand extends CraftCommand
             $this->info('✔ Created app/Providers/CraftPanelServiceProvider.php');
         } else {
             $this->ensureProviderMiddlewareAliases($providerPath);
+            $this->ensureProviderTenantMiddleware($providerPath);
 
             if ($stack === 'api') {
                 $this->ensureProviderApiRoutes($providerPath);
@@ -278,6 +286,49 @@ final class CraftInstallCommand extends CraftCommand
         file_put_contents($path, $patched);
 
         $this->info('✔ Registered spatie middleware aliases in app/Providers/CraftPanelServiceProvider.php');
+    }
+
+    /**
+     * Register the optional PRO tenant middleware when its class is present.
+     * The generated file is guarded by `class_exists`, so free projects that
+     * never enable tenancy keep booting without it.
+     */
+    protected function ensureProviderTenantMiddleware(string $path): void
+    {
+        $content = (string) file_get_contents($path);
+
+        if (str_contains($content, 'ResolveTenant::class')) {
+            return;
+        }
+
+        $registration = <<<'PHP'
+        // CraftPanel PRO tenancy: the file only exists after a project enables
+        // `project.pro.tenancy`, so check before registering the middleware.
+        if (class_exists(\App\Http\Middleware\ResolveTenant::class)) {
+            $router->aliasMiddleware('tenant', \App\Http\Middleware\ResolveTenant::class);
+            $router->pushMiddlewareToGroup('web', \App\Http\Middleware\ResolveTenant::class);
+        }
+        PHP;
+
+        $patched = preg_replace(
+            "/^(\\s*\\\$router\\s*=\\s*\\\$this->app\\['router'\\];\\s*)$/m",
+            "$1\n".$registration,
+            $content,
+            1,
+            $count,
+        );
+
+        if ($patched === null || $count === 0) {
+            $this->components->warn(
+                'Could not register the PRO tenant middleware automatically — push App\\Http\\Middleware\\ResolveTenant into the web group.',
+            );
+
+            return;
+        }
+
+        file_put_contents($path, $patched);
+
+        $this->info('✔ Registered PRO tenant middleware in app/Providers/CraftPanelServiceProvider.php');
     }
 
     /**

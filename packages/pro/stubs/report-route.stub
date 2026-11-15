@@ -1,0 +1,11 @@
+<?php
+
+use App\Http\Controllers\CraftAdvancedReportController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth'])
+    ->prefix('craft/advanced-reports')
+    ->name('craft.pro.reports.')
+    ->group(function (): void {
+        Route::get('/', [CraftAdvancedReportController::class, 'index'])->name('index');
+    });

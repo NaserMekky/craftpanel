@@ -49,6 +49,28 @@
 | 6 | [إدارة المشروع](docs/plan/06-project-management.md) | الفريق، إيقاع العمل، المخاطر، KPIs، معايير الإنجاز |
 | 7 | [النموذج التجاري](docs/plan/07-business-model.md) | التسعير، الترخيص التقني، خطة الإطلاق والتسويق |
 
+## الإصدار المجاني وPRO
+
+المشروع **Open Core**: كل ما تحتاجه لبناء وتشغيل اللوحة موجود مجانًا بترخيص
+MIT، وPRO يضيف سير العمل الاحترافي الذي تدفع الوكالات مقابله عادةً.
+
+| | **Community (MIT)** | **PRO (تجاري)** |
+|---|---|---|
+| السعر | 0$ دائمًا | 79$/سنة أو 149$ مدى الحياة (Individual)، 199$/سنة (Agency، 5 مقاعد) |
+| التوليد | CLI + UI Builder محلي | نفس المحرك + امتداد توليد واحد |
+| الستاكات | Livewire 3، Blade، JSON API | Livewire وBlade (الـ API يتجاهل PRO) |
+| الموديولات | CRUD كامل، 11 نوع علاقة، Media، Soft Deletes، Unique، Pivot، تلميحات النماذج | Multi-Tenancy، Import/Export، Approvals، Notifications، Audit UI، Tree Manager، Advanced Reports |
+| الجاهزية | Reports Lite، Settings، Activity Log، Calendar، Impersonation، i18n | لوحات وتقارير SVG متقدمة، عزل مستأجرين، موافقات، مركز إشعارات |
+| الاعتماد بعد التوليد | صفر | صفر — الكود المولَّد يعمل بعد إزالة الحزم |
+| الترخيص | MIT للجميع | ملفات PRO المولَّدة ملكك؛ لا إعادة توزيع للحزمة نفسها |
+
+- التوثيق الكامل للمجاني: [Quick Start](docs/quick-start.md).
+- توثيق PRO والتهيئة والتسعير: [docs/pro](docs/pro/README.md).
+- PRO يستخدم نفس الـ Blueprint: أضف `project.pro` في `craft.yaml` ثم
+  `php artisan craft:generate`؛ لا يوجد Runtime dependency على الحزمة المدفوعة.
+- التطبيقات المولَّدة من المجاني ومن PRO تمر بنفس فحص Zero-Runtime في CI،
+  ولذلك يمكن تسليم الكود للعميل دون أي vendor lock.
+
 ## الوعد (Positioning Statement)
 
 > **"لوحة إدارة ملكك أنت، تُولَّد محليًا على جهازك، بكود Laravel حديث صافٍ بلا أي اعتماد بعد التوليد، وتُحدَّث بأمان دون أن تكسر تعديلاتك اليدوية."**

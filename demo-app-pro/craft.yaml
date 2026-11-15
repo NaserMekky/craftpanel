@@ -1,0 +1,149 @@
+# CraftFlow — CraftPanel kitchen-sink blueprint
+#
+# Copy this folder into a fresh Laravel 12/13 app (see README.md),
+# run `php artisan craft:install` + `php artisan craft:generate`,
+# and you get a bilingual (EN/AR) project-tracking panel.
+schema: 1
+project:
+  name: CraftFlow PRO
+  stack: livewire        # one stack per project (v1)
+  theme: asil            # see THEMES.md — switching is safe
+  locales: [en, ar]
+  default_locale: en
+
+  # Activity log — a dependency-free audit trail for every generated model.
+  activity_log: true
+
+  # Impersonation — let support staff sign in as another user and return.
+  impersonation: true
+
+  # Calendar — one month grid aggregating dates from several modules.
+  calendar:
+    sources:
+      - module: Task
+        date_field: due_date
+        title_field: title
+        label: {en: Task due dates, ar: مواعيد المهام}
+
+      - module: Project
+        date_field: start_date
+        end_field: due_date
+        title_field: name
+        color: '#0ea5e9'
+        label: {en: Projects, ar: المشاريع}
+
+  # Reports Lite — a stack-agnostic dashboard rendered by the blade and
+  # livewire stacks. Each report groups one module by a field or a date.
+  reports:
+    - name: tasks_by_priority
+      module: Task
+      type: bar
+      group_by: priority
+      aggregate: count
+      label: {en: Tasks by priority, ar: المهام حسب الأولوية}
+
+    - name: projects_by_status
+      module: Project
+      type: donut
+      group_by: status
+      aggregate: count
+      label: {en: Projects by status, ar: المشاريع حسب الحالة}
+
+    - name: budget_by_status
+      module: Project
+      type: bar
+      group_by: status
+      aggregate: sum
+      field: budget
+      label: {en: Budget by status, ar: الميزانية حسب الحالة}
+
+    - name: tasks_created_monthly
+      module: Task
+      type: line
+      group_by: created_at
+      date_granularity: month
+      aggregate: count
+      label: {en: Tasks created per month, ar: المهام المنشأة شهريًا}
+
+    - name: estimates_by_priority
+      module: Task
+      type: table
+      group_by: priority
+      aggregate: sum
+      field: estimate_hours
+      label: {en: Estimates by priority, ar: التقديرات حسب الأولوية}
+
+  # Settings — a generated key/value admin page (blade + livewire stacks).
+  settings:
+    - key: site_name
+      type: string
+      default: CraftFlow
+      required: true
+      label: {en: Site name, ar: اسم الموقع}
+
+    - key: support_email
+      type: email
+      default: support@example.com
+      label: {en: Support email, ar: بريد الدعم}
+
+    - key: default_currency
+      type: select
+      options: [USD, EUR, SAR]
+      default: USD
+      label: {en: Default currency, ar: العملة الافتراضية}
+
+    - key: maintenance_mode
+      type: boolean
+      default: false
+      label: {en: Maintenance mode, ar: وضع الصيانة}
+
+    - key: brand_color
+      type: color
+      default: '#4f46e5'
+      label: {en: Brand color, ar: لون الهوية}
+
+  # ── CraftPanel PRO ─────────────────────────────────────────────────────
+  # Everything below is generated as ordinary application code; the generated
+  # app has no runtime dependency on craftpanel/pro.
+  pro:
+    # In-panel notification center (bell-style list, mark as read).
+    notifications: true
+
+    # Audit trail UI on top of the free activity log (requires activity_log).
+    audit_ui: true
+
+    # CSV import/export for these modules.
+    import_export: [Client]
+
+    # Draft → pending → approved / rejected workflow for these modules.
+    approvals: [Project]
+
+    # Nested tree manager for these modules (adds parent_id + sort_order).
+    tree: [Category]
+
+    # Multi-tenancy: every generated table gets a tenant_id column and is
+    # scoped to the tenant selected in the panel.
+    tenancy:
+      model: Tenant
+      foreign_key: tenant_id
+      slug_column: slug
+      name_column: name
+
+    # Advanced reports: date-range filters, sum/avg aggregates, bar/line/donut
+    # or table output.
+    advanced_reports:
+      - name: pro_projects_by_status
+        module: Project
+        type: bar
+        group_by: status
+        aggregate: count
+        label: {en: PRO — projects by status, ar: احترافي — المشاريع حسب الحالة}
+
+      - name: pro_estimates_by_priority
+        module: Task
+        type: bar
+        group_by: priority
+        aggregate: sum
+        column: estimate_hours
+        date_column: due_date
+        label: {en: PRO — estimates by priority, ar: احترافي — التقديرات حسب الأولوية}

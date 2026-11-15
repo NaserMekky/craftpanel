@@ -1,0 +1,17 @@
+<?php
+
+use App\Http\Controllers\CraftTreeController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth'])
+    ->prefix('craft/tree')
+    ->name('craft.pro.tree.')
+    ->group(function (): void {
+        Route::get('/{module}', [CraftTreeController::class, 'index'])
+            ->whereIn('module', {{ modules }})
+            ->name('show');
+
+        Route::post('/{module}/move', [CraftTreeController::class, 'move'])
+            ->whereIn('module', {{ modules }})
+            ->name('move');
+    });

@@ -2,6 +2,7 @@
 <nav class="craft-nav flex flex-col gap-1">
 @includeIf('craft.partials.impersonation')
 {{ navLinks }}
+@includeIf('craft.pro-navigation')
     {{-- @craft:custom start --}}
     {{-- Add your own links here — this block survives regeneration. --}}
     {{-- @craft:custom end --}}

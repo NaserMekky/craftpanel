@@ -22,6 +22,8 @@ final class ProjectConfig
         public readonly bool $activityLog = false,
         public readonly array $calendar = [],
         public readonly bool $impersonation = false,
+        /** The raw `project` mapping, available to optional extensions. */
+        public readonly array $raw = [],
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final class ProjectConfig
                 FILTER_VALIDATE_BOOL,
                 FILTER_NULL_ON_FAILURE,
             ) ?? false,
+            raw: $project,
         );
     }
 

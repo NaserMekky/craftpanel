@@ -1,0 +1,50 @@
+<?php
+
+use App\Models\CraftNotification;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+it('lists only the current user notifications', function () {
+    $user = CraftTestSupport::user();
+    $other = CraftTestSupport::user();
+
+    CraftNotification::notify($user->id, 'Welcome back');
+    CraftNotification::notify($other->id, 'Private note');
+
+    $this->actingAs($user)
+        ->get(route('craft.notifications.index'))
+        ->assertOk()
+        ->assertSee('Welcome back')
+        ->assertDontSee('Private note');
+});
+
+it('marks one notification as read', function () {
+    $user = CraftTestSupport::user();
+
+    $notification = CraftNotification::notify($user->id, 'Review the draft');
+
+    $this->actingAs($user)
+        ->post(route('craft.notifications.read', $notification))
+        ->assertRedirect(route('craft.notifications.index'));
+
+    expect($notification->fresh()->isRead())->toBeTrue();
+});
+
+it('marks every notification as read', function () {
+    $user = CraftTestSupport::user();
+
+    CraftNotification::notify($user->id, 'First');
+    CraftNotification::notify($user->id, 'Second');
+
+    $this->actingAs($user)
+        ->post(route('craft.notifications.read-all'))
+        ->assertRedirect(route('craft.notifications.index'));
+
+    expect(CraftNotification::whereNull('read_at')->count())->toBe(0);
+});
+
+it('blocks guests from the notification center', function () {
+    $this->get(route('craft.notifications.index'))->assertRedirect('/login');
+});

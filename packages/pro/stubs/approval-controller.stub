@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CraftApproval;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class CraftApprovalController extends Controller
+{
+    /**
+     * Module definitions baked at generation time.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    protected array $definitions = {{ definitions }};
+
+    public function index(Request $request): View
+    {
+        $definitions = array_filter(
+            $this->definitions,
+            static fn (array $definition): bool => $request->user()->can($definition['permission'].'.update'),
+        );
+
+        $status = (string) $request->query('status', '');
+
+        $approvals = CraftApproval::query()
+            ->with(['approvable', 'submittedBy', 'reviewedBy'])
+            ->whereIn('approvable_type', array_column($definitions, 'model'))
+            ->when(in_array($status, ['pending', 'approved', 'rejected'], true), fn ($query) => $query->where('status', $status))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $candidates = [];
+
+        foreach ($definitions as $slug => $definition) {
+            $model = $definition['model'];
+
+            $candidates[$slug] = $model::query()
+                ->latest('id')
+                ->limit(10)
+                ->get();
+        }
+
+        return view('craft.approvals.index', [
+            'definitions' => $definitions,
+            'approvals' => $approvals,
+            'candidates' => $candidates,
+            'status' => $status,
+        ]);
+    }
+
+    public function submit(Request $request, string $module, int $record): RedirectResponse
+    {
+        $definition = $this->definition($module);
+
+        abort_unless($request->user()->can($definition['permission'].'.update'), 403);
+
+        $model = $definition['model'];
+        $subject = $model::query()->findOrFail($record);
+
+        CraftApproval::submit(
+            $subject,
+            $request->user()->getKey(),
+            $this->notes($request),
+        );
+
+        return redirect()
+            ->route('craft.pro.approvals.index')
+            ->with('craft.message', __('craft/pro.submitted'));
+    }
+
+    public function approve(Request $request, CraftApproval $approval): RedirectResponse
+    {
+        $this->authoriseReview($request, $approval);
+
+        $approval->approve($request->user()->getKey(), $this->notes($request));
+
+        return redirect()
+            ->back()
+            ->with('craft.message', __('craft/pro.flash_approved'));
+    }
+
+    public function reject(Request $request, CraftApproval $approval): RedirectResponse
+    {
+        $this->authoriseReview($request, $approval);
+
+        $approval->reject($request->user()->getKey(), $this->notes($request));
+
+        return redirect()
+            ->back()
+            ->with('craft.message', __('craft/pro.flash_rejected'));
+    }
+
+    protected function authoriseReview(Request $request, CraftApproval $approval): void
+    {
+        $definition = $this->definitionForModel($approval->approvable_type);
+
+        abort_if($definition === null, 404);
+        abort_unless($request->user()->can($definition['permission'].'.update'), 403);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function definition(string $slug): array
+    {
+        abort_unless(isset($this->definitions[$slug]), 404);
+
+        return $this->definitions[$slug];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    protected function definitionForModel(string $model): ?array
+    {
+        foreach ($this->definitions as $definition) {
+            if (($definition['model'] ?? null) === $model) {
+                return $definition;
+            }
+        }
+
+        return null;
+    }
+
+    protected function notes(Request $request): ?string
+    {
+        $notes = trim((string) $request->input('notes', ''));
+
+        return $notes === '' ? null : $notes;
+    }
+
+    // @craft:custom start
+    // Add your own approval helpers here — they survive every regeneration.
+    // @craft:custom end
+}

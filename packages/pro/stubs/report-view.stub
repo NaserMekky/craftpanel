@@ -1,0 +1,219 @@
+@section('title', __('craft/pro.reports'))
+
+@component('craft.layouts.app')
+    <div class="craft-page craft-pro-reports">
+        <header class="craft-page-header mb-6 flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/pro.reports') }}</h1>
+                <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ __('craft/pro.reports_subtitle') }}</p>
+            </div>
+        </header>
+
+        <form method="GET" action="{{ route('craft.pro.reports.index') }}" class="craft-filters mb-6 flex flex-wrap items-end gap-3">
+            <div class="craft-field">
+                <label for="report-from" class="craft-label mb-1 block text-xs font-medium text-gray-500">{{ __('craft/pro.from') }}</label>
+                <input
+                    id="report-from"
+                    type="date"
+                    name="from"
+                    value="{{ $from }}"
+                    class="craft-input rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                >
+            </div>
+
+            <div class="craft-field">
+                <label for="report-to" class="craft-label mb-1 block text-xs font-medium text-gray-500">{{ __('craft/pro.to') }}</label>
+                <input
+                    id="report-to"
+                    type="date"
+                    name="to"
+                    value="{{ $to }}"
+                    class="craft-input rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                >
+            </div>
+
+            <button type="submit" class="craft-btn craft-btn-secondary rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                {{ __('craft/pro.apply') }}
+            </button>
+        </form>
+
+        @if ($reports === [])
+            <p class="craft-empty rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+                {{ __('craft/pro.report_empty') }}
+            </p>
+        @else
+            <div class="craft-report-grid grid grid-cols-1 gap-6 xl:grid-cols-2">
+                @foreach ($reports as $report)
+                    @php
+                        $reportLabel = $report['labels'][app()->getLocale()] ?? $report['label'];
+                    @endphp
+
+                    <section class="craft-card craft-report rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                        <header class="craft-report-header mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                            <div>
+                                <h2 class="craft-report-title text-base font-semibold text-gray-900">{{ $reportLabel }}</h2>
+                                <p class="craft-report-meta mt-0.5 text-xs text-gray-400">
+                                    {{ __('craft/pro.aggregate') }}: {{ __('craft/pro.'.$report['aggregate']) }}
+                                    @if ($report['group_by'] !== null)
+                                        · {{ __('craft/pro.group_by') }}: {{ $report['group_by'] }}
+                                    @endif
+                                </p>
+                            </div>
+
+                            <p class="craft-report-total text-lg font-semibold text-gray-900">
+                                {{ number_format($report['total'], 2) }}
+                            </p>
+                        </header>
+
+                        @if ($report['data'] === [])
+                            <p class="craft-empty text-sm text-gray-500">{{ __('craft/pro.no_data') }}</p>
+                        @else
+                            @if ($report['type'] === 'donut')
+                                @php
+                                    $donutTotal = max(0.0001, array_sum(array_column($report['data'], 'value')));
+                                    $radius = 70;
+                                    $circumference = 2 * M_PI * $radius;
+                                    $offset = 0.0;
+                                    $palette = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+                                @endphp
+
+                                <div class="craft-chart craft-chart-donut mb-4 flex flex-col items-center gap-4 sm:flex-row">
+                                    <svg class="craft-chart-svg h-44 w-44 shrink-0" viewBox="0 0 200 200" role="img" aria-label="{{ $reportLabel }}">
+                                        @foreach ($report['data'] as $index => $row)
+                                            @php
+                                                $length = $circumference * ($row['value'] / $donutTotal);
+                                            @endphp
+                                            <circle
+                                                cx="100"
+                                                cy="100"
+                                                r="{{ $radius }}"
+                                                fill="none"
+                                                stroke="{{ $palette[$index % count($palette)] }}"
+                                                stroke-width="28"
+                                                stroke-dasharray="{{ $length }} {{ $circumference - $length }}"
+                                                stroke-dashoffset="{{ -$offset }}"
+                                                transform="rotate(-90 100 100)"
+                                            />
+                                            @php $offset += $length; @endphp
+                                        @endforeach
+                                        <text x="100" y="106" text-anchor="middle" font-size="20" fill="currentColor">{{ number_format($donutTotal, 2) }}</text>
+                                    </svg>
+
+                                    <ul class="craft-chart-legend w-full space-y-1 text-sm">
+                                        @foreach ($report['data'] as $index => $row)
+                                            <li class="craft-chart-legend-item flex items-center justify-between gap-3">
+                                                <span class="flex min-w-0 items-center gap-2">
+                                                    <span class="craft-chart-swatch inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: {{ $palette[$index % count($palette)] }}"></span>
+                                                    <span class="truncate text-gray-700">{{ $row['label'] }}</span>
+                                                </span>
+                                                <span class="font-medium text-gray-900">{{ number_format($row['value'], 2) }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @elseif ($report['type'] === 'line')
+                                @php
+                                    $width = 640;
+                                    $height = 240;
+                                    $pad = 28;
+                                    $plotWidth = $width - ($pad * 2);
+                                    $plotHeight = $height - 56;
+                                    $max = max(0.0001, (float) collect($report['data'])->max('value'));
+                                    $step = count($report['data']) > 1 ? $plotWidth / (count($report['data']) - 1) : 0;
+                                    $coords = [];
+
+                                    foreach ($report['data'] as $index => $row) {
+                                        $x = $pad + ($step * $index);
+                                        $y = $height - 36 - ($plotHeight * ($row['value'] / $max));
+                                        $coords[] = $x.','.$y;
+                                    }
+                                @endphp
+
+                                <div class="craft-chart craft-chart-line mb-4">
+                                    <svg class="craft-chart-svg w-full" viewBox="0 0 {{ $width }} {{ $height }}" role="img" aria-label="{{ $reportLabel }}">
+                                        <polyline
+                                            class="craft-chart-line-path"
+                                            fill="none"
+                                            stroke="#4f46e5"
+                                            stroke-width="2.5"
+                                            stroke-linejoin="round"
+                                            stroke-linecap="round"
+                                            points="{{ implode(' ', $coords) }}"
+                                        />
+                                        @foreach ($report['data'] as $index => $row)
+                                            @php
+                                                $x = $pad + ($step * $index);
+                                                $y = $height - 36 - ($plotHeight * ($row['value'] / $max));
+                                            @endphp
+                                            <circle class="craft-chart-point" cx="{{ $x }}" cy="{{ $y }}" r="3.5" fill="#4f46e5" />
+                                            <text x="{{ $x }}" y="{{ $height - 12 }}" text-anchor="middle" font-size="10" fill="currentColor">{{ \Illuminate\Support\Str::limit($row['label'], 12) }}</text>
+                                        @endforeach
+                                    </svg>
+                                </div>
+                            @elseif ($report['type'] !== 'table')
+                                @php
+                                    $width = 640;
+                                    $height = 240;
+                                    $pad = 28;
+                                    $plotWidth = $width - ($pad * 2);
+                                    $plotHeight = $height - 56;
+                                    $max = max(0.0001, (float) collect($report['data'])->max('value'));
+                                    $slot = $plotWidth / max(1, count($report['data']));
+                                    $barWidth = $slot * 0.6;
+                                @endphp
+
+                                <div class="craft-chart craft-chart-bar mb-4">
+                                    <svg class="craft-chart-svg w-full" viewBox="0 0 {{ $width }} {{ $height }}" role="img" aria-label="{{ $reportLabel }}">
+                                        @foreach ($report['data'] as $index => $row)
+                                            @php
+                                                $barHeight = $plotHeight * ($row['value'] / $max);
+                                                $x = $pad + ($slot * $index) + (($slot - $barWidth) / 2);
+                                                $y = $height - 36 - $barHeight;
+                                            @endphp
+                                            <rect
+                                                class="craft-chart-bar-shape"
+                                                x="{{ $x }}"
+                                                y="{{ $y }}"
+                                                width="{{ $barWidth }}"
+                                                height="{{ max(1, $barHeight) }}"
+                                                rx="3"
+                                                fill="#4f46e5"
+                                            />
+                                            <text x="{{ $x + ($barWidth / 2) }}" y="{{ $height - 12 }}" text-anchor="middle" font-size="10" fill="currentColor">{{ \Illuminate\Support\Str::limit($row['label'], 12) }}</text>
+                                            <text x="{{ $x + ($barWidth / 2) }}" y="{{ max(12, $y - 6) }}" text-anchor="middle" font-size="10" fill="currentColor">{{ number_format($row['value'], 2) }}</text>
+                                        @endforeach
+                                    </svg>
+                                </div>
+                            @endif
+
+                            <div class="craft-table-wrap overflow-x-auto rounded-lg border border-gray-200">
+                                <table class="craft-table w-full text-sm">
+                                    <thead class="craft-table-head bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                        <tr>
+                                            <th scope="col" class="craft-th px-3 py-2 text-start">
+                                                {{ $report['group_by'] !== null ? $report['group_by'] : __('craft/pro.label') }}
+                                            </th>
+                                            <th scope="col" class="craft-th px-3 py-2 text-start">{{ __('craft/pro.value') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="craft-table-body divide-y divide-gray-100">
+                                        @foreach ($report['data'] as $row)
+                                            <tr class="craft-table-row">
+                                                <td class="craft-td px-3 py-2 text-gray-700">{{ $row['label'] }}</td>
+                                                <td class="craft-td px-3 py-2 font-medium text-gray-900">{{ number_format($row['value'], 2) }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </section>
+                @endforeach
+            </div>
+        @endif
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own report widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent

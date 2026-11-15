@@ -1,0 +1,49 @@
+<?php
+
+use App\Models\Activity;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+it('renders the audit trail with a subject filter', function () {
+    $user = CraftTestSupport::user('activity.view');
+
+    Activity::create([
+        'event' => 'updated',
+        'subject_type' => 'App\\Models\\Project',
+        'subject_id' => '7',
+        'causer_name' => 'Admin',
+        'changes' => ['name' => ['old' => 'Old name', 'new' => 'New name']],
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('craft.audit.index'))
+        ->assertOk()
+        ->assertSee(__('craft/pro.audit'))
+        ->assertSee('Admin')
+        ->assertSee('Project');
+});
+
+it('shows a before and after diff for one activity', function () {
+    $user = CraftTestSupport::user('activity.view');
+
+    $activity = Activity::create([
+        'event' => 'updated',
+        'subject_type' => 'App\\Models\\Project',
+        'subject_id' => '7',
+        'causer_name' => 'Admin',
+        'changes' => ['name' => ['old' => 'Old name', 'new' => 'New name']],
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('craft.audit.show', $activity))
+        ->assertOk()
+        ->assertSee('name')
+        ->assertSee('Old name')
+        ->assertSee('New name');
+});
+
+it('blocks guests from the audit trail', function () {
+    $this->get(route('craft.audit.index'))->assertRedirect('/login');
+});

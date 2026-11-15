@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\Scopes\TenantScope;
+use App\Support\TenantContext;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Resolves the active tenant from the session and scopes every generated
+ * model. The tenant list lives behind the authenticated panel, so guests
+ * simply run without a tenant.
+ */
+class ResolveTenant
+{
+    /** @var list<class-string<Model>> */
+    protected array $models = {{ models }};
+
+    protected string $foreignKey = {{ foreignKey }};
+
+    protected string $tenantModel = {{ tenantModel }};
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        TenantContext::clear();
+
+        $tenantId = $request->session()->get('craft.tenant_id');
+        $tenantModel = $this->tenantModel;
+
+        if ($tenantId !== null && $tenantModel::query()->whereKey($tenantId)->exists()) {
+            TenantContext::set(intval($tenantId));
+        } else {
+            $request->session()->forget('craft.tenant_id');
+        }
+
+        $this->registerModelHooks();
+
+        return $next($request);
+    }
+
+    /**
+     * Clear the context once the response has been sent so queued work,
+     * console commands and tests never inherit another request's tenant.
+     */
+    public function terminate(Request $request, Response $response): void
+    {
+        TenantContext::clear();
+    }
+
+    protected function registerModelHooks(): void
+    {
+        $foreignKey = $this->foreignKey;
+
+        foreach ($this->models as $model) {
+            if (! class_exists($model)) {
+                continue;
+            }
+
+            // Global scopes and event listeners live on the model class, not
+            // on this middleware: a fresh application (or a queue worker that
+            // rebooted) starts without them, so make registration idempotent
+            // instead of remembering a process-wide flag.
+            if (! $model::hasGlobalScope(TenantScope::class)) {
+                $model::addGlobalScope(new TenantScope($foreignKey));
+            }
+
+            $event = 'eloquent.creating: '.$model;
+            $dispatcher = $model::getEventDispatcher();
+
+            if ($dispatcher !== null && ! $dispatcher->hasListeners($event)) {
+                $model::creating(static function (Model $record) use ($foreignKey): void {
+                    if ($record->{$foreignKey} === null && TenantContext::id() !== null) {
+                        $record->{$foreignKey} = TenantContext::id();
+                    }
+                });
+            }
+        }
+    }
+
+    // @craft:custom start
+    // Add your own tenant resolution rules here — they survive every regeneration.
+    // @craft:custom end
+}

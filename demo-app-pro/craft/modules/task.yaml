@@ -1,0 +1,49 @@
+schema: 1
+module: Task
+permissions: [view, create, update, delete]
+fields:
+  - name: title
+    type: string
+    rules: [required, max:160]
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Title, ar: العنوان}
+
+  - name: done
+    type: boolean
+    default: false
+    list: {show: true, filter: true}
+    form: {colSpan: 6}
+    label: {en: Done, ar: مكتملة}
+
+  - name: priority
+    type: enum
+    options: [low, medium, high, urgent]
+    default: medium
+    rules: [required]
+    list: {show: true, sortable: true, badge: true, filter: true}
+    form: {colSpan: 6}
+    label: {en: Priority, ar: الأولوية}
+
+  - name: due_date
+    type: date
+    nullable: true
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Due date, ar: تاريخ التسليم}
+
+  - name: estimate_hours
+    type: integer
+    nullable: true
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Estimate (hours), ar: التقدير (ساعات)}
+
+relations:
+  - type: belongsTo
+    related: Project
+    display: name
+
+  - type: morphMany
+    related: Comment
+    name: commentable

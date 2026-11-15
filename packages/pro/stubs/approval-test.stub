@@ -1,0 +1,65 @@
+<?php
+
+use App\Models\CraftApproval;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+$definition = {{ definition }};
+
+beforeEach(function () use ($definition): void {
+    $this->approvalDefinition = $definition;
+});
+
+it('submits a record for approval', function () {
+    $definition = $this->approvalDefinition;
+    $user = CraftTestSupport::user($definition['permission'].'.update');
+    $record = $definition['model']::factory()->create([$definition['display'] => 'Approval target']);
+
+    $this->actingAs($user)
+        ->post(route('craft.pro.approvals.submit', [
+            'module' => $definition['slug'],
+            'record' => $record->getKey(),
+        ]), ['notes' => 'Please review'])
+        ->assertRedirect(route('craft.pro.approvals.index'));
+
+    $this->assertDatabaseHas('craft_approvals', [
+        'approvable_type' => $record->getMorphClass(),
+        'approvable_id' => $record->getKey(),
+        'status' => 'pending',
+    ]);
+});
+
+it('approves and rejects a submitted record', function () {
+    $definition = $this->approvalDefinition;
+    $manager = CraftTestSupport::user($definition['permission'].'.update');
+    $record = $definition['model']::factory()->create([$definition['display'] => 'Review me']);
+
+    $approval = CraftApproval::submit($record, $manager->getKey(), 'First pass');
+
+    $this->actingAs($manager)
+        ->post(route('craft.pro.approvals.approve', $approval), ['notes' => 'Looks good'])
+        ->assertRedirect();
+
+    expect($approval->fresh()->status)->toBe('approved');
+
+    $this->actingAs($manager)
+        ->post(route('craft.pro.approvals.reject', $approval), ['notes' => 'Needs work'])
+        ->assertRedirect();
+
+    expect($approval->fresh()->status)->toBe('rejected');
+});
+
+it('renders the approval dashboard', function () {
+    $definition = $this->approvalDefinition;
+
+    $this->actingAs(CraftTestSupport::user($definition['permission'].'.update'))
+        ->get(route('craft.pro.approvals.index'))
+        ->assertOk()
+        ->assertSee(__('craft/pro.approvals'));
+});
+
+it('blocks guests from the approval dashboard', function () {
+    $this->get(route('craft.pro.approvals.index'))->assertRedirect('/login');
+});

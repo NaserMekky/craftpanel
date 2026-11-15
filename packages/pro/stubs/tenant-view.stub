@@ -1,0 +1,116 @@
+@section('title', __('craft/pro.tenancy'))
+
+@component('craft.layouts.app')
+    <div class="craft-page craft-tenants">
+        <header class="craft-page-header mb-6">
+            <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/pro.tenancy') }}</h1>
+            <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ __('craft/pro.tenancy_subtitle') }}</p>
+        </header>
+
+        <div class="craft-grid grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <section class="craft-card rounded-xl border border-gray-200 bg-white p-5 shadow-sm lg:col-span-2">
+                @if ($tenants->isEmpty())
+                    <p class="craft-empty text-sm text-gray-500">{{ __('craft/pro.no_tenants') }}</p>
+                @else
+                    <div class="craft-table-wrap overflow-x-auto rounded-lg border border-gray-200">
+                        <table class="craft-table w-full text-sm">
+                            <thead class="craft-table-head bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                <tr>
+                                    <th scope="col" class="craft-th px-3 py-2 text-start">{{ __('craft/pro.name') }}</th>
+                                    <th scope="col" class="craft-th px-3 py-2 text-start">{{ __('craft/pro.slug') }}</th>
+                                    <th scope="col" class="craft-th px-3 py-2 text-start">{{ __('craft/pro.actions') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="craft-table-body divide-y divide-gray-100">
+                                @foreach ($tenants as $tenant)
+                                    <tr @class([
+                                        'craft-table-row',
+                                        'bg-indigo-50/40' => intval($current) === intval($tenant->getKey()),
+                                    ])>
+                                        <td class="craft-td px-3 py-2 font-medium text-gray-900">
+                                            {{ data_get($tenant, $nameColumn) }}
+                                            @if (intval($current) === intval($tenant->getKey()))
+                                                <span class="craft-badge ms-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                                                    {{ __('craft/pro.current') }}
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="craft-td px-3 py-2 text-gray-500">{{ data_get($tenant, $slugColumn) }}</td>
+                                        <td class="craft-td px-3 py-2">
+                                            <div class="flex flex-wrap gap-2">
+                                                <form method="POST" action="{{ route('craft.tenants.switch', $tenant->getKey()) }}">
+                                                    @csrf
+                                                    <button type="submit" class="craft-btn craft-btn-secondary rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
+                                                        {{ __('craft/pro.switch') }}
+                                                    </button>
+                                                </form>
+
+                                                <form method="POST" action="{{ route('craft.tenants.destroy', $tenant->getKey()) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="craft-btn craft-btn-danger rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-50">
+                                                        {{ __('craft/pro.delete') }}
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
+
+            <section class="craft-card rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <h2 class="craft-card-title mb-4 text-base font-semibold text-gray-900">{{ __('craft/pro.create_tenant') }}</h2>
+
+                <form method="POST" action="{{ route('craft.tenants.store') }}" class="craft-form space-y-3">
+                    @csrf
+
+                    <div class="craft-field">
+                        <label for="tenant-name" class="craft-label mb-1 block text-sm font-medium text-gray-700">
+                            {{ __('craft/pro.tenant_name') }}
+                        </label>
+                        <input
+                            id="tenant-name"
+                            type="text"
+                            name="{{ $nameColumn }}"
+                            value="{{ old($nameColumn) }}"
+                            required
+                            class="craft-input block w-full rounded-lg border border-gray-300 bg-white p-2 text-sm"
+                        >
+                        @error($nameColumn)
+                            <p class="craft-error mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="craft-field">
+                        <label for="tenant-slug" class="craft-label mb-1 block text-sm font-medium text-gray-700">
+                            {{ __('craft/pro.tenant_slug') }}
+                        </label>
+                        <input
+                            id="tenant-slug"
+                            type="text"
+                            name="{{ $slugColumn }}"
+                            value="{{ old($slugColumn) }}"
+                            required
+                            class="craft-input block w-full rounded-lg border border-gray-300 bg-white p-2 text-sm"
+                        >
+                        @error($slugColumn)
+                            <p class="craft-error mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button type="submit" class="craft-btn craft-btn-primary rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700">
+                        {{ __('craft/pro.save') }}
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own tenant widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent

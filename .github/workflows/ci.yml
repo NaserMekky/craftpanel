@@ -84,3 +84,25 @@ jobs:
 
       - name: Run the kitchen-sink scenario
         run: php e2e/run.php demo-app ${{ matrix.stack }}
+
+  pro-kitchen-sink:
+    name: PRO kitchen sink E2E — ${{ matrix.stack }} (generate + migrate + generated tests)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [livewire, blade]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, curl, libxml, mbstring, zip, sqlite3, pdo_sqlite
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Run the PRO kitchen-sink scenario
+        run: php e2e/run.php demo-app-pro ${{ matrix.stack }}

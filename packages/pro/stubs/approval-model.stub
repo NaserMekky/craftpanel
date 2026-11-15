@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+
+/**
+ * One approval request for a record.
+ *
+ * Records move through: draft (no row) → pending → approved / rejected.
+ * A rejected record can be submitted again, which resets it to pending.
+ */
+class CraftApproval extends Model
+{
+    protected $table = 'craft_approvals';
+
+    protected $fillable = [
+        'approvable_type',
+        'approvable_id',
+        'status',
+        'submitted_by',
+        'reviewed_by',
+        'notes',
+        'submitted_at',
+        'reviewed_at',
+    ];
+
+    protected $casts = [
+        'submitted_at' => 'datetime',
+        'reviewed_at' => 'datetime',
+    ];
+
+    public function approvable(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    public function submittedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    public function reviewedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->where('status', 'pending');
+    }
+
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->where('status', 'approved');
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === 'pending';
+    }
+
+    public function statusLabel(): string
+    {
+        $key = 'craft/pro.'.$this->status;
+
+        return __($key) === $key ? (string) $this->status : __($key);
+    }
+
+    /**
+     * Find the latest approval row for a record (or null when it is a draft).
+     */
+    public static function forRecord(Model $record): ?self
+    {
+        return static::query()
+            ->where('approvable_type', $record->getMorphClass())
+            ->where('approvable_id', $record->getKey())
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Submit a record for approval, creating a fresh row when needed.
+     */
+    public static function submit(Model $record, ?int $userId = null, ?string $notes = null): self
+    {
+        $approval = static::query()->firstOrNew([
+            'approvable_type' => $record->getMorphClass(),
+            'approvable_id' => $record->getKey(),
+        ]);
+
+        $approval->fill([
+            'status' => 'pending',
+            'submitted_by' => $userId,
+            'reviewed_by' => null,
+            'notes' => $notes,
+            'submitted_at' => now(),
+            'reviewed_at' => null,
+        ])->save();
+
+        return $approval;
+    }
+
+    public function approve(?int $userId = null, ?string $notes = null): self
+    {
+        return $this->review('approved', $userId, $notes);
+    }
+
+    public function reject(?int $userId = null, ?string $notes = null): self
+    {
+        return $this->review('rejected', $userId, $notes);
+    }
+
+    protected function review(string $status, ?int $userId, ?string $notes): self
+    {
+        $this->forceFill([
+            'status' => $status,
+            'reviewed_by' => $userId,
+            'reviewed_at' => now(),
+            'notes' => $notes ?? $this->notes,
+        ])->save();
+
+        return $this;
+    }
+
+    // @craft:custom start
+    // Add your own approval helpers here — they survive every regeneration.
+    // @craft:custom end
+}

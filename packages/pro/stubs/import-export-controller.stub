@@ -1,0 +1,260 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class CraftImportExportController extends Controller
+{
+    /**
+     * Module definitions baked at generation time.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    protected array $definitions = {{ definitions }};
+
+    public function index(Request $request): View
+    {
+        $definitions = array_filter(
+            $this->definitions,
+            static fn (array $definition): bool => $request->user()->can($definition['permission'].'.view'),
+        );
+
+        return view('craft.import-export.index', [
+            'definitions' => $definitions,
+        ]);
+    }
+
+    public function show(Request $request): View
+    {
+        $definition = $this->definition($request);
+
+        return view('craft.import-export.show', [
+            'definition' => $definition,
+            'headers' => array_column($definition['columns'], 'name'),
+        ]);
+    }
+
+    public function template(Request $request): StreamedResponse
+    {
+        $definition = $this->definition($request);
+
+        return response()->streamDownload(function () use ($definition): void {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, array_column($definition['columns'], 'name'));
+            fclose($out);
+        }, $definition['slug'].'-template.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $definition = $this->definition($request);
+        $model = $definition['model'];
+        $columns = array_column($definition['columns'], 'name');
+
+        return response()->streamDownload(function () use ($model, $columns): void {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, $columns);
+
+            $model::query()->orderBy('id')->chunk(200, function ($rows) use ($out, $columns): void {
+                foreach ($rows as $row) {
+                    $line = [];
+
+                    foreach ($columns as $column) {
+                        $value = data_get($row, $column);
+
+                        if (is_array($value)) {
+                            $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                        }
+
+                        $line[] = $value;
+                    }
+
+                    fputcsv($out, $line);
+                }
+            });
+
+            fclose($out);
+        }, $definition['slug'].'-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    public function preview(Request $request): View
+    {
+        $definition = $this->definition($request);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:4096'],
+        ]);
+
+        [$headers, $rows] = $this->readCsv($request->file('file')->getRealPath(), 5);
+
+        $mapping = [];
+
+        foreach ($definition['columns'] as $column) {
+            $index = array_search($column['name'], $headers, true);
+            $mapping[$column['name']] = $index === false ? '' : $headers[$index];
+        }
+
+        $token = (string) Str::uuid();
+        $path = Storage::disk('local')->putFileAs('pro-imports', $request->file('file'), $token.'.csv');
+
+        $request->session()->put('craft.pro.import.'.$token, [
+            'module' => $definition['slug'],
+            'path' => $path,
+        ]);
+
+        return view('craft.import-export.preview', [
+            'definition' => $definition,
+            'headers' => $headers,
+            'rows' => $rows,
+            'mapping' => $mapping,
+            'token' => $token,
+        ]);
+    }
+
+    public function import(Request $request): View
+    {
+        $definition = $this->definition($request);
+
+        $data = $request->validate([
+            'token' => ['required', 'string'],
+            'mapping' => ['required', 'array'],
+        ]);
+
+        $session = $request->session()->pull('craft.pro.import.'.$data['token']);
+
+        abort_unless(
+            is_array($session) && ($session['module'] ?? null) === $definition['slug'],
+            419,
+        );
+
+        [$headers, $rows] = $this->readCsv(Storage::disk('local')->path($session['path']));
+
+        $mapping = array_filter((array) $data['mapping'], static fn ($value): bool => is_string($value) && $value !== '');
+        $model = $definition['model'];
+        $created = 0;
+        $rowErrors = [];
+
+        foreach ($rows as $index => $row) {
+            $values = [];
+
+            foreach ($definition['columns'] as $column) {
+                $source = $mapping[$column['name']] ?? null;
+
+                if ($source === null) {
+                    continue;
+                }
+
+                $headerIndex = array_search($source, $headers, true);
+
+                if ($headerIndex === false) {
+                    continue;
+                }
+
+                $value = $row[$headerIndex] ?? null;
+                $value = $value === '' ? null : $value;
+
+                if ($column['translatable'] && $value !== null) {
+                    $decoded = json_decode((string) $value, true);
+                    $value = is_array($decoded) ? $decoded : [config('app.locale') => $value];
+                }
+
+                $values[$column['name']] = $value;
+            }
+
+            $validator = Validator::make($values, $this->rules($definition));
+
+            if ($validator->fails()) {
+                $rowErrors[] = [
+                    'row' => $index + 2,
+                    'messages' => $validator->errors()->all(),
+                ];
+
+                continue;
+            }
+
+            $model::create($values);
+            $created++;
+        }
+
+        return view('craft.import-export.report', [
+            'definition' => $definition,
+            'created' => $created,
+            'rowErrors' => $rowErrors,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function definition(Request $request): array
+    {
+        $slug = (string) $request->route('module');
+
+        abort_unless(isset($this->definitions[$slug]), 404);
+
+        return $this->definitions[$slug];
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     * @return array<string, list<string>>
+     */
+    protected function rules(array $definition): array
+    {
+        $rules = [];
+
+        foreach ($definition['columns'] as $column) {
+            $rules[$column['name']] = $column['required'] ? ['required'] : ['nullable'];
+
+            if ($column['translatable']) {
+                $rules[$column['name']][] = 'array';
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @return array{0: list<string>, 1: list<list<string|null>>}
+     */
+    protected function readCsv(string $path, ?int $limit = null): array
+    {
+        $handle = fopen($path, 'r');
+
+        if ($handle === false) {
+            return [[], []];
+        }
+
+        $headers = fgetcsv($handle) ?: [];
+        $headers = array_map(
+            static fn ($header): string => trim((string) $header, "\xEF\xBB\xBF \t\n\r\0\x0B"),
+            $headers,
+        );
+
+        $rows = [];
+        $count = 0;
+
+        while (($row = fgetcsv($handle)) !== false) {
+            if ($limit !== null && $count >= $limit) {
+                break;
+            }
+
+            $rows[] = $row;
+            $count++;
+        }
+
+        fclose($handle);
+
+        return [$headers, $rows];
+    }
+
+    // @craft:custom start
+    // Add your own import/export helpers here — they survive every regeneration.
+    // @craft:custom end
+}

@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * A simple in-panel notification. The app can create rows directly, or call
+ * `CraftNotification::notify($user, $title, $body, $url)`.
+ */
+class CraftNotification extends Model
+{
+    protected $table = 'craft_notifications';
+
+    protected $fillable = [
+        'user_id',
+        'title',
+        'body',
+        'url',
+        'read_at',
+    ];
+
+    protected $casts = [
+        'read_at' => 'datetime',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function scopeUnread(Builder $query): Builder
+    {
+        return $query->whereNull('read_at');
+    }
+
+    public function isRead(): bool
+    {
+        return $this->read_at !== null;
+    }
+
+    public function markAsRead(): void
+    {
+        if (! $this->isRead()) {
+            $this->forceFill(['read_at' => now()])->save();
+        }
+    }
+
+    public static function notify(int $userId, string $title, ?string $body = null, ?string $url = null): self
+    {
+        return static::create([
+            'user_id' => $userId,
+            'title' => $title,
+            'body' => $body,
+            'url' => $url,
+        ]);
+    }
+
+    // @craft:custom start
+    // Add your own notification helpers here — they survive every regeneration.
+    // @craft:custom end
+}

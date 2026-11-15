@@ -1,0 +1,39 @@
+@section('title', __('craft/pro.import_export'))
+
+@component('craft.layouts.app')
+    <div class="craft-page craft-import-export">
+        <header class="craft-page-header mb-6">
+            <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/pro.import_export') }}</h1>
+            <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ __('craft/pro.import_export_subtitle') }}</p>
+        </header>
+
+        @if ($definitions === [])
+            <p class="craft-empty rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+                {{ __('craft/pro.empty') }}
+            </p>
+        @else
+            <div class="craft-card-grid grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                @foreach ($definitions as $slug => $definition)
+                    <section class="craft-card rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                        <h2 class="craft-card-title text-base font-semibold text-gray-900">{{ $definition['plural'] }}</h2>
+                        <p class="craft-card-meta mt-1 text-sm text-gray-500">{{ $definition['label'] }}</p>
+
+                        <div class="craft-card-actions mt-4 flex flex-wrap gap-2">
+                            <a href="{{ route('craft.pro.import-export.'.$slug) }}" class="craft-btn craft-btn-primary rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700">
+                                {{ __('craft/pro.import') }} / {{ __('craft/pro.export') }}
+                            </a>
+
+                            <a href="{{ route('craft.pro.import-export.'.$slug.'.export') }}" class="craft-btn craft-btn-secondary rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                                {{ __('craft/pro.export') }}
+                            </a>
+                        </div>
+                    </section>
+                @endforeach
+            </div>
+        @endif
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own import/export widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent

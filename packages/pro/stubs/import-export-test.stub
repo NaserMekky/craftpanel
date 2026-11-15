@@ -1,0 +1,118 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+$definition = {{ definition }};
+
+beforeEach(function () use ($definition): void {
+    $this->exportDefinition = $definition;
+});
+
+it('renders the import/export dashboard', function () {
+    $definition = $this->exportDefinition;
+
+    $this->actingAs(CraftTestSupport::user($definition['permission'].'.view'))
+        ->get(route('craft.pro.import-export.index'))
+        ->assertOk()
+        ->assertSee(__('craft/pro.import_export'));
+});
+
+it('downloads a csv template with the mapped headers', function () {
+    $definition = $this->exportDefinition;
+
+    $response = $this->actingAs(CraftTestSupport::user($definition['permission'].'.view'))
+        ->get(route('craft.pro.import-export.'.$definition['slug'].'.template'));
+
+    $response->assertOk();
+
+    expect($response->streamedContent())->toContain($definition['columns'][0]['name']);
+});
+
+it('exports module rows as csv', function () {
+    $definition = $this->exportDefinition;
+    $model = $definition['model'];
+
+    $model::factory()->create([$definition['display'] => 'Exported Row']);
+
+    $response = $this->actingAs(CraftTestSupport::user($definition['permission'].'.view'))
+        ->get(route('craft.pro.import-export.'.$definition['slug'].'.export'));
+
+    $response->assertOk();
+
+    expect($response->streamedContent())->toContain('Exported Row');
+});
+
+it('imports a mapped csv file and skips invalid rows', function () {
+    $definition = $this->exportDefinition;
+    $model = $definition['model'];
+    $columns = $definition['columns'];
+    $required = array_values(array_filter($columns, static fn (array $column): bool => $column['required']));
+
+    $header = array_column($columns, 'name');
+    $valid = [];
+
+    foreach ($columns as $column) {
+        $valid[] = $column['name'] === $definition['display']
+            ? 'Imported Row'
+            : ($column['required'] ? 'Imported value' : '');
+    }
+
+    $invalid = [];
+
+    foreach ($columns as $column) {
+        $invalid[] = $column['name'] === $definition['display'] ? 'Missing Row' : '';
+    }
+
+    $csv = implode(',', $header)."\n".implode(',', $valid)."\n".implode(',', $invalid)."\n";
+
+    Storage::disk('local')->put('pro-imports/test.csv', $csv);
+
+    $this->withSession([
+        'craft.pro.import.test-token' => [
+            'module' => $definition['slug'],
+            'path' => 'pro-imports/test.csv',
+        ],
+    ]);
+
+    $mapping = array_combine($header, $header);
+
+    $before = $model::query()->count();
+
+    $this->actingAs(CraftTestSupport::user($definition['permission'].'.create'))
+        ->post(route('craft.pro.import-export.'.$definition['slug'].'.import'), [
+            'token' => 'test-token',
+            'mapping' => $mapping,
+        ])
+        ->assertOk()
+        ->assertSee(__('craft/pro.import_report'));
+
+    expect($model::query()->count())->toBe($before + 1);
+
+    $this->assertDatabaseHas($model::make()->getTable(), [$definition['display'] => 'Imported Row']);
+
+    if ($required !== []) {
+        $this->assertDatabaseMissing($model::make()->getTable(), [$definition['display'] => 'Missing Row']);
+    }
+});
+
+it('previews an uploaded csv file', function () {
+    $definition = $this->exportDefinition;
+    $columns = $definition['columns'];
+
+    $header = array_column($columns, 'name');
+    $row = array_map(static fn (array $column): string => 'Preview value', $columns);
+    $csv = implode(',', $header)."\n".implode(',', $row)."\n";
+
+    $file = UploadedFile::fake()->createWithContent($definition['slug'].'.csv', $csv);
+
+    $this->actingAs(CraftTestSupport::user($definition['permission'].'.create'))
+        ->post(route('craft.pro.import-export.'.$definition['slug'].'.preview'), ['file' => $file])
+        ->assertOk()
+        ->assertSee(__('craft/pro.mapping'))
+        ->assertSee('Preview value');
+});

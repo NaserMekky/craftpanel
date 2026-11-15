@@ -1,0 +1,35 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $foreignKey = {{ foreignKey }};
+        $tenantTable = {{ tenantTable }};
+
+        foreach ({{ tables }} as $tableName) {
+            Schema::table($tableName, function (Blueprint $table) use ($foreignKey, $tenantTable): void {
+                $table->foreignId($foreignKey)
+                    ->nullable()
+                    ->index()
+                    ->constrained($tenantTable)
+                    ->nullOnDelete();
+            });
+        }
+    }
+
+    public function down(): void
+    {
+        $foreignKey = {{ foreignKey }};
+
+        foreach ({{ tables }} as $tableName) {
+            Schema::table($tableName, function (Blueprint $table) use ($foreignKey): void {
+                $table->dropConstrainedForeignId($foreignKey);
+            });
+        }
+    }
+};

@@ -1,0 +1,25 @@
+{
+    "name": "craftpanel/pro",
+    "description": "CraftPanel PRO — commercial extensions for the CraftPanel generator (multi-tenancy, approvals, import/export, notifications, audit UI, tree manager and advanced reports).",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "craftpanel/core": "^0.1|^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "CraftPanel\\Pro\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "CraftPanel\\Pro\\ProServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

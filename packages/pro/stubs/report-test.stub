@@ -1,0 +1,47 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Craft\CraftTestSupport;
+
+uses(RefreshDatabase::class);
+
+$definition = {{ definition }};
+
+beforeEach(function () use ($definition): void {
+    $this->reportDefinition = $definition;
+});
+
+it('renders an advanced report with aggregated data', function () {
+    $definition = $this->reportDefinition;
+    $user = CraftTestSupport::user($definition['permission'].'.view');
+
+    $model = $definition['model'];
+
+    $model::factory()->count(3)->create();
+
+    $response = $this->actingAs($user)
+        ->get(route('craft.pro.reports.index'))
+        ->assertOk()
+        ->assertSee($definition['label']);
+
+    if ($definition['group_by'] !== null) {
+        $response->assertSee($definition['group_by']);
+    }
+});
+
+it('applies a date range filter', function () {
+    $definition = $this->reportDefinition;
+    $user = CraftTestSupport::user($definition['permission'].'.view');
+
+    $this->actingAs($user)
+        ->get(route('craft.pro.reports.index', [
+            'from' => now()->subYear()->toDateString(),
+            'to' => now()->addYear()->toDateString(),
+        ]))
+        ->assertOk()
+        ->assertSee($definition['label']);
+});
+
+it('blocks guests from advanced reports', function () {
+    $this->get(route('craft.pro.reports.index'))->assertRedirect('/login');
+});

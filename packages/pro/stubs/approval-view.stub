@@ -1,0 +1,152 @@
+@section('title', __('craft/pro.approvals'))
+
+@component('craft.layouts.app')
+    <div class="craft-page craft-approvals">
+        <header class="craft-page-header mb-6">
+            <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/pro.approvals') }}</h1>
+            <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ __('craft/pro.approvals_subtitle') }}</p>
+        </header>
+
+        <form method="GET" action="{{ route('craft.pro.approvals.index') }}" class="craft-filters mb-4 flex flex-wrap items-end gap-3">
+            <select name="status" class="craft-select rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                <option value="">{{ __('craft/pro.all') }}</option>
+                @foreach (['pending', 'approved', 'rejected'] as $option)
+                    <option value="{{ $option }}" @selected($status === $option)>{{ __('craft/pro.'.$option) }}</option>
+                @endforeach
+            </select>
+
+            <button type="submit" class="craft-btn craft-btn-secondary rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                {{ __('craft/pro.apply') }}
+            </button>
+        </form>
+
+        <div class="craft-table-wrap overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+            <table class="craft-table w-full text-sm">
+                <thead class="craft-table-head bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <tr>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/pro.module') }}</th>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/pro.record') }}</th>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/pro.status') }}</th>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/pro.submitted_by') }}</th>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/pro.reviewed_by') }}</th>
+                        <th scope="col" class="craft-th px-4 py-3 text-start">{{ __('craft/pro.actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="craft-table-body divide-y divide-gray-100">
+                    @forelse ($approvals as $approval)
+                        @php
+                            $definition = collect($definitions)->firstWhere('model', $approval->approvable_type);
+                            $label = $definition !== null && $approval->approvable !== null
+                                ? data_get($approval->approvable, $definition['display'])
+                                : null;
+                        @endphp
+
+                        <tr class="craft-table-row align-top transition hover:bg-gray-50">
+                            <td class="craft-td px-4 py-3 text-gray-700">{{ $definition['plural'] ?? class_basename($approval->approvable_type) }}</td>
+                            <td class="craft-td px-4 py-3 text-gray-900">
+                                {{ $label ?? __('craft/pro.not_found') }}
+                                <span class="text-xs text-gray-400">#{{ $approval->approvable_id }}</span>
+                            </td>
+                            <td class="craft-td px-4 py-3">
+                                <span @class([
+                                    'craft-badge rounded-full px-2 py-0.5 text-xs font-medium',
+                                    'bg-amber-50 text-amber-700' => $approval->status === 'pending',
+                                    'bg-emerald-50 text-emerald-700' => $approval->status === 'approved',
+                                    'bg-red-50 text-red-700' => $approval->status === 'rejected',
+                                ])>
+                                    {{ $approval->statusLabel() }}
+                                </span>
+                            </td>
+                            <td class="craft-td px-4 py-3 text-gray-500">{{ $approval->submittedBy?->name ?? '—' }}</td>
+                            <td class="craft-td px-4 py-3 text-gray-500">{{ $approval->reviewedBy?->name ?? '—' }}</td>
+                            <td class="craft-td px-4 py-3">
+                                @if ($definition !== null)
+                                    <div class="craft-approval-actions flex flex-wrap items-start gap-2">
+                                        <form method="POST" action="{{ route('craft.pro.approvals.approve', $approval) }}" class="flex items-center gap-2">
+                                            @csrf
+                                            <input
+                                                type="text"
+                                                name="notes"
+                                                placeholder="{{ __('craft/pro.notes') }}"
+                                                class="craft-input w-40 rounded-lg border-gray-300 text-xs focus:border-indigo-500 focus:ring-indigo-500"
+                                            >
+                                            <button type="submit" class="craft-btn craft-btn-primary rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700">
+                                                {{ __('craft/pro.approve') }}
+                                            </button>
+                                        </form>
+
+                                        <form method="POST" action="{{ route('craft.pro.approvals.reject', $approval) }}">
+                                            @csrf
+                                            <button type="submit" class="craft-btn craft-btn-danger rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-50">
+                                                {{ __('craft/pro.reject') }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="craft-table-empty px-4 py-10 text-center text-sm text-gray-500">
+                                {{ __('craft/pro.empty') }}
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div class="craft-pagination mt-4">
+            {{ $approvals->links() }}
+        </div>
+
+        @if ($candidates !== [])
+            <section class="craft-approval-submit mt-8">
+                <h2 class="craft-section-title mb-3 text-base font-semibold text-gray-900">{{ __('craft/pro.submit_for_approval') }}</h2>
+
+                @foreach ($candidates as $slug => $records)
+                    @php($definition = $definitions[$slug] ?? null)
+
+                    @if ($definition !== null && $records->isNotEmpty())
+                        <details class="craft-card mb-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                            <summary class="cursor-pointer text-sm font-medium text-gray-700">{{ $definition['plural'] }}</summary>
+
+                            <ul class="mt-3 divide-y divide-gray-100">
+                                @foreach ($records as $record)
+                                    @php($current = \App\Models\CraftApproval::forRecord($record))
+                                    <li class="flex flex-wrap items-center justify-between gap-3 py-2">
+                                        <div class="min-w-0 text-sm text-gray-700">
+                                            {{ data_get($record, $definition['display']) }}
+                                            <span class="text-xs text-gray-400">#{{ $record->getKey() }}</span>
+
+                                            @if ($current !== null)
+                                                <span class="ms-2 text-xs text-gray-400">{{ $current->statusLabel() }}</span>
+                                            @endif
+                                        </div>
+
+                                        <form method="POST" action="{{ route('craft.pro.approvals.submit', ['module' => $slug, 'record' => $record->getKey()]) }}" class="flex items-center gap-2">
+                                            @csrf
+                                            <input
+                                                type="text"
+                                                name="notes"
+                                                placeholder="{{ __('craft/pro.notes') }}"
+                                                class="craft-input w-40 rounded-lg border-gray-300 text-xs focus:border-indigo-500 focus:ring-indigo-500"
+                                            >
+                                            <button type="submit" class="craft-btn craft-btn-secondary rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
+                                                {{ __('craft/pro.submit') }}
+                                            </button>
+                                        </form>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </details>
+                    @endif
+                @endforeach
+            </section>
+        @endif
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own approval widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent

@@ -164,6 +164,75 @@ runtime dependency.
 - **CI** — Pint, engine tests on PHP 8.3/8.4/8.5, ≥70% coverage gate and the
   kitchen-sink scenario for `livewire`, `blade` and `api`.
 
+### PRO package (proprietary, `craftpanel/pro` 0.1.0-alpha.1)
+
+The first commercial companion package. It registers a single generation-time
+extension through the new `CraftPanel\Pipeline\Extension` contract, so the MIT
+core, stacks and themes stay PRO-agnostic. Everything below is configured under
+`project.pro` in `craft.yaml`, is generated as ordinary application code, and
+leaves the generated app with **zero runtime dependency** on `craftpanel/pro`.
+The `api` stack ignores `project.pro` so one blueprint still produces a headless
+JSON API.
+
+- **Multi-Tenancy** — `tenancy: {model, foreign_key, slug_column,
+  name_column}` (or `tenancy: true`) generates the tenant model/table, adds a
+  nullable `nullOnDelete` foreign key to every other module table that lacks
+  it, and writes `TenantContext`, `TenantScope` and `ResolveTenant`. The
+  middleware reads `craft.tenant_id` from the session, scopes every generated
+  model, fills the foreign key on create, re-registers scopes/listeners safely
+  across application refreshes, and clears the context in `terminate()`.
+  `CraftTenantController` adds a list/create/switch/delete screen at
+  `/craft/tenants` (auth only; reuse your own policy for admin-only access).
+- **Import / Export Pro** — `import_export: [Module, …]` generates a CSV
+  template, streaming export, upload → 5-row preview → column mapping →
+  per-row validated create, and a result report. Uploads are tied to a one-time
+  session token and stored on the `local` disk; password fields are excluded;
+  translatable columns accept JSON or a plain locale value. Template/export/
+  preview/import routes reuse the module's `view`/`create` permissions.
+- **Approval Workflows** — `approvals: [Module, …]` generates the polymorphic
+  `craft_approvals` table, `CraftApproval` (`submit()`, `approve()`,
+  `reject()`, `forRecord()`, pending/approved scopes) and a review queue at
+  `/craft/approvals`. Submitting resets a rejected record to pending; notes,
+  submitter and reviewer are stored and translated. Viewing/reviewing requires
+  the module's `update` permission.
+- **Audit UI Pro** — `audit_ui: true` requires the free
+  `project.activity_log: true` and adds a searchable, event/subject-filterable
+  audit browser at `/craft/audit` with a per-entry old/new diff, guarded by
+  `activity.view`. It reads the free activity log; no second table or listener
+  is created.
+- **Notification Center** — `notifications: true` generates the
+  `craft_notifications` table, `CraftNotification` (`notify()`, `unread()`,
+  `markAsRead()`), a per-user inbox at `/craft/notifications`, read/read-all
+  actions and ownership checks. No email/broadcast dependency.
+- **Tree / Nested Manager** — `tree: [Module, …]` adds only the missing
+  `parent_id`/`sort_order` columns (a module that already defines one keeps it),
+  then generates a recursive tree screen with up/down, re-parent and move-to-root
+  actions, cycle protection and sibling-order normalisation at
+  `/craft/tree/{module}`. Viewing/moving use the module's `view`/`update`
+  permissions.
+- **Advanced Reports** — `advanced_reports` accepts one report or a list with
+  `type` (`bar`/`line`/`donut`/`table`), `group_by`, `aggregate`
+  (`count`/`sum`/`avg`), `column`, `date_column` and per-locale labels. The
+  dashboard at `/craft/advanced-reports` renders dependency-free inline SVG
+  charts and tables, applies a from/to date range and filters each report by
+  the module's `view` permission. It is separate from free Reports Lite at
+  `/craft/reports`.
+- **Plumbing** — `Extension` contract with validation + project-level file
+  operations, `ProjectConfig->raw` for extension configuration, extension stub
+  paths and migration timestamping in `Generator`, tagged extension discovery in
+  `craft:generate`, guarded PRO tenant registration in the generated
+  `CraftPanelServiceProvider`, and `@includeIf('craft.pro-navigation')` in the
+  free navigation stubs. The UI Builder round-trips unknown `project` keys
+  (including `pro`) instead of dropping them.
+- **Validation and tests** — `ProConfig` normalises scalar/list/mapping forms,
+  rejects unknown modules, unsupported report types, `sum`/`avg` without a
+  column and `audit_ui` without the activity log. Added PRO unit tests plus
+  generated feature tests for every feature; the E2E kitchen-sink runs the PRO
+  blueprint through `blade` (83 tests) and `livewire` (77 tests), then boots the
+  app with the CraftPanel providers disabled to prove zero runtime dependency.
+- **Docs** — `docs/pro/` covers configuration, each feature, generated routes/
+  permissions, regeneration, pricing and licensing.
+
 ### Fixed
 
 - Livewire `belongsToMany` forms now keep the full validated payload for

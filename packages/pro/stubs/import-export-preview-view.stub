@@ -1,0 +1,88 @@
+@section('title', __('craft/pro.mapping'))
+
+@component('craft.layouts.app')
+    <div class="craft-page craft-import-export-preview">
+        <header class="craft-page-header mb-6">
+            <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/pro.mapping') }}</h1>
+            <p class="craft-page-subtitle mt-1 text-sm text-gray-500">{{ __('craft/pro.mapping_hint') }}</p>
+        </header>
+
+        <form
+            method="POST"
+            action="{{ route('craft.pro.import-export.'.$definition['slug'].'.import') }}"
+            class="space-y-6"
+        >
+            @csrf
+            <input type="hidden" name="token" value="{{ $token }}">
+
+            <section class="craft-card rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <h2 class="craft-card-title mb-4 text-base font-semibold text-gray-900">{{ __('craft/pro.mapping') }}</h2>
+
+                <div class="craft-form-grid grid grid-cols-1 gap-4 md:grid-cols-2">
+                    @foreach ($definition['columns'] as $column)
+                        <div class="craft-field">
+                            <label for="mapping-{{ $column['name'] }}" class="craft-label mb-1 block text-sm font-medium text-gray-700">
+                                {{ $column['label'] }}
+                                @if ($column['required'])
+                                    <span class="craft-required text-red-500" aria-hidden="true">*</span>
+                                @endif
+                            </label>
+
+                            <select
+                                id="mapping-{{ $column['name'] }}"
+                                name="mapping[{{ $column['name'] }}]"
+                                class="craft-select w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                                <option value="">{{ __('craft/pro.none') }}</option>
+                                @foreach ($headers as $header)
+                                    <option value="{{ $header }}" @selected(($mapping[$column['name']] ?? '') === $header)>{{ $header }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+
+            <section class="craft-table-wrap overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+                <table class="craft-table w-full text-sm">
+                    <thead class="craft-table-head bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <tr>
+                            @foreach ($headers as $header)
+                                <th scope="col" class="craft-th px-4 py-3 text-start">{{ $header }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody class="craft-table-body divide-y divide-gray-100">
+                        @forelse ($rows as $row)
+                            <tr class="craft-table-row">
+                                @foreach ($headers as $index => $header)
+                                    <td class="craft-td px-4 py-3 text-gray-700">{{ $row[$index] ?? '' }}</td>
+                                @endforeach
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="{{ max(1, count($headers)) }}" class="craft-table-empty px-4 py-8 text-center text-sm text-gray-500">
+                                    {{ __('craft/pro.no_data') }}
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </section>
+
+            <div class="craft-form-actions flex flex-wrap gap-3">
+                <button type="submit" class="craft-btn craft-btn-primary rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700">
+                    {{ __('craft/pro.import') }}
+                </button>
+
+                <a href="{{ route('craft.pro.import-export.'.$definition['slug']) }}" class="craft-btn craft-btn-secondary rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                    {{ __('craft/pro.cancel') }}
+                </a>
+            </div>
+        </form>
+
+        {{-- @craft:custom start --}}
+        {{-- Add your own import preview widgets here — this block survives regeneration. --}}
+        {{-- @craft:custom end --}}
+    </div>
+@endcomponent

@@ -1,0 +1,107 @@
+schema: 1
+module: Project
+softDeletes: true
+permissions: [view, create, update, delete, restore]
+fields:
+  - name: name
+    type: string
+    rules: [required, max:120]
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6, placeholder: 'e.g. Website redesign', help: 'Shown in the panel header.'}
+    label: {en: Project name, ar: اسم المشروع}
+
+  - name: headline
+    type: string
+    translatable: true
+    rules: [required, max:160]
+    list: {show: true}
+    form: {colSpan: 12}
+    label: {en: Headline, ar: العنوان}
+
+  - name: summary
+    type: text
+    translatable: true
+    nullable: true
+    list: {show: false}
+    form: {colSpan: 12}
+    label: {en: Summary, ar: الملخص}
+
+  - name: code
+    type: string
+    nullable: true
+    unique: true
+    rules: [max:30]
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Code, ar: الرمز}
+
+  - name: status
+    type: enum
+    options: [planning, active, on_hold, done, cancelled]
+    default: planning
+    rules: [required]
+    list: {show: true, sortable: true, badge: true, filter: true}
+    form: {colSpan: 6}
+    label: {en: Status, ar: الحالة}
+
+  - name: budget
+    type: currency
+    nullable: true
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Budget, ar: الميزانية}
+
+  - name: start_date
+    type: date
+    nullable: true
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Start date, ar: تاريخ البدء}
+
+  - name: due_date
+    type: date
+    nullable: true
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Due date, ar: تاريخ الاستحقاق}
+
+  - name: description
+    type: text
+    nullable: true
+    list: {show: false}
+    form: {colSpan: 12}
+    label: {en: Description, ar: الوصف}
+
+  - name: cover
+    type: image
+    rules: [required, max:2048]
+    list: {show: true}
+    form: {colSpan: 6}
+    label: {en: Cover image, ar: صورة الغلاف}
+
+  - name: attachments
+    type: file
+    multiple: true
+    nullable: true
+    list: {show: true}
+    form: {colSpan: 12}
+    label: {en: Attachments, ar: المرفقات}
+
+relations:
+  - type: belongsTo
+    related: Client
+    display: name
+
+  - type: belongsToMany
+    related: Tag
+    display: name
+    pivot:
+      fields:
+        - {name: note, type: string, default: ''}
+
+  - type: hasMany
+    related: Task
+
+  - type: morphMany
+    related: Comment
+    name: commentable

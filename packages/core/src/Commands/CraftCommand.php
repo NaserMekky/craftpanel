@@ -19,12 +19,19 @@ abstract class CraftCommand extends Command
         $resolver = new Resolver($fields);
         $stacks = $this->laravel->make(StackRegistry::class);
 
+        $extensions = [];
+
+        foreach ($this->laravel->tagged('craftpanel.extensions') as $extension) {
+            $extensions[] = $extension;
+        }
+
         return new Generator(
             new BlueprintLoader($baseDir, $blueprintFile, $modulesDir),
             $fields,
             $resolver,
             $stacks,
             new StubRenderer,
+            $extensions,
         );
     }
 

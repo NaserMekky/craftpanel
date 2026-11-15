@@ -1,0 +1,13 @@
+<?php
+
+use App\Http\Controllers\CraftNotificationController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth'])
+    ->prefix('craft/notifications')
+    ->name('craft.notifications.')
+    ->group(function (): void {
+        Route::get('/', [CraftNotificationController::class, 'index'])->name('index');
+        Route::post('/read-all', [CraftNotificationController::class, 'readAll'])->name('read-all');
+        Route::post('/{notification}/read', [CraftNotificationController::class, 'read'])->name('read');
+    });

@@ -1,0 +1,14 @@
+<?php
+
+use App\Http\Controllers\CraftTenantController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth'])
+    ->prefix('craft/tenants')
+    ->name('craft.tenants.')
+    ->group(function (): void {
+        Route::get('/', [CraftTenantController::class, 'index'])->name('index');
+        Route::post('/', [CraftTenantController::class, 'store'])->name('store');
+        Route::post('/{tenant}/switch', [CraftTenantController::class, 'activate'])->name('switch');
+        Route::delete('/{tenant}', [CraftTenantController::class, 'destroy'])->name('destroy');
+    });

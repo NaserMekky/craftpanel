@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A tenant workspace. Every generated record points at one tenant through
+ * the tenant foreign key configured in `project.pro.tenancy`.
+ */
+class {{ model }} extends Model
+{
+    protected $fillable = [
+        {{ slugColumn }},
+        {{ nameColumn }},
+    ];
+
+    // @craft:custom start
+    // Add your own tenant helpers here — they survive every regeneration.
+    // @craft:custom end
+}

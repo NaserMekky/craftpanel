@@ -1,0 +1,12 @@
+<?php
+
+use App\Http\Controllers\CraftAuditController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'permission:activity.view'])
+    ->prefix('craft/audit')
+    ->name('craft.audit.')
+    ->group(function (): void {
+        Route::get('/', [CraftAuditController::class, 'index'])->name('index');
+        Route::get('/{activity}', [CraftAuditController::class, 'show'])->name('show');
+    });

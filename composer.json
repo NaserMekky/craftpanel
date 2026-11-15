@@ -30,6 +30,11 @@
             "type": "path",
             "url": "packages/ui-builder",
             "options": { "versions": { "craftpanel/ui-builder": "0.1.0" } }
+        },
+        {
+            "type": "path",
+            "url": "packages/pro",
+            "options": { "versions": { "craftpanel/pro": "0.1.0" } }
         }
     ],
     "require": {
@@ -42,6 +47,7 @@
         "laravel/sanctum": "^4.0"
     },
     "require-dev": {
+        "craftpanel/pro": "^0.1",
         "orchestra/testbench": "^10.0",
         "pestphp/pest": "^3.0",
         "laravel/pint": "^1.15"
@@ -53,7 +59,8 @@
             "CraftPanel\\Stacks\\Blade\\": "packages/stacks/blade/src/",
             "CraftPanel\\Stacks\\Api\\": "packages/stacks/api/src/",
             "CraftPanel\\Themes\\": "packages/themes/src/",
-            "CraftPanel\\Builder\\": "packages/ui-builder/src/"
+            "CraftPanel\\Builder\\": "packages/ui-builder/src/",
+            "CraftPanel\\Pro\\": "packages/pro/src/"
         }
     },
     "autoload-dev": {
