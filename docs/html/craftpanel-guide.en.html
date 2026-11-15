@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>CraftPanel Complete Guide — English</title>
+<style>
+:root{--fg:#1f2937;--muted:#64748b;--accent:#4f46e5;--accent-soft:#eef2ff;--border:#e2e8f0;--bg:#f1f5f9;--code-bg:#f1f5f9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;font-size:16px;line-height:1.8;-webkit-text-size-adjust:100%}
+.toolbar{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.toolbar-inner{max-width:960px;margin:0 auto;padding:.7rem 1.25rem;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:.6rem;font-weight:700;letter-spacing:.01em}
+.badge{font-size:.72rem;font-weight:600;color:var(--accent);background:var(--accent-soft);border:1px solid #c7d2fe;border-radius:999px;padding:.12rem .55rem}
+.toolbar nav{display:flex;align-items:center;gap:.5rem;font-size:.88rem}
+.toolbar a,.toolbar button{color:var(--accent);text-decoration:none;background:none;border:0;font:inherit;cursor:pointer;padding:.3rem .55rem;border-radius:8px}
+.toolbar a:hover,.toolbar button:hover{background:var(--accent-soft)}
+.toolbar button{border:1px solid #c7d2fe}
+.wrap{max-width:960px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+.doc{background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 45px -30px rgba(15,23,42,.35);padding:clamp(1.25rem,4vw,3.5rem)}
+h1,h2,h3,h4{line-height:1.35;color:#0f172a}
+h1{font-size:clamp(1.7rem,4vw,2.3rem);margin:0 0 1rem}
+h2{font-size:clamp(1.3rem,3vw,1.65rem);margin:2.4em 0 .8em;padding-top:.65em;border-top:1px solid var(--border)}
+h3{font-size:1.15rem;margin:2em 0 .6em}
+h4{font-size:1rem;margin:1.6em 0 .5em}
+h2,h3,h4{scroll-margin-top:5rem}
+p{margin:.75em 0}
+a{color:var(--accent);text-underline-offset:2px}
+a:hover{text-decoration-thickness:2px}
+ul,ol{padding-inline-start:1.5em;margin:.6em 0}
+li{margin:.35em 0}
+li>ul,li>ol{margin:.35em 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--code-bg);border-radius:5px;padding:.12em .35em;font-size:.9em;direction:ltr;unicode-bidi:embed}
+pre{background:#0f172a;color:#e2e8f0;padding:1rem 1.1rem;border-radius:10px;overflow:auto;direction:ltr;text-align:left;font-size:.86rem;line-height:1.6;margin:1em 0}
+pre code{background:none;color:inherit;padding:0;font-size:inherit;border-radius:0}
+blockquote{margin:1.2em 0;padding:.65em 1em;border-inline-start:4px solid var(--accent);background:var(--accent-soft);border-radius:8px;color:#3730a3}
+blockquote p{margin:.3em 0}
+hr{border:0;border-top:1px solid var(--border);margin:2.5em 0}
+table{border-collapse:collapse;width:100%;margin:1.1em 0;font-size:.92rem;display:table}
+th,td{border:1px solid var(--border);padding:.55rem .7rem;text-align:start;vertical-align:top}
+thead th{background:#f8fafc;font-weight:700}
+tbody tr:nth-child(even) td{background:#fbfcfe}
+.print-hint{max-width:960px;margin:0 auto;padding:0 1.25rem;color:var(--muted);font-size:.85rem}
+.print-hint p{margin:.6rem 0 0}
+footer{max-width:960px;margin:0 auto;padding:0 1.25rem 2.5rem;color:var(--muted);font-size:.82rem}
+footer p{margin:.4rem 0}
+@media(max-width:640px){
+ .toolbar-inner{align-items:flex-start}
+ .doc{padding:1.1rem}
+ table{font-size:.82rem}
+ th,td{padding:.4rem .5rem}
+}
+@media print{
+ @page{size:A4;margin:16mm 14mm}
+ body{background:#fff;font-size:10.5pt;line-height:1.55}
+ .toolbar,.print-hint{display:none!important}
+ .wrap{max-width:none;padding:0}
+ .doc{border:0;box-shadow:none;border-radius:0;padding:0}
+ h1{font-size:20pt}
+ h2{font-size:15pt;page-break-after:avoid}
+ h3,h4{page-break-after:avoid}
+ table,pre,blockquote,tr{page-break-inside:avoid}
+ pre{background:#f6f8fa;color:#111;border:1px solid #d8dee4;font-size:8.5pt}
+ code{background:#f3f4f6}
+ a{color:inherit;text-decoration:none}
+ footer{padding:1rem 0 0}
+}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <div class="brand"><span>CraftPanel</span><span class="badge">0.1.0-alpha.1</span></div>
+    <nav>
+      <a href="craftpanel-guide.ar.html">النسخة العربية</a>
+      <button type="button" onclick="window.print()">Print / Save PDF</button>
+    </nav>
+  </div>
+</div>
+<div class="print-hint"><p>To save a PDF: use “Print / Save PDF” above, then choose “Save as PDF” in the print dialog.</p></div>
+<div class="wrap"><main class="doc">
+<h1 id="craftpanel-complete-guide">CraftPanel — Complete Guide</h1>
+<blockquote>
+<p><strong>Version:</strong> <code>0.1.0-alpha.1</code> — local alpha.
+<strong>License:</strong> the core, stacks, themes and UI Builder are MIT; <code>craftpanel/pro</code> is commercial.
+<strong>Idea:</strong> describe your modules in YAML and CraftPanel generates a complete Laravel admin panel — plain code you own, with <strong>zero runtime dependency</strong> on CraftPanel after generation.</p>
+</blockquote>
+<p>This guide covers every package, installation, the full blueprint format, the free features, PRO, the commands, safe regeneration and deployment. Per-feature references live in <a href="../"><code>docs/</code></a> and <a href="../pro/README.md"><code>docs/pro/</code></a>.</p>
+<hr>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#1-overview">Overview</a></li>
+<li><a href="#2-requirements">Requirements</a></li>
+<li><a href="#3-packages">Packages</a></li>
+<li><a href="#4-installation">Installation</a></li>
+<li><a href="#5-quick-workflow">Quick workflow</a></li>
+<li><a href="#6-project-settings-craftyaml">Project settings: <code>craft.yaml</code></a></li>
+<li><a href="#7-module-files">Module files</a></li>
+<li><a href="#8-field-types">Field types</a></li>
+<li><a href="#9-relations">Relations</a></li>
+<li><a href="#10-optional-free-features">Optional free features</a></li>
+<li><a href="#11-stacks-and-themes">Stacks and themes</a></li>
+<li><a href="#12-permissions">Permissions</a></li>
+<li><a href="#13-commands">Commands</a></li>
+<li><a href="#14-ui-builder">UI Builder</a></li>
+<li><a href="#15-safe-regeneration">Safe regeneration</a></li>
+<li><a href="#16-the-pro-package">The PRO package</a></li>
+<li><a href="#17-deployment">Deployment</a></li>
+<li><a href="#18-troubleshooting">Troubleshooting</a></li>
+<li><a href="#19-faq">FAQ</a></li>
+<li><a href="#20-pricing-and-licensing">Pricing and licensing</a></li>
+<li><a href="#21-documentation-map">Documentation map</a></li>
+</ol>
+<hr>
+<h2 id="1-overview">1. Overview</h2>
+<p>CraftPanel is a <strong>local-first</strong> admin-panel generator that runs inside your own Laravel app:</p>
+<pre><code>craft.yaml + craft/modules/*.yaml
+            │
+            ▼
+   craft:validate → craft:diff → craft:generate
+            │
+            ▼
+ Laravel app (migrations/models/controllers/views/routes/tests)
+</code></pre>
+<p>Core principles:</p>
+<ul>
+<li><strong>YAML is the single source of truth.</strong> Fields, relations, permissions and reports are all declared in files.</li>
+<li><strong>Zero runtime dependency.</strong> After generation the app does not need <code>craftpanel/*</code> at runtime; you can remove the packages and the panel keeps working.</li>
+<li><strong>Open Core.</strong> The free tier is complete and MIT-licensed, including commercial use. PRO is an optional commercial add-on.</li>
+<li><strong><code>stack</code> is separate from <code>theme</code>.</strong> The same blueprint can produce Livewire, Blade or a JSON API, and each visual stack supports multiple themes.</li>
+<li><strong>Safe regeneration.</strong> Hand edits inside protected regions survive, and conflicts are detected before anything is written.</li>
+</ul>
+<hr>
+<h2 id="2-requirements">2. Requirements</h2>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Version / notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PHP</td>
+<td><code>^8.3</code></td>
+</tr>
+<tr>
+<td>Laravel</td>
+<td><code>^12.0</code> or <code>^13.0</code> (<code>illuminate/*</code>)</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>MySQL / PostgreSQL / SQLite (the engine is agnostic)</td>
+</tr>
+<tr>
+<td><code>livewire/livewire</code></td>
+<td>Only for the <code>livewire</code> stack (pulled in by the package)</td>
+</tr>
+<tr>
+<td><code>laravel/sanctum</code></td>
+<td>Only for the <code>api</code> stack (pulled in by the package)</td>
+</tr>
+<tr>
+<td><code>spatie/laravel-permission</code></td>
+<td>Pulled in by every CRUD stack</td>
+</tr>
+<tr>
+<td>Node + Vite</td>
+<td>For the visual stacks when building theme assets (Tailwind/Bootstrap)</td>
+</tr>
+<tr>
+<td>Composer</td>
+<td>2.x</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>GD and Imagick are not required: media uploads are dependency-free, and the generated tests use a real embedded 1×1 PNG.</p>
+</blockquote>
+<hr>
+<h2 id="3-packages">3. Packages</h2>
+<p>The project is a monorepo; every package can be installed separately:</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Role</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>craftpanel/core</code></td>
+<td>Blueprint engine, resolver, generator, commands, manifest</td>
+<td><code>illuminate/*</code>, <code>symfony/yaml</code></td>
+</tr>
+<tr>
+<td><code>craftpanel/stack-livewire</code></td>
+<td>Livewire 3 table/form components</td>
+<td>core + Livewire</td>
+</tr>
+<tr>
+<td><code>craftpanel/stack-blade</code></td>
+<td>Resource controllers, FormRequests and Blade views (no Livewire)</td>
+<td>core</td>
+</tr>
+<tr>
+<td><code>craftpanel/stack-api</code></td>
+<td>JSON controllers, API Resources and routes</td>
+<td>core + Sanctum</td>
+</tr>
+<tr>
+<td><code>craftpanel/themes</code></td>
+<td><strong>Asil</strong> (Tailwind, RTL-first) and <strong>AdminLTE 4</strong> (Bootstrap, MIT)</td>
+<td>core</td>
+</tr>
+<tr>
+<td><code>craftpanel/ui-builder</code></td>
+<td>Local browser-based blueprint editor</td>
+<td>core + Livewire</td>
+</tr>
+<tr>
+<td><code>craftpanel/pro</code></td>
+<td>Commercial add-ons (multi-tenancy, import/export, approvals, …)</td>
+<td>core — generation time only</td>
+</tr>
+</tbody>
+</table>
+<p>Repository layout:</p>
+<pre><code>packages/
+  core/            # engine and commands
+  stacks/
+    livewire/      # Livewire stack
+    blade/         # Blade stack
+    api/           # JSON API stack
+  themes/          # asil + adminlte4
+  ui-builder/      # local builder
+  pro/             # commercial package (separate license)
+demo-app/          # blueprint exercising every free feature
+demo-app-pro/      # same app plus every PRO feature
+docs/              # documentation
+e2e/               # full generate → migrate → test scenario
+</code></pre>
+<hr>
+<h2 id="4-installation">4. Installation</h2>
+<h3 id="41-from-this-repository-alpha">4.1 From this repository (alpha)</h3>
+<p>The packages are <strong>not on Packagist yet</strong>. Install them from a local clone with Composer path repositories:</p>
+<pre><code class="language-bash"># Inside the Laravel app that will host the panel
+composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
+
+# Pick one stack + themes for a visual stack
+composer require craftpanel/stack-livewire craftpanel/themes
+# or
+composer require craftpanel/stack-blade craftpanel/themes
+# or (headless)
+composer require craftpanel/stack-api
+</code></pre>
+<p>Optional:</p>
+<pre><code class="language-bash">composer require craftpanel/ui-builder   # local visual editor
+composer require craftpanel/pro          # licensees only
+</code></pre>
+<h3 id="42-once-published-on-packagist">4.2 Once published on Packagist</h3>
+<pre><code class="language-bash">composer require craftpanel/stack-blade craftpanel/themes
+php artisan craft:install --stack=blade --theme=asil
+</code></pre>
+<h3 id="43-auth-scaffold">4.3 Auth scaffold</h3>
+<p>The visual stacks use the <code>auth</code> middleware, so the panel needs a login page. Breeze is the quickest option:</p>
+<pre><code class="language-bash">composer require laravel/breeze --dev
+php artisan breeze:install blade
+npm install &amp;&amp; npm run build
+</code></pre>
+<p>The <code>api</code> stack needs no login page: its routes use <code>auth:sanctum</code> and you issue tokens from your own code.</p>
+<h3 id="44-run-craftinstall">4.4 Run <code>craft:install</code></h3>
+<pre><code class="language-bash">php artisan craft:install --stack=blade --theme=asil
+</code></pre>
+<p>It does the following:</p>
+<ol>
+<li>Creates <code>craft.yaml</code> and <code>craft/modules/</code> if missing.</li>
+<li>For visual stacks: publishes the theme into <code>resources/views/craft/</code>, <code>resources/css/craft.css</code>, <code>resources/js/craft.js</code>, writes <code>resources/views/craft/partials/livewire-{styles,scripts}.blade.php</code>, and adds the CSS/JS to the Vite inputs.</li>
+<li>Registers <code>App\Providers\CraftPanelServiceProvider</code>, which loads <code>routes/craft/*.php</code> under <code>web</code> and <code>routes/api-craft/*.php</code> under <code>/api</code>.</li>
+<li>Adds <code>HasRoles</code> to <code>App\Models\User</code> (<code>HasApiTokens</code> for the API stack).</li>
+<li>Guards the optional PRO tenant middleware registration when tenancy is enabled.</li>
+</ol>
+<p>Options:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--stack=livewire|blade|api</code></td>
+<td>Stack</td>
+</tr>
+<tr>
+<td><code>--theme=asil|adminlte4</code></td>
+<td>Theme (visual stacks only)</td>
+</tr>
+<tr>
+<td><code>--force</code></td>
+<td>Re-publish existing theme files (when switching themes)</td>
+</tr>
+<tr>
+<td><code>--skip-user-patch</code></td>
+<td>Don't patch the <code>User</code> model (add the traits yourself)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>If you enable <code>project.pro.tenancy</code> later, run <code>php artisan craft:install</code> once more so <code>ResolveTenant</code> is pushed into the <code>web</code> group.</p>
+</blockquote>
+<h3 id="45-first-run">4.5 First run</h3>
+<pre><code class="language-bash">php artisan migrate
+php artisan db:seed --class=CraftPermissionsSeeder
+php artisan tinker --execute="App\Models\User::first()-&gt;assignRole('admin')"
+php artisan serve
+# open http://127.0.0.1:8000/craft/projects
+</code></pre>
+<hr>
+<h2 id="5-quick-workflow">5. Quick workflow</h2>
+<pre><code class="language-bash"># 1) New module with quick fields, generated immediately
+php artisan craft:make Project --fields="name:string, status:enum?options=draft|active|done"
+
+# 2) Edit the blueprint or add relations in craft/modules/project.yaml
+
+# 3) Validate, preview, generate
+php artisan craft:validate
+php artisan craft:diff
+php artisan craft:generate
+
+# 4) Database + permissions
+php artisan migrate
+php artisan db:seed --class=CraftPermissionsSeeder
+</code></pre>
+<p>The complete free-feature blueprint lives in <a href="../../demo-app/"><code>demo-app/</code></a>; the PRO version is in <a href="../../demo-app-pro/"><code>demo-app-pro/</code></a>.</p>
+<hr>
+<h2 id="6-project-settings-craftyaml">6. Project settings: <code>craft.yaml</code></h2>
+<pre><code class="language-yaml">schema: 1
+project:
+  name: CraftFlow
+  stack: blade                 # livewire | blade | api
+  theme: asil                  # asil | adminlte4
+  locales: [en, ar]
+  default_locale: en
+
+  activity_log: true
+  impersonation: true
+
+  reports:
+    - name: projects_by_status
+      module: Project
+      type: bar
+      group_by: status
+      aggregate: count
+      label: {en: Projects by status, ar: المشاريع حسب الحالة}
+
+  settings:
+    - key: site_name
+      type: string
+      default: CraftFlow
+      required: true
+      label: {en: Site name, ar: اسم الموقع}
+
+  calendar:
+    sources:
+      - module: Task
+        date_field: due_date
+        title_field: title
+        label: {en: Task due dates, ar: مواعيد المهام}
+
+  pro:                          # optional — see section 16
+    notifications: true
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Values</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema</code></td>
+<td><code>1</code></td>
+<td>Blueprint format version</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>App/panel name</td>
+</tr>
+<tr>
+<td><code>stack</code></td>
+<td><code>livewire</code>, <code>blade</code>, <code>api</code></td>
+<td>One stack per project</td>
+</tr>
+<tr>
+<td><code>theme</code></td>
+<td><code>asil</code>, <code>adminlte4</code></td>
+<td>Visual stacks</td>
+</tr>
+<tr>
+<td><code>locales</code></td>
+<td>list</td>
+<td>Translations are generated for every locale</td>
+</tr>
+<tr>
+<td><code>default_locale</code></td>
+<td>one of <code>locales</code></td>
+<td>Form/translation fallback locale</td>
+</tr>
+<tr>
+<td><code>reports</code></td>
+<td>list</td>
+<td>Reports Lite — section 10.1</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>list</td>
+<td>Settings page — section 10.2</td>
+</tr>
+<tr>
+<td><code>activity_log</code></td>
+<td><code>true/false</code></td>
+<td>Activity log — section 10.3</td>
+</tr>
+<tr>
+<td><code>calendar</code></td>
+<td><code>{sources: [...]}</code> or a list</td>
+<td>Calendar — section 10.4</td>
+</tr>
+<tr>
+<td><code>impersonation</code></td>
+<td><code>true/false</code></td>
+<td>Impersonation — section 10.5</td>
+</tr>
+<tr>
+<td><code>pro</code></td>
+<td>mapping</td>
+<td>PRO package — section 16</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Unknown project keys are preserved as-is (important for PRO and the UI Builder) but are not acted on.</p>
+</blockquote>
+<hr>
+<h2 id="7-module-files">7. Module files</h2>
+<p>Each module lives in <code>craft/modules/{Module}.yaml</code>; the name is <strong>singular</strong> <code>StudlyCase</code>.</p>
+<pre><code class="language-yaml">schema: 1
+module: Project                 # required — singular StudlyCase
+table: projects                 # optional — inferred
+model: App\Models\Project       # optional — inferred
+softDeletes: true
+timestamps: true
+permissions: [view, create, update, delete, restore, forceDelete]
+
+fields:
+  - name: name
+    type: string
+    length: 191
+    unique: true
+    rules: [required, max:191]
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6, placeholder: "Project name"}
+    label: {en: Name, ar: الاسم}
+
+  - name: status
+    type: enum
+    options: [planning, active, done]
+    default: planning
+    rules: [required]
+    list: {show: true, badge: true, filter: true}
+    label: {en: Status, ar: الحالة}
+
+relations:
+  - type: belongsTo
+    related: Client
+    display: name
+
+  - type: belongsToMany
+    related: Tag
+    display: name
+    pivot:
+      fields:
+        - {name: note, type: string, default: ''}
+
+  - type: hasMany
+    related: Task
+    foreignKey: project_id
+
+  - type: morphMany
+    related: Comment
+    name: commentable
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema</code></td>
+<td>yes</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>module</code></td>
+<td>yes</td>
+<td>Singular StudlyCase; derives table/model/routes/permissions</td>
+</tr>
+<tr>
+<td><code>table</code></td>
+<td>no</td>
+<td>Custom table name</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>no</td>
+<td>Custom model FQCN</td>
+</tr>
+<tr>
+<td><code>softDeletes</code></td>
+<td>no</td>
+<td>Adds <code>deleted_at</code> and enables <code>restore</code></td>
+</tr>
+<tr>
+<td><code>timestamps</code></td>
+<td>no</td>
+<td>Defaults to <code>true</code></td>
+</tr>
+<tr>
+<td><code>permissions</code></td>
+<td>no</td>
+<td>Defaults to <code>[view, create, update, delete]</code>; allowed: <code>view</code>, <code>create</code>, <code>update</code>, <code>delete</code>, <code>restore</code>, <code>forceDelete</code></td>
+</tr>
+<tr>
+<td><code>fields</code></td>
+<td>practically yes</td>
+<td>Field list</td>
+</tr>
+<tr>
+<td><code>relations</code></td>
+<td>no</td>
+<td>All relations are declared here (not as a <code>type: relation</code> field)</td>
+</tr>
+<tr>
+<td><code>navigation</code></td>
+<td>no</td>
+<td>Reserved for forward compatibility; link order currently follows module load order</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><code>softDeletes: true</code> plus a <code>restore</code> permission generates a restore action and route in both visual stacks and the API.</p>
+</blockquote>
+<hr>
+<h2 id="8-field-types">8. Field types</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Database column</th>
+<th>Form widget</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>string</code></td>
+<td>varchar</td>
+<td>text input</td>
+<td>Optional <code>length</code></td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>text</td>
+<td>textarea</td>
+<td>Full width</td>
+</tr>
+<tr>
+<td><code>rich-editor</code></td>
+<td>longText</td>
+<td>textarea</td>
+<td>HTML</td>
+</tr>
+<tr>
+<td><code>markdown</code></td>
+<td>longText</td>
+<td>textarea</td>
+<td>Markdown</td>
+</tr>
+<tr>
+<td><code>integer</code></td>
+<td>integer</td>
+<td>number</td>
+<td></td>
+</tr>
+<tr>
+<td><code>decimal</code></td>
+<td>decimal</td>
+<td>number</td>
+<td><code>precision</code> / <code>scale</code></td>
+</tr>
+<tr>
+<td><code>currency</code></td>
+<td>decimal</td>
+<td>number</td>
+<td>Currency formatting in displays</td>
+</tr>
+<tr>
+<td><code>boolean</code></td>
+<td>boolean</td>
+<td>toggle</td>
+<td>Filtered by default</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>date</td>
+<td>date picker</td>
+<td></td>
+</tr>
+<tr>
+<td><code>datetime</code></td>
+<td>dateTime</td>
+<td>date/time picker</td>
+<td></td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>time</td>
+<td>time picker</td>
+<td></td>
+</tr>
+<tr>
+<td><code>enum</code></td>
+<td>varchar</td>
+<td>select</td>
+<td>Generates a PHP enum + default badge</td>
+</tr>
+<tr>
+<td><code>select</code></td>
+<td>varchar</td>
+<td>select</td>
+<td>Requires <code>options</code>, no enum</td>
+</tr>
+<tr>
+<td><code>multiselect</code></td>
+<td>json</td>
+<td>multi-select</td>
+<td><code>array</code> cast</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>json</td>
+<td>tags input</td>
+<td><code>array</code> cast</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>varchar</td>
+<td>email</td>
+<td></td>
+</tr>
+<tr>
+<td><code>phone</code></td>
+<td>varchar</td>
+<td>phone</td>
+<td></td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>varchar</td>
+<td>url</td>
+<td></td>
+</tr>
+<tr>
+<td><code>password</code></td>
+<td>varchar</td>
+<td>password</td>
+<td>Excluded from import/export</td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td>varchar(7)</td>
+<td>color picker</td>
+<td></td>
+</tr>
+<tr>
+<td><code>json</code></td>
+<td>json</td>
+<td>JSON editor</td>
+<td><code>array</code> cast</td>
+</tr>
+<tr>
+<td><code>uuid</code></td>
+<td>uuid</td>
+<td>text input</td>
+<td></td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>varchar or json</td>
+<td>upload</td>
+<td><code>multiple: true</code> stores an array</td>
+</tr>
+<tr>
+<td><code>file</code></td>
+<td>varchar or json</td>
+<td>upload</td>
+<td>Same behaviour</td>
+</tr>
+</tbody>
+</table>
+<h3 id="81-field-keys">8.1 Field keys</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>snake_case field name</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>One of the types above</td>
+</tr>
+<tr>
+<td><code>length</code></td>
+<td>String column length</td>
+</tr>
+<tr>
+<td><code>precision</code> / <code>scale</code></td>
+<td><code>decimal</code>/<code>currency</code> precision</td>
+</tr>
+<tr>
+<td><code>nullable</code></td>
+<td>Allow empty values</td>
+</tr>
+<tr>
+<td><code>unique</code></td>
+<td>Unique index + <code>Rule::unique()-&gt;ignore()</code> on update</td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>Default value</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td><code>enum</code>/<code>select</code> values (required for both)</td>
+</tr>
+<tr>
+<td><code>rules</code></td>
+<td>Standard Laravel validation rules</td>
+</tr>
+<tr>
+<td><code>list</code></td>
+<td>Table column settings</td>
+</tr>
+<tr>
+<td><code>form</code></td>
+<td>Form field settings</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>Translation map <code>{en: …, ar: …}</code></td>
+</tr>
+<tr>
+<td><code>translatable</code></td>
+<td>One JSON value per locale — text fields only</td>
+</tr>
+<tr>
+<td><code>multiple</code></td>
+<td><code>image</code>/<code>file</code> only</td>
+</tr>
+</tbody>
+</table>
+<h3 id="82-list-keys">8.2 <code>list</code> keys</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>show</code></td>
+<td><code>true</code>, except long text, media and JSON</td>
+</tr>
+<tr>
+<td><code>searchable</code></td>
+<td><code>false</code> (forced off for translatable/media fields)</td>
+</tr>
+<tr>
+<td><code>sortable</code></td>
+<td><code>true</code> for sortable types</td>
+</tr>
+<tr>
+<td><code>filter</code></td>
+<td><code>true</code> for <code>enum</code>/<code>select</code>/<code>boolean</code></td>
+</tr>
+<tr>
+<td><code>badge</code></td>
+<td><code>true</code> for <code>enum</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="83-form-keys">8.3 <code>form</code> keys</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>colSpan</code></td>
+<td><code>6</code> (<code>12</code> for long text), range 1–12</td>
+</tr>
+<tr>
+<td><code>help</code></td>
+<td>Helper text below the input</td>
+</tr>
+<tr>
+<td><code>placeholder</code></td>
+<td>Placeholder text</td>
+</tr>
+<tr>
+<td><code>rows</code></td>
+<td>Textarea rows</td>
+</tr>
+</tbody>
+</table>
+<h3 id="84-validation-rules">8.4 Validation rules</h3>
+<p><code>rules</code> are passed to the generated FormRequest/Livewire component unchanged (standard Laravel rules: <code>required</code>, <code>nullable</code>, <code>string</code>, <code>integer</code>, <code>numeric</code>, <code>email</code>, <code>url</code>, <code>min</code>, <code>max</code>, <code>in</code>, <code>date</code>, <code>after</code>, <code>before</code>, <code>regex</code>, …). Specifics:</p>
+<ul>
+<li><code>unique</code> becomes <code>Rule::unique(table, column)-&gt;ignore($record)</code> on update.</li>
+<li>Translatable fields expand to one rule per locale: <code>headline</code> → <code>array</code>; <code>headline.en</code> → <code>required</code> (or <code>nullable</code>); other locales → <code>nullable</code>.</li>
+<li>Media is validated as <code>image</code>/<code>file</code> (2 MB images, 10 MB files by default) and as <code>string</code> in the API.</li>
+<li><code>max</code> on a string also constrains the generated column length when <code>length</code> is absent.</li>
+</ul>
+<h3 id="85-translatable-fields">8.5 Translatable fields</h3>
+<pre><code class="language-yaml">fields:
+  - name: headline
+    type: string
+    translatable: true
+    rules: [required, max:160]
+    label: {en: Headline, ar: العنوان}
+</code></pre>
+<ul>
+<li>Stored in one nullable JSON column: <code>{"en":"…","ar":"…"}</code>, cast to <code>array</code>.</li>
+<li>Generates <code>App\Models\Concerns\HasTranslations</code>:</li>
+</ul>
+<pre><code class="language-php">$project-&gt;getTranslation('headline');        // current locale, then fallback
+$project-&gt;getTranslation('headline', 'ar');
+$project-&gt;setTranslation('headline', 'ar', 'العنوان');
+$project-&gt;getTranslations('headline');
+</code></pre>
+<ul>
+<li>Forms render one input per locale; the API returns the raw locale map.</li>
+<li>Cannot be combined with <code>unique</code>; search/sort/filter are disabled.</li>
+</ul>
+<h3 id="86-media">8.6 Media</h3>
+<pre><code class="language-yaml">fields:
+  - name: cover
+    type: image
+    rules: [required, max:2048]
+  - name: attachments
+    type: file
+    multiple: true
+    nullable: true
+</code></pre>
+<ul>
+<li>Stored on the <code>public</code> disk via <code>App\Support\MediaStore</code> (no extra package).</li>
+<li><code>HasMediaFields</code> on the model; files are deleted on force delete.</li>
+<li>Replace-on-save with a preview of the existing file.</li>
+<li>Run <code>php artisan storage:link</code> once after generation.</li>
+<li>In the API only stored path strings are accepted/returned.</li>
+</ul>
+<hr>
+<h2 id="9-relations">9. Relations</h2>
+<p>All relations are declared under <code>relations</code>, not as a <code>type: relation</code> field (that field type is rejected by <code>craft:validate</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Required keys</th>
+<th>What it generates</th>
+<th>UI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>belongsTo</code></td>
+<td><code>related</code></td>
+<td>FK column + index + <code>belongsTo</code> method</td>
+<td>Select in forms, display column in lists</td>
+</tr>
+<tr>
+<td><code>hasMany</code></td>
+<td><code>related</code></td>
+<td>No column</td>
+<td>Read-only panel on show/edit</td>
+</tr>
+<tr>
+<td><code>hasOne</code></td>
+<td><code>related</code></td>
+<td>No column</td>
+<td>Read-only panel</td>
+</tr>
+<tr>
+<td><code>hasOneThrough</code></td>
+<td><code>related</code>, <code>through</code></td>
+<td>No column</td>
+<td>Read-only panel</td>
+</tr>
+<tr>
+<td><code>hasManyThrough</code></td>
+<td><code>related</code>, <code>through</code></td>
+<td>No column</td>
+<td>Read-only panel</td>
+</tr>
+<tr>
+<td><code>belongsToMany</code></td>
+<td><code>related</code></td>
+<td>Pivot table (+ <code>pivot.fields</code>)</td>
+<td>Multi-select + inline pivot editing</td>
+</tr>
+<tr>
+<td><code>morphOne</code></td>
+<td><code>related</code>, <code>name</code></td>
+<td>Morph columns on the other side</td>
+<td>Read-only panel</td>
+</tr>
+<tr>
+<td><code>morphMany</code></td>
+<td><code>related</code>, <code>name</code></td>
+<td>Morph columns on the other side</td>
+<td>Read-only panel</td>
+</tr>
+<tr>
+<td><code>morphTo</code></td>
+<td><code>name</code></td>
+<td>Uses existing morph columns</td>
+<td>Select by type</td>
+</tr>
+<tr>
+<td><code>morphToMany</code></td>
+<td><code>related</code>, <code>name</code></td>
+<td>Polymorphic pivot table</td>
+<td>Multi-select + pivot</td>
+</tr>
+<tr>
+<td><code>morphedByMany</code></td>
+<td><code>related</code>, <code>name</code></td>
+<td>Reuses the same pivot (generated once)</td>
+<td>Multi-select + pivot</td>
+</tr>
+</tbody>
+</table>
+<h3 id="91-relation-syntax">9.1 Relation syntax</h3>
+<pre><code class="language-yaml">relations:
+  - type: belongsTo
+    related: Client
+    foreignKey: client_id       # optional — inferred
+    display: name               # label column in selects
+
+  - type: hasMany
+    related: Task
+    foreignKey: project_id
+
+  - type: hasManyThrough
+    related: Task
+    through: Project            # must exist
+
+  - type: belongsToMany
+    related: Tag
+    display: name
+    pivot:
+      fields:
+        - {name: order, type: integer, default: 0}
+        - {name: note, type: string, default: ''}
+
+  - type: morphMany
+    related: Comment
+    name: commentable
+
+  - type: morphToMany
+    related: Tag
+    name: taggable
+    display: name
+    pivot:
+      fields:
+        - {name: note, type: string, default: ''}
+
+  - type: morphedByMany       # inverse side in the Tag module
+    related: Project
+    name: taggable
+</code></pre>
+<p>Keys:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>Relation type</td>
+</tr>
+<tr>
+<td><code>related</code></td>
+<td>Related module (StudlyCase)</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>Morph name (required for morph relations)</td>
+</tr>
+<tr>
+<td><code>display</code></td>
+<td>Label column in selects</td>
+</tr>
+<tr>
+<td><code>foreignKey</code> or <code>field</code></td>
+<td>Foreign-key column name</td>
+</tr>
+<tr>
+<td><code>through</code></td>
+<td>Intermediate module for through relations</td>
+</tr>
+<tr>
+<td><code>pivot.fields</code></td>
+<td>Extra pivot columns (<code>name</code>/<code>type</code>/<code>default</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>craft:validate</code> enforces:</p>
+<ul>
+<li><code>related</code> and <code>through</code> must reference defined modules.</li>
+<li>Relations must not create unsortable FK cycles.</li>
+<li><code>pivot</code> is only allowed on <code>belongsToMany</code>/<code>morphToMany</code>/<code>morphedByMany</code>, and must contain <code>fields</code>.</li>
+<li>Reverse relations are <strong>read-only</strong> in the panel, with links to related records.</li>
+<li>A polymorphic pivot table is generated once.</li>
+</ul>
+<hr>
+<h2 id="10-optional-free-features">10. Optional free features</h2>
+<p>Everything below works on <code>livewire</code> and <code>blade</code>; the <code>api</code> stack ignores it silently.</p>
+<h3 id="101-reports-lite">10.1 Reports Lite</h3>
+<pre><code class="language-yaml">project:
+  reports:
+    - name: tasks_by_priority
+      module: Task
+      type: bar                 # bar | line | donut | table
+      group_by: priority        # a field, or created_at/updated_at/deleted_at
+      aggregate: count          # count | sum | avg | min | max
+      label: {en: Tasks by priority, ar: المهام حسب الأولوية}
+
+    - name: budget_by_status
+      module: Project
+      type: bar
+      group_by: status
+      aggregate: sum
+      field: budget             # required for non-count aggregates
+
+    - name: tasks_created_monthly
+      module: Task
+      type: line
+      group_by: created_at
+      date_granularity: month   # day | week | month | year
+      aggregate: count
+      limit: 12                 # 1..100
+</code></pre>
+<ul>
+<li>Generates <code>ReportController</code>, <code>/craft/reports</code>, routes, translations and a test.</li>
+<li>Dependency-free inline SVG charts (no Chart.js).</li>
+<li>Permission: <code>report.view</code> (granted to <code>admin</code> by the seeder).</li>
+<li><code>field</code> is required for <code>sum</code>/<code>avg</code>/<code>min</code>/<code>max</code> and must be <code>integer</code>/<code>decimal</code>/<code>currency</code>.</li>
+<li><code>deleted_at</code> requires <code>softDeletes: true</code>.</li>
+</ul>
+<h3 id="102-settings">10.2 Settings</h3>
+<pre><code class="language-yaml">project:
+  settings:
+    - key: site_name
+      type: string
+      default: CraftFlow
+      required: true
+      label: {en: Site name, ar: اسم الموقع}
+
+    - key: default_currency
+      type: select
+      options: [USD, EUR, SAR]
+      default: USD
+
+    - key: maintenance_mode
+      type: boolean
+      default: false
+</code></pre>
+<ul>
+<li>Types: <code>string</code>, <code>text</code>, <code>email</code>, <code>url</code>, <code>integer</code>, <code>decimal</code>, <code>boolean</code>, <code>date</code>, <code>color</code>, <code>select</code>.</li>
+<li>Generates the <code>craft_settings</code> table, <code>App\Models\Setting</code>, <code>/craft/settings</code>, routes, translations and a test.</li>
+<li>Permission: <code>settings.manage</code>.</li>
+</ul>
+<pre><code class="language-php">Setting::fetch('site_name');
+Setting::store('site_name', 'CraftFlow');
+</code></pre>
+<h3 id="103-activity-log">10.3 Activity log</h3>
+<pre><code class="language-yaml">project:
+  activity_log: true
+</code></pre>
+<ul>
+<li><code>craft_activity_log</code> table, <code>Activity</code> model, and a <code>LogsActivity</code> trait added to every generated model.</li>
+<li>Records <code>created</code> / <code>updated</code> / <code>deleted</code> / <code>restored</code>, the acting user, and a <code>field =&gt; {old, new}</code> diff.</li>
+<li>Read-only page: <code>/craft/activity</code>.</li>
+<li>Permission: <code>activity.view</code>.</li>
+<li>PRO's <code>audit_ui</code> builds on the same table with no extra migration.</li>
+</ul>
+<h3 id="104-calendar">10.4 Calendar</h3>
+<pre><code class="language-yaml">project:
+  calendar:
+    sources:
+      - module: Task
+        date_field: due_date
+        title_field: title
+        label: {en: Task due dates, ar: مواعيد المهام}
+
+      - module: Project
+        date_field: start_date
+        end_field: due_date      # multi-day event (optional)
+        title_field: name
+        color: '#0ea5e9'
+        label: {en: Projects, ar: المشاريع}
+</code></pre>
+<ul>
+<li>Generates <code>CalendarController</code>, a dependency-free month grid with previous/next/today navigation and a source legend.</li>
+<li>Route: <code>/craft/calendar</code>; permission: <code>calendar.view</code>.</li>
+<li><code>created_at</code>/<code>updated_at</code>/<code>deleted_at</code> can be used as the date field.</li>
+</ul>
+<h3 id="105-impersonation">10.5 Impersonation</h3>
+<pre><code class="language-yaml">project:
+  impersonation: true
+</code></pre>
+<ul>
+<li>Generates <code>ImpersonationController</code>, <code>/craft/impersonation</code>, start/stop routes, an amber banner in the navigation, translations and a test.</li>
+<li>Permission: <code>impersonation.manage</code> to start a session.</li>
+<li>Refuses self-impersonation and nested sessions, stores the original user in the session, and always lets the impersonated user return.</li>
+</ul>
+<hr>
+<h2 id="11-stacks-and-themes">11. Stacks and themes</h2>
+<h3 id="111-stack-comparison">11.1 Stack comparison</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>livewire</code></th>
+<th><code>blade</code></th>
+<th><code>api</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI</td>
+<td>Livewire 3 components + Blade</td>
+<td>Controllers + Blade</td>
+<td>JSON only</td>
+</tr>
+<tr>
+<td>Livewire</td>
+<td>Required</td>
+<td>Not required</td>
+<td>Not required</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>session (<code>auth</code>)</td>
+<td>session (<code>auth</code>)</td>
+<td>Sanctum (<code>auth:sanctum</code>)</td>
+</tr>
+<tr>
+<td>Routes</td>
+<td><code>/craft/{modules}</code></td>
+<td><code>/craft/{modules}</code></td>
+<td><code>/api/craft/{modules}</code></td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Rich interactive panels</td>
+<td>Lightweight/classic apps</td>
+<td>Mobile/SPA/integrations</td>
+</tr>
+</tbody>
+</table>
+<p>Shared generated output:</p>
+<ul>
+<li>Migrations, models, enums, policies, factories.</li>
+<li>FormRequests (visual stacks) or controller validation.</li>
+<li><code>CraftPermissionsSeeder</code>, <code>tests/Craft/CraftTestSupport.php</code>, and a Pest test per module.</li>
+<li>Translation files for every <code>locales</code> entry.</li>
+</ul>
+<p>API notes:</p>
+<ul>
+<li>List endpoints support <code>search</code>, <code>sort</code>, <code>direction</code>, field filters and <code>trashed=1</code>, paginated at 15 per page.</li>
+<li>Use a Sanctum token:</li>
+</ul>
+<pre><code class="language-php">$token = App\Models\User::first()-&gt;createToken('mobile')-&gt;plainTextToken;
+</code></pre>
+<pre><code class="language-bash">curl -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8000/api/craft/projects?search=alpha&amp;sort=name&amp;direction=asc"
+</code></pre>
+<h3 id="112-themes">11.2 Themes</h3>
+<table>
+<thead>
+<tr>
+<th>Theme</th>
+<th>Technology</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asil</code></td>
+<td>Tailwind CSS</td>
+<td>Default, RTL-first, LTR supported</td>
+</tr>
+<tr>
+<td><code>adminlte4</code></td>
+<td>Bootstrap 5 (AdminLTE 4)</td>
+<td>MIT bundle, does not load Tailwind</td>
+</tr>
+</tbody>
+</table>
+<p>Commands:</p>
+<pre><code class="language-bash">php artisan craft:install --stack=blade --theme=adminlte4
+# switch an existing install:
+php artisan craft:install --stack=blade --theme=asil --force
+php artisan craft:generate
+</code></pre>
+<ul>
+<li>A theme owns <strong>Blade views and CSS only</strong>; no business logic or permissions.</li>
+<li>Themes follow <strong>Theme Contract v2</strong>: stable <code>craft-*</code> classes (<code>craft-card</code>, <code>craft-btn</code>, <code>craft-table</code>, <code>craft-page-header</code>, …) and hooks, so you can restyle without breaking the generator.</li>
+<li>Register a custom theme with <code>ThemesServiceProvider::registerTheme('name', $root)</code> and publish it under the <code>craft-theme-name</code> tag. See <a href="../adr/005-theme-contract-v2.md"><code>docs/adr/005-theme-contract-v2.md</code></a>.</li>
+<li>Hand edits inside <code>@craft:custom</code> in views survive regeneration.</li>
+</ul>
+<hr>
+<h2 id="12-permissions">12. Permissions</h2>
+<ul>
+<li>Every permission is <code>Str::snake(module).'.'.ability</code> — for example <code>project.view</code>, <code>project.update</code>.</li>
+<li>Abilities: <code>view</code>, <code>create</code>, <code>update</code>, <code>delete</code>, <code>restore</code>, <code>forceDelete</code> (the last two relate to <code>softDeletes</code>).</li>
+<li>The seeder:</li>
+</ul>
+<pre><code class="language-bash">php artisan db:seed --class=CraftPermissionsSeeder
+php artisan tinker --execute="App\Models\User::first()-&gt;assignRole('admin')"
+</code></pre>
+<ul>
+<li>It creates every permission plus an <code>admin</code> role with all of them.</li>
+<li>Every CRUD route is guarded by <code>permission:{module}.{ability}</code>; API routes use the same permissions plus <code>auth:sanctum</code>.</li>
+<li>Project-page permissions:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Permission</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/craft/reports</code></td>
+<td><code>report.view</code></td>
+</tr>
+<tr>
+<td><code>/craft/settings</code></td>
+<td><code>settings.manage</code></td>
+</tr>
+<tr>
+<td><code>/craft/activity</code></td>
+<td><code>activity.view</code></td>
+</tr>
+<tr>
+<td><code>/craft/calendar</code></td>
+<td><code>calendar.view</code></td>
+</tr>
+<tr>
+<td><code>/craft/impersonation</code></td>
+<td><code>impersonation.manage</code> (to start)</td>
+</tr>
+<tr>
+<td><code>/craft/audit</code> (PRO)</td>
+<td><code>activity.view</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>PRO reuses module permissions (<code>project.update</code>, …) instead of a second permission system.</li>
+</ul>
+<hr>
+<h2 id="13-commands">13. Commands</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>craft:install</code></td>
+<td>Bootstrap the app: blueprint, theme, provider, user patch</td>
+</tr>
+<tr>
+<td><code>craft:make {Module}</code></td>
+<td>Create a blueprint and generate it immediately</td>
+</tr>
+<tr>
+<td><code>craft:validate</code></td>
+<td>Validate all files with friendly file + line errors</td>
+</tr>
+<tr>
+<td><code>craft:diff [module]</code></td>
+<td>Preview changes without writing</td>
+</tr>
+<tr>
+<td><code>craft:generate [module]</code></td>
+<td>Generate or safely regenerate</td>
+</tr>
+<tr>
+<td><code>craft:status [--json]</code></td>
+<td>Health: modules, conflicts, orphans, ungenerated changes</td>
+</tr>
+<tr>
+<td><code>craft:rollback {module}</code></td>
+<td>Delete one module's generated files</td>
+</tr>
+<tr>
+<td><code>craft:ui [--serve] [--host] [--port]</code></td>
+<td>Open the local UI Builder</td>
+</tr>
+</tbody>
+</table>
+<p>Examples:</p>
+<pre><code class="language-bash"># Quick module (syntax: name:type or name:type?options=a|b)
+php artisan craft:make Invoice --fields="number:string, total:currency, due_date:date"
+
+# Preview only
+php artisan craft:diff
+php artisan craft:generate --dry-run
+
+# Overwrite conflicts with a .bak backup
+php artisan craft:generate --force
+
+# A single module
+php artisan craft:generate Project
+
+# Machine-readable health check
+php artisan craft:status --json
+</code></pre>
+<blockquote>
+<p><code>craft:generate</code> reuses migration timestamps recorded in <code>.craft/manifest.json</code>, so regenerating on a later day does not create duplicate migrations.</p>
+</blockquote>
+<hr>
+<h2 id="14-ui-builder">14. UI Builder</h2>
+<p>A local editor that writes the same YAML files:</p>
+<pre><code class="language-bash">composer require craftpanel/ui-builder
+php artisan craft:ui --serve
+# → http://127.0.0.1:8000/craft-builder
+</code></pre>
+<ul>
+<li>Lists modules, creates blueprints, edits fields, relations (including pivot columns), permissions and project settings.</li>
+<li>Live preview of the exact YAML; <code>Save &amp; generate</code> runs generation.</li>
+<li><strong>Local only</strong> by default (<code>local</code>), toggled with <code>CRAFT_BUILDER_ENABLED</code>.</li>
+<li>No hidden state: <code>craft/modules/*.yaml</code> remains the only source of truth.</li>
+<li>Preserves unknown project keys (including <code>pro</code>) when saving.</li>
+<li>Add auth middleware in <code>config/craft-builder.php</code> before exposing it on a network.</li>
+</ul>
+<hr>
+<h2 id="15-safe-regeneration">15. Safe regeneration</h2>
+<p>Every written file has a classification:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GENERATED</code></td>
+<td>Owned by the generator; manual edits are detected as conflicts</td>
+</tr>
+<tr>
+<td><code>HYBRID</code></td>
+<td>Regenerated, but content inside <code>@craft:custom start/end</code> survives</td>
+</tr>
+<tr>
+<td><code>USER</code></td>
+<td>Created once and never touched (e.g. <code>tests/Craft/CraftTestSupport.php</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Protected-region markers:</p>
+<pre><code class="language-blade">{{-- @craft:custom start --}}
+{{-- Add your changes here — they survive regeneration --}}
+{{-- @craft:custom end --}}
+</code></pre>
+<pre><code class="language-php">// @craft:custom start
+// Add your code here
+// @craft:custom end
+</code></pre>
+<p>Conflict workflow:</p>
+<pre><code class="language-bash">php artisan craft:status            # show conflicts, pending changes and orphans
+php artisan craft:diff              # inspect the diff before writing
+php artisan craft:generate --force  # back each conflicting file up to .bak, then write
+php artisan craft:rollback Client   # delete a module's generated files
+</code></pre>
+<ul>
+<li>All files are tracked in <code>.craft/manifest.json</code> (module, classification, path).</li>
+<li>Removing a module from the blueprint <strong>does not delete its files</strong>: <code>craft:status</code> reports them as orphans and <code>craft:rollback Module</code> removes them with <code>.bak</code> backups. The same applies to PRO features: disabling one stops future writes, but existing files remain until you delete them (check the manifest paths).</li>
+<li>Changing a field's <strong>type</strong> does not auto-generate an <code>ALTER</code> for every database; review <code>craft:diff</code> and add a migration when needed.</li>
+</ul>
+<hr>
+<h2 id="16-the-pro-package">16. The PRO package</h2>
+<p><code>craftpanel/pro</code> is a separately licensed commercial package that runs at <strong>generation time only</strong>. Generated code does not depend on it, and you can remove it after generating.</p>
+<h3 id="161-install">16.1 Install</h3>
+<pre><code class="language-bash"># From this repository (licensees)
+composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
+composer require craftpanel/pro
+
+# For tenancy: rerun install to register the middleware
+php artisan craft:install
+php artisan craft:validate
+php artisan craft:generate
+php artisan migrate
+</code></pre>
+<p><code>ProServiceProvider</code> is discovered by Laravel package discovery and registers the generator extension.</p>
+<h3 id="162-configuration">16.2 Configuration</h3>
+<p>Everything lives under <code>project.pro</code>:</p>
+<pre><code class="language-yaml">project:
+  activity_log: true            # required by audit_ui
+  pro:
+    notifications: true
+    audit_ui: true
+    import_export: [Client, Project]
+    approvals: [Project]
+    tree: [Category]
+    tenancy:
+      model: Tenant
+      foreign_key: tenant_id
+      slug_column: slug
+      name_column: name
+    advanced_reports:
+      - name: projects_by_status
+        module: Project
+        type: bar
+        group_by: status
+        aggregate: count
+        label: {en: Projects by status, ar: المشاريع حسب الحالة}
+</code></pre>
+<p>Accepted shortcuts:</p>
+<ul>
+<li><code>notifications: true</code> or <code>{enabled: false}</code>.</li>
+<li><code>import_export: Client</code>, <code>{modules: [Client]}</code> or <code>{module: Client}</code>.</li>
+<li><code>tenancy: true</code> for defaults.</li>
+<li><code>advanced_reports: {...}</code> for one report, a list, or <code>{reports: [...]}</code>.</li>
+</ul>
+<h3 id="163-features">16.3 Features</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>What it adds</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Multi-Tenancy</strong></td>
+<td>Tenant model/table, <code>tenant_id</code> on module tables, <code>TenantContext</code>, <code>TenantScope</code>, middleware, switcher</td>
+<td><code>/craft/tenants</code></td>
+</tr>
+<tr>
+<td><strong>Import / Export</strong></td>
+<td>CSV template, export, upload → 5-row preview → column mapping → per-row validated import</td>
+<td><code>/craft/import-export</code></td>
+</tr>
+<tr>
+<td><strong>Approvals</strong></td>
+<td><code>craft_approvals</code> table, <code>CraftApproval</code>, submit/approve/reject queue</td>
+<td><code>/craft/approvals</code></td>
+</tr>
+<tr>
+<td><strong>Notifications</strong></td>
+<td><code>craft_notifications</code> table, <code>CraftNotification::notify()</code>, per-user inbox</td>
+<td><code>/craft/notifications</code></td>
+</tr>
+<tr>
+<td><strong>Audit UI</strong></td>
+<td>Filterable activity browser with old/new diffs</td>
+<td><code>/craft/audit</code></td>
+</tr>
+<tr>
+<td><strong>Tree Manager</strong></td>
+<td>Adds only missing <code>parent_id</code>/<code>sort_order</code> + reorder/reparent tree screen</td>
+<td><code>/craft/tree/{module}</code></td>
+</tr>
+<tr>
+<td><strong>Advanced Reports</strong></td>
+<td>SVG reports (bar/line/donut/table) with date ranges and aggregates</td>
+<td><code>/craft/advanced-reports</code></td>
+</tr>
+</tbody>
+</table>
+<p>Important notes:</p>
+<ul>
+<li><code>audit_ui</code> requires <code>project.activity_log: true</code> and reads the same activity table.</li>
+<li><code>tree</code> only adds missing columns; if the module already defines them, no migration is generated.</li>
+<li><code>import_export</code> excludes passwords and supports translatable fields (JSON or a single value).</li>
+<li><code>approvals</code> reuses <code>{module}.update</code>; there is no separate permission.</li>
+<li><code>tenancy</code>: <code>null</code> in <code>TenantContext</code> means "all tenants" (seeding/console), and <code>terminate()</code> clears the context after each request.</li>
+<li><strong>The <code>api</code> stack ignores <code>project.pro</code> entirely</strong>, so the same blueprint still produces a clean JSON API.</li>
+<li>Advanced reports use <code>column</code> (not <code>field</code> like Reports Lite) for the numeric column.</li>
+<li>Full reference: <a href="../pro/README.md"><code>docs/pro/</code></a>.</li>
+</ul>
+<h3 id="164-free-reports-vs-pro-reports">16.4 Free reports vs PRO reports</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Reports Lite</th>
+<th>Advanced Reports (PRO)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Location</td>
+<td><code>/craft/reports</code></td>
+<td><code>/craft/advanced-reports</code></td>
+</tr>
+<tr>
+<td>Aggregates</td>
+<td>count/sum/avg/min/max</td>
+<td>count/sum/avg</td>
+</tr>
+<tr>
+<td>Date range</td>
+<td>No</td>
+<td>Yes (<code>date_column</code>)</td>
+</tr>
+<tr>
+<td>Types</td>
+<td>bar/line/donut/table</td>
+<td>bar/line/donut/table</td>
+</tr>
+<tr>
+<td>Permission</td>
+<td><code>report.view</code></td>
+<td><code>{module}.view</code> per report</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="17-deployment">17. Deployment</h2>
+<ol>
+<li><strong>Generate and test locally</strong>:</li>
+</ol>
+<pre><code class="language-bash">php artisan craft:validate
+php artisan craft:generate
+php artisan test
+</code></pre>
+<ol start="2">
+<li><strong>Assets and database</strong>:</li>
+</ol>
+<pre><code class="language-bash">npm ci &amp;&amp; npm run build
+php artisan migrate --force
+php artisan db:seed --class=CraftPermissionsSeeder --force
+php artisan storage:link
+</code></pre>
+<ol start="3">
+<li><strong>Caches</strong>:</li>
+</ol>
+<pre><code class="language-bash">php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+</code></pre>
+<ol start="4">
+<li>
+<p><strong>Panel security</strong>:</p>
+<ul>
+<li>Disable the UI Builder in production (<code>CRAFT_BUILDER_ENABLED=false</code> or leave it non-local).</li>
+<li>Review role permissions; don't grant <code>admin</code> to everyone.</li>
+<li>Use HTTPS and set <code>APP_URL</code> correctly.</li>
+<li>Review <code>CraftPanelServiceProvider</code> and confirm panel routes are protected.</li>
+</ul>
+</li>
+<li>
+<p><strong>Removing the packages (optional)</strong>:
+Generated apps have no runtime dependency on CraftPanel, so you can remove <code>craftpanel/*</code> from <code>composer.json</code> and deploy without them. Keep them in development if you plan to generate again.</p>
+</li>
+<li>
+<p><strong>API</strong>:</p>
+<ul>
+<li>Issue tokens from your own code (<code>createToken</code>).</li>
+<li>Review <code>config/sanctum.php</code> and rate limits.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="18-troubleshooting">18. Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Likely cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>403 on a page</td>
+<td>User role lacks the permission</td>
+<td><code>db:seed --class=CraftPermissionsSeeder</code>, then <code>assignRole('admin')</code></td>
+</tr>
+<tr>
+<td>404 on <code>/craft/...</code></td>
+<td>Provider not registered or stale route cache</td>
+<td><code>php artisan craft:install</code>, then <code>route:clear</code> / <code>optimize:clear</code></td>
+</tr>
+<tr>
+<td>Unstyled pages</td>
+<td>Vite not built or theme not published</td>
+<td><code>npm install &amp;&amp; npm run build</code> or <code>craft:install --force</code></td>
+</tr>
+<tr>
+<td><code>Class "App\Http\Middleware\ResolveTenant" not found</code></td>
+<td>Tenancy enabled before re-running install</td>
+<td><code>php artisan craft:install</code>, then <code>composer dump-autoload</code></td>
+</tr>
+<tr>
+<td><code>craft:validate</code> rejects a key</td>
+<td>Unsupported or misspelled key</td>
+<td>Read the file/line in the error; check the tables in this guide</td>
+</tr>
+<tr>
+<td>Duplicate migration</td>
+<td>Another generator run or manual rename</td>
+<td>Don't rename generated migrations; check <code>.craft/manifest.json</code></td>
+</tr>
+<tr>
+<td>Uploaded images 404</td>
+<td><code>storage:link</code> missing</td>
+<td><code>php artisan storage:link</code></td>
+</tr>
+<tr>
+<td><code>unique</code> validation fails on update</td>
+<td>Field not marked unique</td>
+<td>Add <code>unique: true</code>, regenerate</td>
+</tr>
+<tr>
+<td>API returns 401</td>
+<td>Missing/invalid token</td>
+<td><code>Authorization: Bearer …</code> + <code>auth:sanctum</code></td>
+</tr>
+<tr>
+<td>Livewire missing</td>
+<td>Installed <code>stack-blade</code> instead of <code>stack-livewire</code></td>
+<td>Install <code>craftpanel/stack-livewire</code> or switch stacks</td>
+</tr>
+<tr>
+<td>UI Builder disabled</td>
+<td>Not in <code>local</code></td>
+<td><code>CRAFT_BUILDER_ENABLED=true</code> (development only)</td>
+</tr>
+<tr>
+<td>Conflict on generate</td>
+<td>A <code>GENERATED</code> file was edited</td>
+<td>Move the change into <code>@craft:custom</code> or use <code>--force</code> and review the <code>.bak</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="19-faq">19. FAQ</h2>
+<p><strong>Do I need CraftPanel after generation?</strong>
+No. The generated code is ordinary Laravel with no runtime dependency on <code>craftpanel/*</code>. Keep the packages only if you will generate/regenerate later.</p>
+<p><strong>What is the difference between <code>stack</code> and <code>theme</code>?</strong>
+The stack decides the <strong>code shape</strong> (Livewire/Blade/API). The theme decides <strong>appearance only</strong> (Blade + CSS). You can switch themes without changing the stack or the logic.</p>
+<p><strong>Can I change the stack later?</strong>
+In principle: install the new stack package, change <code>project.stack</code>, run <code>craft:install --stack=...</code> and <code>craft:generate</code>. Review <code>craft:status</code> and <code>craft:diff</code>, and manually remove unused files from the old stack when needed.</p>
+<p><strong>Does it support RTL and Arabic?</strong>
+Yes. Asil is RTL-first, translations are generated for every <code>locales</code> entry, and translatable fields store one value per locale.</p>
+<p><strong>Does it work with Laravel 13?</strong>
+Yes — the constraints are <code>illuminate ^12|^13</code>. Laravel 14 support is planned as a "Day-One" sprint.</p>
+<p><strong>Are image conversions/thumbnails supported?</strong>
+Not in this version: the original file is stored and displayed directly. Add conversions in <code>@craft:custom</code> or with an external image package.</p>
+<p><strong>Does PRO work without <code>craftpanel/pro</code> in production?</strong>
+Yes. Generated PRO files are plain code and do not reference the package. The E2E suite proves it by running the app's tests with the CraftPanel providers disabled.</p>
+<p><strong>Is there license activation?</strong>
+The current alpha has no key/activation mechanism inside the package; licensing is currently documented text only. The license system and commercial site are part of the v1.0 plan.</p>
+<p><strong>Can it handle multiple projects/tenants?</strong>
+Yes. PRO's multi-tenancy isolates data per tenant inside one app. For full isolation, deploy one app per client.</p>
+<hr>
+<h2 id="20-pricing-and-licensing">20. Pricing and licensing</h2>
+<table>
+<thead>
+<tr>
+<th>Plan</th>
+<th>Price</th>
+<th>Includes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Community</td>
+<td><strong>$0</strong></td>
+<td>MIT: all stacks, themes, CLI, UI Builder and every free feature</td>
+</tr>
+<tr>
+<td>PRO Individual</td>
+<td><strong>$79/year</strong> or <strong>$149 lifetime</strong></td>
+<td>Every PRO feature, one developer seat, one production application</td>
+</tr>
+<tr>
+<td>PRO Agency</td>
+<td><strong>$199/year</strong></td>
+<td>5 seats, unlimited client applications, priority support (48 h)</td>
+</tr>
+<tr>
+<td>Enterprise</td>
+<td>from <strong>$1,500/year</strong></td>
+<td>SLA, onboarding/training, custom module work, invoice/PO handling</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Generated</strong> PRO files are yours to modify and deploy.</li>
+<li>Redistributing the <code>craftpanel/pro</code> package itself or its stubs is not allowed.</li>
+<li>There is no phone-home or per-request license check.</li>
+<li>Full text: <a href="../pro/pricing-licensing.md"><code>docs/pro/pricing-licensing.md</code></a>.</li>
+</ul>
+<hr>
+<h2 id="21-documentation-map">21. Documentation map</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../quick-start.md"><code>docs/quick-start.md</code></a></td>
+<td>Step-by-step quick start</td>
+</tr>
+<tr>
+<td><a href="../plan/04-blueprint-spec.md"><code>docs/plan/04-blueprint-spec.md</code></a></td>
+<td>Detailed blueprint specification</td>
+</tr>
+<tr>
+<td><a href="../../THEMES.md"><code>docs/THEMES.md</code></a></td>
+<td>Themes and their licenses</td>
+</tr>
+<tr>
+<td><a href="../adr/"><code>docs/adr/</code></a></td>
+<td>Architecture decision records</td>
+</tr>
+<tr>
+<td><a href="../pro/README.md"><code>docs/pro/README.md</code></a></td>
+<td>Full PRO index</td>
+</tr>
+<tr>
+<td><a href="../pro/configuration.md"><code>docs/pro/configuration.md</code></a></td>
+<td><code>project.pro</code> reference</td>
+</tr>
+<tr>
+<td><a href="../pro/tenancy.md"><code>docs/pro/tenancy.md</code></a></td>
+<td>Multi-tenancy</td>
+</tr>
+<tr>
+<td><a href="../pro/import-export.md"><code>docs/pro/import-export.md</code></a></td>
+<td>Import/export</td>
+</tr>
+<tr>
+<td><a href="../pro/approvals.md"><code>docs/pro/approvals.md</code></a></td>
+<td>Approval workflows</td>
+</tr>
+<tr>
+<td><a href="../pro/notifications.md"><code>docs/pro/notifications.md</code></a></td>
+<td>Notification center</td>
+</tr>
+<tr>
+<td><a href="../pro/audit-ui.md"><code>docs/pro/audit-ui.md</code></a></td>
+<td>Audit UI</td>
+</tr>
+<tr>
+<td><a href="../pro/tree.md"><code>docs/pro/tree.md</code></a></td>
+<td>Tree manager</td>
+</tr>
+<tr>
+<td><a href="../pro/advanced-reports.md"><code>docs/pro/advanced-reports.md</code></a></td>
+<td>Advanced reports</td>
+</tr>
+<tr>
+<td><a href="../pro/pricing-licensing.md"><code>docs/pro/pricing-licensing.md</code></a></td>
+<td>Pricing and licensing</td>
+</tr>
+<tr>
+<td><a href="../../demo-app/"><code>demo-app/</code></a></td>
+<td>All free features blueprint</td>
+</tr>
+<tr>
+<td><a href="../../demo-app-pro/"><code>demo-app-pro/</code></a></td>
+<td>Free features + PRO blueprint</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<blockquote>
+<p><strong>Alpha note:</strong> the blueprint format and commands are reasonably stable but may change before <code>1.0</code>. Check <code>CHANGELOG.md</code> before upgrading and pin package versions in your projects.</p>
+</blockquote>
+
+</main></div>
+<footer><p>CraftPanel 0.1.0-alpha.1 — the core, stacks, themes and UI Builder are MIT; craftpanel/pro is commercial. Generated from docs/en/README.md.</p></footer>
+</body>
+</html>
