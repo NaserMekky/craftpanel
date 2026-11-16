@@ -123,7 +123,7 @@ trait BuildsSettingsCode
 
         return [
             'payloadLines' => implode("\n", $lines),
-            'testKey' => var_export($first?->key ?? 'site_name', true),
+            'testKey' => var_export($first->key ?? 'site_name', true),
             'testValue' => var_export($first !== null ? $this->settingTestValue($first) : 'CraftPanel test', true),
         ];
     }

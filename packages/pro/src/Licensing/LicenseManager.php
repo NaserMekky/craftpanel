@@ -287,7 +287,7 @@ final class LicenseManager
 
         $expiresAt = null;
 
-        if (isset($data['expires_at']) && $data['expires_at'] !== null) {
+        if (isset($data['expires_at'])) {
             $expiresAt = $this->parseDate($data['expires_at'], true);
 
             if ($expiresAt === null) {

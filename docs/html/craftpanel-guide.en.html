@@ -978,6 +978,7 @@ $project-&gt;getTranslations('headline');
     related: Client
     foreignKey: client_id       # optional — inferred
     display: name               # label column in selects
+    nullable: true              # optional — allows the FK to be NULL
 
   - type: hasMany
     related: Task
@@ -1043,6 +1044,10 @@ $project-&gt;getTranslations('headline');
 <tr>
 <td><code>through</code></td>
 <td>Intermediate module for through relations</td>
+</tr>
+<tr>
+<td><code>nullable</code></td>
+<td>Makes a <code>belongsTo</code> FK nullable (migration + validation)</td>
 </tr>
 <tr>
 <td><code>pivot.fields</code></td>

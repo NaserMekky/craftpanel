@@ -241,7 +241,7 @@ final class BlueprintRepository
             return [];
         }
 
-        return array_values(glob($dir.'/*.yaml') ?: glob($dir.'/*.yml') ?: []);
+        return glob($dir.'/*.yaml') ?: glob($dir.'/*.yml') ?: [];
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace CraftPanel\Stacks\Api;
 
 use CraftPanel\Support\StackRegistry;
+use Illuminate\Config\Repository;
 use Illuminate\Support\ServiceProvider;
 
 class ApiStackServiceProvider extends ServiceProvider
@@ -13,7 +14,7 @@ class ApiStackServiceProvider extends ServiceProvider
     {
         $this->app->make(StackRegistry::class)->register(new ApiStack(
             __DIR__.'/../stubs',
-            $this->app->config->get('craft.default_theme', 'asil'),
+            $this->app->make(Repository::class)->string('craft.default_theme', 'asil'),
         ));
     }
 }

@@ -4,6 +4,7 @@ namespace CraftPanel\Stacks\Livewire;
 
 use CraftPanel\Codegen\BuildsModuleCode;
 use CraftPanel\Definitions\ProjectConfig;
+use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Plan\FileOperation;
 use CraftPanel\Render\StubRenderer;
 use CraftPanel\Resolve\ResolvedField;
@@ -168,6 +169,9 @@ final class ModuleFileSet
 
     // ── Table component / view ───────────────────────────────────────────
 
+    /**
+     * @return array<string, string>
+     */
     protected function tableComponentData(): array
     {
         $module = $this->module;
@@ -298,6 +302,9 @@ final class ModuleFileSet
         return 'id';
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function tableViewData(): array
     {
         $headerCells = [];
@@ -436,6 +443,9 @@ final class ModuleFileSet
 
     // ── Form component / view ────────────────────────────────────────────
 
+    /**
+     * @return array<string, string>
+     */
     protected function formComponentData(): array
     {
         $props = [];
@@ -681,6 +691,9 @@ final class ModuleFileSet
         };
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function formViewData(): array
     {
         $fields = [];
@@ -870,6 +883,9 @@ final class ModuleFileSet
         );
     }
 
+    /**
+     * @param  array{relation: RelationDefinition, column: string, display: string, table: string, rule: string}  $belongsTo
+     */
     protected function renderBelongsToSelect(array $belongsTo): string
     {
         $relation = $belongsTo['relation'];
@@ -882,10 +898,12 @@ final class ModuleFileSet
             'optionsVariable' => '$'.Str::camel(Str::pluralStudly($relation->related ?? '')),
             'optionVariable' => '$'.Str::camel(Str::singular($relation->related ?? '')),
             'display' => $belongsTo['display'],
-            'nullable' => $relation->nullable ?? false,
         ]);
     }
 
+    /**
+     * @param  array{relation: RelationDefinition, table: string, relatedTable: string, pivotColumns: list<string>, withPivot: list<string>, pivotSchema: list<array{name: string, type: string}>}  $belongsToMany
+     */
     protected function renderBelongsToManySelect(array $belongsToMany): string
     {
         $relation = $belongsToMany['relation'];
@@ -914,6 +932,9 @@ final class ModuleFileSet
 
     // ── Route / lang / test ───────────────────────────────────────────────
 
+    /**
+     * @return array<string, string>
+     */
     protected function routeData(): array
     {
         return [
@@ -924,6 +945,9 @@ final class ModuleFileSet
         ];
     }
 
+    /**
+     * @return array<string, string|bool>
+     */
     protected function testData(): array
     {
         $module = $this->module;

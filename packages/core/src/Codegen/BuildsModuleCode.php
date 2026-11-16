@@ -57,6 +57,9 @@ trait BuildsModuleCode
 
     // ── Migration ─────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string, string>
+     */
     protected function migrationData(): array
     {
         $lines = [];
@@ -107,6 +110,9 @@ trait BuildsModuleCode
 
     // ── Model ─────────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string, string>
+     */
     protected function modelData(): array
     {
         $imports = [
@@ -356,6 +362,9 @@ trait BuildsModuleCode
 
     // ── Policy ────────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string, string>
+     */
     protected function policyData(): array
     {
         $module = $this->module;
@@ -561,7 +570,7 @@ trait BuildsModuleCode
                 continue;
             }
 
-            foreach ($belongsToMany['pivotSchema'] ?? [] as $column) {
+            foreach ($belongsToMany['pivotSchema'] as $column) {
                 $rules = $column['type'] === 'integer'
                     ? "['nullable', 'integer']"
                     : "['nullable', 'string', 'max:255']";
@@ -576,6 +585,9 @@ trait BuildsModuleCode
 
     // ── Enum ──────────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string, string>
+     */
     protected function enumData(ResolvedField $field): array
     {
         $cases = [];
@@ -592,6 +604,9 @@ trait BuildsModuleCode
 
     // ── Factory ──────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string, string>
+     */
     protected function factoryData(): array
     {
         $lines = [];
@@ -717,6 +732,9 @@ trait BuildsModuleCode
         };
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function langData(string $locale): array
     {
         $title = $locale === 'ar'

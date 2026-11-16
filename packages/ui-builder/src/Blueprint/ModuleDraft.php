@@ -53,14 +53,14 @@ final class ModuleDraft
             'softDeletes' => (bool) ($raw['softDeletes'] ?? false),
             'timestamps' => (bool) ($raw['timestamps'] ?? true),
             'permissions' => array_values(array_map('strval', (array) ($raw['permissions'] ?? ['view', 'create', 'update', 'delete']))),
-            'fields' => array_values(array_map(
+            'fields' => array_map(
                 fn (array $field): array => self::fieldToState($field, $locales),
                 array_values(array_filter((array) ($raw['fields'] ?? []), 'is_array')),
-            )),
-            'relations' => array_values(array_map(
+            ),
+            'relations' => array_map(
                 fn (array $relation): array => self::relationToState($relation),
                 array_values(array_filter((array) ($raw['relations'] ?? []), 'is_array')),
-            )),
+            ),
             'navigation' => is_array($raw['navigation'] ?? null) ? $raw['navigation'] : [],
         ];
     }
@@ -85,14 +85,14 @@ final class ModuleDraft
                 static fn (mixed $permission): string => strval($permission),
                 (array) ($state['permissions'] ?? []),
             ), static fn (string $permission): bool => in_array($permission, self::PERMISSIONS, true))),
-            'fields' => array_values(array_map(
+            'fields' => array_map(
                 fn (array $field): array => self::fieldFromState($field, $locales, $registry),
                 array_values(array_filter((array) ($state['fields'] ?? []), 'is_array')),
-            )),
-            'relations' => array_values(array_map(
+            ),
+            'relations' => array_map(
                 fn (array $relation): array => self::relationFromState($relation),
                 array_values(array_filter((array) ($state['relations'] ?? []), 'is_array')),
-            )),
+            ),
             'navigation' => (array) ($state['navigation'] ?? []),
         ];
 
@@ -155,10 +155,10 @@ final class ModuleDraft
             $normalized['navigation'] = $raw['navigation'];
         }
 
-        $normalized['fields'] = array_values(array_map(
+        $normalized['fields'] = array_map(
             static fn (array $field): array => self::normalizeField($field, $locales),
             array_values(array_filter((array) ($raw['fields'] ?? []), 'is_array')),
-        ));
+        );
 
         $relations = [];
 
@@ -361,13 +361,13 @@ final class ModuleDraft
             'foreignKey' => strval($relation['foreignKey'] ?? ''),
             'through' => strval($relation['through'] ?? ''),
             'onDelete' => strval($relation['onDelete'] ?? ''),
-            'pivot' => array_values(array_map(
+            'pivot' => array_map(
                 static fn (array $field): array => [
                     'name' => strval($field['name'] ?? ''),
                     'type' => strval($field['type'] ?? 'string'),
                 ],
                 array_values(array_filter((array) ($pivot['fields'] ?? []), 'is_array')),
-            )),
+            ),
         ];
     }
 
@@ -385,13 +385,13 @@ final class ModuleDraft
             'foreignKey' => strval($state['foreignKey'] ?? ''),
             'through' => strval($state['through'] ?? ''),
             'onDelete' => strval($state['onDelete'] ?? ''),
-            'pivot' => ['fields' => array_values(array_map(
+            'pivot' => ['fields' => array_map(
                 static fn (array $field): array => [
                     'name' => Str::snake(trim(strval($field['name'] ?? ''))),
                     'type' => trim(strval($field['type'] ?? 'string')),
                 ],
                 array_values(array_filter((array) ($state['pivot'] ?? []), 'is_array')),
-            ))],
+            )],
         ]);
     }
 

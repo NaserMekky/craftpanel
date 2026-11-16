@@ -4,6 +4,7 @@ namespace CraftPanel\Builder\Livewire;
 
 use CraftPanel\Builder\Blueprint\BlueprintRepository;
 use CraftPanel\Builder\Blueprint\ModuleDraft;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
@@ -98,7 +99,7 @@ class Modules extends Component
             : 'Generation finished with conflicts — see the output below.';
     }
 
-    public function render(BlueprintRepository $repository)
+    public function render(BlueprintRepository $repository): View
     {
         return view('craft-builder::modules', [
             'modules' => $repository->modules(),

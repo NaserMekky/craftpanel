@@ -487,6 +487,7 @@ relations:
     related: Client
     foreignKey: client_id       # optional — inferred
     display: name               # label column in selects
+    nullable: true              # optional — allows the FK to be NULL
 
   - type: hasMany
     related: Task
@@ -531,6 +532,7 @@ Keys:
 | `display` | Label column in selects |
 | `foreignKey` or `field` | Foreign-key column name |
 | `through` | Intermediate module for through relations |
+| `nullable` | Makes a `belongsTo` FK nullable (migration + validation) |
 | `pivot.fields` | Extra pivot columns (`name`/`type`/`default`) |
 
 `craft:validate` enforces:

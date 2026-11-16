@@ -35,6 +35,9 @@ abstract class CraftCommand extends Command
         );
     }
 
+    /**
+     * @return array{blueprint: string, modules: string, manifest: string}
+     */
     protected function craftPaths(): array
     {
         $paths = config('craft.paths', []);

@@ -161,8 +161,9 @@ runtime dependency.
 - **Kitchen-sink E2E** — a throwaway Laravel app is generated, migrated, seeded,
   tested, and then booted with the CraftPanel providers disabled to prove the
   Zero-Runtime promise. The runner takes a stack argument.
-- **CI** — Pint, engine tests on PHP 8.3/8.4/8.5, ≥70% coverage gate and the
-  kitchen-sink scenario for `livewire`, `blade` and `api`.
+- **CI** — Pint, Larastan/PHPStan static analysis at level 6, engine tests on
+  PHP 8.3/8.4/8.5, ≥70% coverage gate and the kitchen-sink scenario for
+  `livewire`, `blade` and `api`.
 
 ### PRO package (proprietary, `craftpanel/pro` 0.1.0-alpha.1)
 

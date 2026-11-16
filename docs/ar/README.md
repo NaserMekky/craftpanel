@@ -487,6 +487,7 @@ relations:
     related: Client
     foreignKey: client_id       # اختياري — يُستنبط
     display: name               # الحقل المعروض في القائمة المنسدلة
+    nullable: true              # اختياري — يسمح بأن يكون المفتاح الأجنبي NULL
 
   - type: hasMany
     related: Task
@@ -531,6 +532,7 @@ relations:
 | `display` | عمود العرض في القوائم المنسدلة |
 | `foreignKey` أو `field` | اسم عمود المفتاح الأجنبي |
 | `through` | الموديول الوسيط في علاقات through |
+| `nullable` | يجعل مفتاح `belongsTo` الأجنبي قابلًا لـ NULL (في الترحيل والتحقق) |
 | `pivot.fields` | أعمدة إضافية في جدول الربط (`name`/`type`/`default`) |
 
 قواعد يفرضها `craft:validate`:

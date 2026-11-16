@@ -23,6 +23,7 @@ final class RelationDefinition
         public readonly array $pivot = [],
         public readonly ?string $onDelete = null,
         public readonly ?string $through = null,
+        public readonly ?bool $nullable = null,
     ) {}
 
     /**
@@ -40,6 +41,7 @@ final class RelationDefinition
             pivot: (array) ($raw['pivot'] ?? []),
             onDelete: $raw['onDelete'] ?? null,
             through: isset($raw['through']) ? strval($raw['through']) : null,
+            nullable: isset($raw['nullable']) ? boolval($raw['nullable']) : null,
         );
     }
 }

@@ -48,9 +48,10 @@
     },
     "require-dev": {
         "craftpanel/pro": "^0.1",
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.15",
         "orchestra/testbench": "^10.0",
-        "pestphp/pest": "^3.0",
-        "laravel/pint": "^1.15"
+        "pestphp/pest": "^3.0"
     },
     "autoload": {
         "psr-4": {
@@ -67,6 +68,10 @@
         "psr-4": {
             "CraftPanel\\Tests\\": "tests/"
         }
+    },
+    "scripts": {
+        "analyse": "phpstan analyse --no-progress",
+        "test": "pest"
     },
     "config": {
         "allow-plugins": {

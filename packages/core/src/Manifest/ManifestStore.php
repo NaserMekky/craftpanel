@@ -70,9 +70,6 @@ final class ManifestStore
         )."\n");
     }
 
-    /**
-     * @param  array<string, array{class: string, hash: string, module: string|null}>  $files
-     */
     public static function hashContent(string $content): string
     {
         return hash('sha256', $content);

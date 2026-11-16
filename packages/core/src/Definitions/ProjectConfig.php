@@ -9,6 +9,7 @@ final class ProjectConfig
      * @param  list<ReportDefinition>  $reports
      * @param  list<SettingDefinition>  $settings
      * @param  list<CalendarDefinition>  $calendar
+     * @param  array<string, mixed>  $raw
      */
     public function __construct(
         public readonly string $name = 'Craft App',

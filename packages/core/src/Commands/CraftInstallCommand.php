@@ -28,10 +28,12 @@ final class CraftInstallCommand extends CraftCommand
         $modulesDir = base_path($paths['modules']);
 
         if (! is_file($blueprint)) {
+            $appName = (string) config('app.name', 'Craft App');
+
             file_put_contents($blueprint, <<<YAML
             schema: 1
             project:
-              name: {$this->laravel->config->get('app.name', 'Craft App')}
+              name: {$appName}
               stack: {$this->option('stack')}
               theme: {$this->option('theme')}
               locales: [en]

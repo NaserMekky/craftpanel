@@ -3,6 +3,10 @@
 namespace CraftPanel\Commands;
 
 use CraftPanel\Blueprint\BlueprintException;
+use CraftPanel\Definitions\CalendarDefinition;
+use CraftPanel\Definitions\ModuleDefinition;
+use CraftPanel\Definitions\ReportDefinition;
+use CraftPanel\Definitions\SettingDefinition;
 use CraftPanel\Fields\FieldRegistry;
 use Illuminate\Support\Str;
 
@@ -28,7 +32,7 @@ final class CraftValidateCommand extends CraftCommand
 
         $this->table(
             ['Module', 'Table', 'Fields', 'Relations'],
-            collect($modules)->map(fn ($module) => [
+            collect($modules)->map(fn (ModuleDefinition $module) => [
                 $module->module,
                 $module->table ?? Str::snake(Str::pluralStudly($module->module)),
                 count($module->fields),
@@ -44,7 +48,7 @@ final class CraftValidateCommand extends CraftCommand
 
             $this->table(
                 ['Report', 'Module', 'Type', 'Group by', 'Aggregate'],
-                collect($config->reports)->map(fn ($report) => [
+                collect($config->reports)->map(fn (ReportDefinition $report) => [
                     $report->name,
                     $report->module,
                     $report->type,
@@ -60,7 +64,7 @@ final class CraftValidateCommand extends CraftCommand
 
             $this->table(
                 ['Key', 'Type', 'Default', 'Required'],
-                collect($config->settings)->map(fn ($setting) => [
+                collect($config->settings)->map(fn (SettingDefinition $setting) => [
                     $setting->key,
                     $setting->type,
                     $setting->defaultValue() === '' ? '—' : $setting->defaultValue(),
@@ -80,7 +84,7 @@ final class CraftValidateCommand extends CraftCommand
 
             $this->table(
                 ['Module', 'Date field', 'End field', 'Title field'],
-                collect($config->calendar)->map(fn ($source) => [
+                collect($config->calendar)->map(fn (CalendarDefinition $source) => [
                     $source->module,
                     $source->dateField,
                     $source->endField ?? '—',

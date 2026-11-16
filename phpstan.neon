@@ -1,0 +1,36 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+
+    paths:
+        - packages/core/src
+        - packages/stacks/livewire/src
+        - packages/stacks/blade/src
+        - packages/stacks/api/src
+        - packages/themes/src
+        - packages/ui-builder/src
+        - packages/pro/src
+        - packages/pro/config
+        - packages/pro/tools
+
+    excludePaths:
+        - packages/*/stubs/*
+        - packages/*/vendor/*
+
+    tmpDir: build/phpstan
+
+    parallel:
+        processTimeout: 1200.0
+
+    # Stubs and generated app code live outside the analysed packages.
+    reportUnmatchedIgnoredErrors: true
+
+    ignoreErrors:
+        # Packages ship config defaults that are merged into the host app at
+        # registration time, so `env()` here is intentional. The Larastan rule
+        # targets app-level config files that run after config caching.
+        -
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: packages/pro/config/pro.php

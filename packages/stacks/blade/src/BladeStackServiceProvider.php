@@ -3,6 +3,7 @@
 namespace CraftPanel\Stacks\Blade;
 
 use CraftPanel\Support\StackRegistry;
+use Illuminate\Config\Repository;
 use Illuminate\Support\ServiceProvider;
 
 class BladeStackServiceProvider extends ServiceProvider
@@ -13,7 +14,7 @@ class BladeStackServiceProvider extends ServiceProvider
     {
         $this->app->make(StackRegistry::class)->register(new BladeStack(
             __DIR__.'/../stubs',
-            $this->app->config->get('craft.default_theme', 'asil'),
+            $this->app->make(Repository::class)->string('craft.default_theme', 'asil'),
         ));
     }
 }

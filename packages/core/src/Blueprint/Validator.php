@@ -34,7 +34,7 @@ final class Validator
 
     /** @var list<string> */
     protected const RELATION_KEYS = [
-        'type', 'related', 'field', 'foreignKey', 'display', 'name', 'pivot', 'onDelete',
+        'type', 'related', 'field', 'foreignKey', 'display', 'name', 'pivot', 'onDelete', 'nullable',
     ];
 
     protected const PERMISSIONS = ['view', 'create', 'update', 'delete', 'restore', 'forceDelete'];

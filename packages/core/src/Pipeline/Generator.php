@@ -36,7 +36,7 @@ final class Generator
     ) {}
 
     /**
-     * @return array{config: ProjectConfig, modules: array<string, ModuleDefinition>}
+     * @return array{ProjectConfig, array<string, ModuleDefinition>}
      *
      * @throws BlueprintException
      */
@@ -95,7 +95,7 @@ final class Generator
 
         // Reuse previously written migration paths so regenerating on a
         // later day never forks a second migration for the same table.
-        $previous = $manifest !== null ? ($manifest->read()['files'] ?? []) : [];
+        $previous = $manifest !== null ? $manifest->read()['files'] : [];
 
         foreach ($order as $key) {
             if ($only !== null && Str::lower($key) !== Str::lower($only)) {
@@ -271,7 +271,7 @@ final class Generator
                     ];
                 } else {
                     $result->conflicts[] = $operation->path;
-                    $files[$operation->path] = $previousEntry ?? [
+                    $files[$operation->path] = [
                         'class' => FileOperation::GENERATED,
                         'hash' => ManifestStore::hashContent($existing),
                         'module' => $operation->module,

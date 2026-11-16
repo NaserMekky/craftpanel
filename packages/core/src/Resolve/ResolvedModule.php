@@ -20,6 +20,8 @@ final class ResolvedModule
      * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, withPivot: list<string>, morphName: string, pivotSchema: list<array{name: string, type: string}>}>  $morphToMany
      * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, withPivot: list<string>, morphName: string}>  $morphedByMany
      * @param  array<string, string>  $relatedDisplays  default display column per related module
+     * @param  list<string>  $permissions
+     * @param  array<string, mixed>|null  $navigation
      */
     public function __construct(
         public readonly ModuleDefinition $definition,

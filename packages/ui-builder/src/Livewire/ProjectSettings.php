@@ -4,6 +4,7 @@ namespace CraftPanel\Builder\Livewire;
 
 use CraftPanel\Builder\Blueprint\BlueprintRepository;
 use CraftPanel\Support\StackRegistry;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -89,7 +90,7 @@ class ProjectSettings extends Component
         $this->flash = 'Project settings saved to craft.yaml.';
     }
 
-    public function render(StackRegistry $stacks)
+    public function render(StackRegistry $stacks): View
     {
         return view('craft-builder::settings', [
             'stacks' => $stacks->names(),

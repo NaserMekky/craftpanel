@@ -58,7 +58,7 @@ module: Task
 fields:
   - {name: title, type: string, rules: [required]}
 relations:
-  - {type: belongsTo, related: Project}
+  - {type: belongsTo, related: Project, nullable: true}
 YAML,
         'Tag' => <<<'YAML'
 module: Tag
@@ -188,6 +188,20 @@ it('writes the polymorphic pivot migration once', function () {
         ->toContain("\$table->foreignId('tag_id')->constrained('tags')->cascadeOnDelete();")
         ->toContain("\$table->string('note')->default('');")
         ->toContain('$table->timestamps();');
+});
+
+it('generates nullable belongsTo columns and rules', function () {
+    $migrations = glob($this->outputDir.'/database/migrations/*_create_tasks_table.php') ?: [];
+
+    expect($migrations)->toHaveCount(1);
+
+    $migration = (string) file_get_contents($migrations[0]);
+    $form = relations_file('app/Livewire/Tasks/Form.php');
+
+    expect($migration)
+        ->toContain("\$table->foreignId('project_id')->nullable()->constrained('projects');")
+        ->and($form)
+        ->toContain("'project_id' => ['nullable', 'integer', 'exists:projects,id'],");
 });
 
 it('exposes the new relations in the API resource', function () {

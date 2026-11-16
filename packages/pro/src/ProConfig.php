@@ -227,6 +227,9 @@ final class ProConfig
         return $reports;
     }
 
+    /**
+     * @return array<string, mixed>|false
+     */
     protected static function feature(mixed $value): array|false
     {
         if ($value === true) {

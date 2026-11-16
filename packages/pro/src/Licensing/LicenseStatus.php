@@ -43,6 +43,9 @@ final class LicenseStatus
         public readonly array $features = [],
     ) {}
 
+    /**
+     * @param  list<string>  $features
+     */
     public static function valid(
         ?string $licensee = null,
         ?string $plan = null,
@@ -64,6 +67,9 @@ final class LicenseStatus
         );
     }
 
+    /**
+     * @param  list<string>  $features
+     */
     public static function grace(
         ?string $licensee = null,
         ?string $plan = null,
@@ -86,6 +92,9 @@ final class LicenseStatus
         );
     }
 
+    /**
+     * @param  list<string>  $features
+     */
     public static function expired(
         ?string $licensee = null,
         ?string $plan = null,

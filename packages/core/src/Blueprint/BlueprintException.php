@@ -4,7 +4,7 @@ namespace CraftPanel\Blueprint;
 
 final class BlueprintException extends \RuntimeException
 {
-    /** @param list<ValidationError> $errors */
+    /** @var list<ValidationError> */
     public static array $lastErrors = [];
 
     /** @param list<ValidationError> $errors */

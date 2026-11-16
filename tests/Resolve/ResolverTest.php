@@ -158,6 +158,28 @@ it('honours explicit foreign keys', function () {
     expect($resolved->belongsTo[0]['column'])->toBe('owner_id');
 });
 
+it('parses nullable belongsTo relations', function () {
+    $resolved = craft_resolve(
+        $this->baseModule('Project', ['relations' => [
+            ['type' => 'belongsTo', 'related' => 'Client', 'nullable' => true],
+        ]]),
+        ['Client' => $this->baseModule('Client')],
+    );
+
+    expect($resolved->belongsTo[0]['relation']->nullable)->toBeTrue();
+});
+
+it('defaults belongsTo relations to not nullable', function () {
+    $resolved = craft_resolve(
+        $this->baseModule('Project', ['relations' => [
+            ['type' => 'belongsTo', 'related' => 'Client'],
+        ]]),
+        ['Client' => $this->baseModule('Client')],
+    );
+
+    expect($resolved->belongsTo[0]['relation']->nullable)->toBeNull();
+});
+
 it('builds alphabetical pivot tables with pivot columns', function () {
     $resolved = craft_resolve(
         $this->baseModule('Project', ['relations' => [

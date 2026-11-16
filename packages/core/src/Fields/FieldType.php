@@ -4,9 +4,6 @@ namespace CraftPanel\Fields;
 
 final class FieldType
 {
-    /**
-     * @param  array<string>  $supportedFlags  optional blueprint keys this type accepts.
-     */
     public function __construct(
         public readonly string $name,
         public readonly ?string $dbType,

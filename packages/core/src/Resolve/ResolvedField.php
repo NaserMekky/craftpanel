@@ -12,7 +12,7 @@ final class ResolvedField
      * @param  array<string, mixed>  $form  [colSpan, help, placeholder, rows]
      * @param  array<string, string>  $label  locale => label
      * @param  array<string>  $rules
-     * @param  list<array{name: string, type: string, default: string|null}>  $enumCases
+     * @param  list<array{name: string, value: string}>  $enumCases
      */
     public function __construct(
         public readonly FieldDefinition $definition,

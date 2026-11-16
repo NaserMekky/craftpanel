@@ -793,7 +793,7 @@ PHP);
     }
 
     /**
-     * @param  array{relation: RelationDefinition, table: string, relatedTable: string, pivotColumns: list<string>, withPivot: list<string>}  $belongsToMany
+     * @param  array{relation: RelationDefinition, table: string, relatedTable: string, pivotColumns: list<string>, withPivot: list<string>, pivotSchema: list<array{name: string, type: string}>}  $belongsToMany
      */
     protected function renderBelongsToManySelect(array $belongsToMany): string
     {

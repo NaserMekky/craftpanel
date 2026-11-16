@@ -19,6 +19,9 @@ use Symfony\Component\Yaml\Yaml;
  */
 final class YamlWriter
 {
+    /**
+     * @param  array<string|int, mixed>  $data
+     */
     public function dump(array $data): string
     {
         return $this->mapLines($data, 0)."\n";
@@ -79,7 +82,7 @@ final class YamlWriter
                 continue;
             }
 
-            if (is_array($item) && ! array_is_list($item) && $item !== []) {
+            if (is_array($item) && ! array_is_list($item)) {
                 $first = true;
 
                 foreach ($item as $key => $value) {

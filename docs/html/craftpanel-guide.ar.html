@@ -978,6 +978,7 @@ $project-&gt;getTranslations('headline');
     related: Client
     foreignKey: client_id       # اختياري — يُستنبط
     display: name               # الحقل المعروض في القائمة المنسدلة
+    nullable: true              # اختياري — يسمح بأن يكون المفتاح الأجنبي NULL
 
   - type: hasMany
     related: Task
@@ -1043,6 +1044,10 @@ $project-&gt;getTranslations('headline');
 <tr>
 <td><code>through</code></td>
 <td>الموديول الوسيط في علاقات through</td>
+</tr>
+<tr>
+<td><code>nullable</code></td>
+<td>يجعل مفتاح <code>belongsTo</code> الأجنبي قابلًا لـ NULL (في الترحيل والتحقق)</td>
 </tr>
 <tr>
 <td><code>pivot.fields</code></td>

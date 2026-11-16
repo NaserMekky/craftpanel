@@ -4,6 +4,7 @@ namespace CraftPanel\Pipeline;
 
 use CraftPanel\Definitions\ModuleDefinition;
 use CraftPanel\Definitions\ProjectConfig;
+use CraftPanel\Plan\FileOperation;
 use CraftPanel\Resolve\ResolvedModule;
 
 /**

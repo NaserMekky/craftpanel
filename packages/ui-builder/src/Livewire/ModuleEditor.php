@@ -7,6 +7,7 @@ use CraftPanel\Builder\Blueprint\ModuleDraft;
 use CraftPanel\Builder\Blueprint\YamlWriter;
 use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Fields\FieldRegistry;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -164,7 +165,7 @@ class ModuleEditor extends Component
         $this->redirectRoute('craft-builder.modules');
     }
 
-    public function render(BlueprintRepository $repository, FieldRegistry $registry)
+    public function render(BlueprintRepository $repository, FieldRegistry $registry): View
     {
         $locales = $repository->locales();
         $raw = ModuleDraft::fromEditorState($this->module, $locales, $registry);
