@@ -6,6 +6,7 @@ use CraftPanel\Definitions\ModuleDefinition;
 use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Pipeline\Extension;
 use CraftPanel\Plan\FileOperation;
+use CraftPanel\Pro\Licensing\LicenseManager;
 use CraftPanel\Resolve\ResolvedModule;
 use Illuminate\Support\Str;
 
@@ -18,7 +19,10 @@ use Illuminate\Support\Str;
  */
 final class ProExtension implements Extension
 {
-    public function __construct(protected readonly string $stubPath = __DIR__.'/../stubs') {}
+    public function __construct(
+        protected readonly string $stubPath = __DIR__.'/../stubs',
+        protected readonly ?LicenseManager $licenses = null,
+    ) {}
 
     /**
      * @param  array<string, ModuleDefinition>  $modules
@@ -36,6 +40,14 @@ final class ProExtension implements Extension
         // rejected so one blueprint can be generated for every stack.
         if (! in_array($config->stack, ['livewire', 'blade'], true)) {
             return [];
+        }
+
+        if ($pro->hasAnything()) {
+            $blocked = $this->licenses?->blockingMessage();
+
+            if ($blocked !== null) {
+                return [$blocked];
+            }
         }
 
         return $pro->validate($modules);

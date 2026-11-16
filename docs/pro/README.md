@@ -17,6 +17,9 @@ receive ordinary Laravel code.
 - **Editable output** — PRO files use the same generated/hybrid classification
   and `@craft:custom` regions as the free generator, so safe regeneration and
   hand edits keep working.
+- **Offline licensing** — a signed license key is verified locally with no
+  phone-home. Expired keys keep working for a 14-day grace window. See
+  [license activation](licensing.md).
 
 ## Install
 
@@ -25,9 +28,10 @@ composer require craftpanel/pro
 ```
 
 Laravel package discovery registers `CraftPanel\Pro\ProServiceProvider`, which
-tags the PRO extension into `craft:generate`. There is no extra config file and
-no service to run. PRO requires the free core, one visual stack and a
-CraftPanel `craft.yaml`.
+tags the PRO extension into `craft:generate` and merges the package's default
+configuration automatically — there is no config file to publish and no service
+to run. PRO requires the free core, one visual stack and a CraftPanel
+`craft.yaml`.
 
 If you use a private Composer repository, add it to `repositories` and
 authenticate with the license credentials supplied at purchase time:
@@ -40,6 +44,27 @@ composer require craftpanel/pro
 > The package is proprietary. See
 > [pricing and licensing](pricing-licensing.md) and
 > [`packages/pro/LICENSE.md`](../../packages/pro/LICENSE.md).
+
+## Activate the license
+
+PRO works in evaluation mode without a key (warnings only) during the alpha.
+To register your license, either set it in the environment:
+
+```dotenv
+CRAFTPANEL_PRO_LICENSE_KEY=CPRO1.eyJ2IjoxLCJpZCI6...
+```
+
+or activate it once:
+
+```bash
+php artisan craft:license --key="CPRO1.eyJ2IjoxLCJpZCI6..."
+php artisan craft:license --json
+```
+
+The key is stored in `storage/craftpanel/license.key` (`0600`) and verified
+offline. Expired licenses keep working for 14 days; set
+`CRAFTPANEL_PRO_LICENSE_ENFORCE=true` to turn warnings into hard blocks. Full
+reference: [license activation](licensing.md).
 
 ## Enable a feature
 
@@ -147,6 +172,7 @@ The CI kitchen-sink scenario runs this check for both visual stacks.
 ## Docs
 
 - [Configuration reference](configuration.md)
+- [License activation](licensing.md)
 - [Notifications](notifications.md)
 - [Audit UI](audit-ui.md)
 - [Import / Export](import-export.md)

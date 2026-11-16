@@ -756,6 +756,7 @@ php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
 | `craft:status [--json]` | Health: modules, conflicts, orphans, ungenerated changes |
 | `craft:rollback {module}` | Delete one module's generated files |
 | `craft:ui [--serve] [--host] [--port]` | Open the local UI Builder |
+| `craft:license [--key=] [--json] [--remove]` | Show, activate or remove a PRO license (PRO only) |
 
 Examples:
 
@@ -926,6 +927,36 @@ Important notes:
 | Types | bar/line/donut/table | bar/line/donut/table |
 | Permission | `report.view` | `{module}.view` per report |
 
+### 16.5 Licensing and activation
+
+The key is **self-contained and signed**, and it is verified locally with no
+network call:
+
+```bash
+# Once per development machine or server
+php artisan craft:license --key="CPRO1...."
+php artisan craft:license --json    # CI-friendly
+
+# Or through the environment
+CRAFTPANEL_PRO_LICENSE_KEY="CPRO1...."
+```
+
+- Format: `CPRO1.<payload>.<signature>`; the JSON payload (licensee, plan,
+  seats, expiry) is signed with Ed25519.
+- The key is stored in `storage/craftpanel/license.key` with `0600`; the
+  environment variable always wins.
+- **No phone-home**: no per-request check and no telemetry; activation works on
+  air-gapped machines.
+- An expired license keeps working for a **14-day offline grace window** with a
+  warning.
+- Alpha enforcement is **soft**: a missing/expired/invalid key warns but does
+  not block. Set `CRAFTPANEL_PRO_LICENSE_ENFORCE=true` for strict mode.
+- `--remove` deletes the stored key. The `api` stack is never affected because
+  it ignores `project.pro`.
+- Maintainer issuance tools live in `packages/pro/tools/`; the private signing
+  key never enters the repository.
+- Full reference: [`docs/pro/licensing.md`](../pro/licensing.md).
+
 ---
 
 ## 17. Deployment
@@ -1013,7 +1044,12 @@ Not in this version: the original file is stored and displayed directly. Add con
 Yes. Generated PRO files are plain code and do not reference the package. The E2E suite proves it by running the app's tests with the CraftPanel providers disabled.
 
 **Is there license activation?**
-The current alpha has no key/activation mechanism inside the package; licensing is currently documented text only. The license system and commercial site are part of the v1.0 plan.
+Yes. A signed Ed25519 key is verified **locally, offline**: activate with
+`php artisan craft:license --key="CPRO1...."` or set
+`CRAFTPANEL_PRO_LICENSE_KEY`. After expiry, generation keeps working for a
+14-day offline grace window. Alpha enforcement is soft (warnings); opt into
+strict mode with `CRAFTPANEL_PRO_LICENSE_ENFORCE=true`. See
+[`docs/pro/licensing.md`](../pro/licensing.md).
 
 **Can it handle multiple projects/tenants?**
 Yes. PRO's multi-tenancy isolates data per tenant inside one app. For full isolation, deploy one app per client.
@@ -1046,6 +1082,7 @@ Yes. PRO's multi-tenancy isolates data per tenant inside one app. For full isola
 | [`docs/adr/`](../adr/) | Architecture decision records |
 | [`docs/pro/README.md`](../pro/README.md) | Full PRO index |
 | [`docs/pro/configuration.md`](../pro/configuration.md) | `project.pro` reference |
+| [`docs/pro/licensing.md`](../pro/licensing.md) | License activation, grace window and verification |
 | [`docs/pro/tenancy.md`](../pro/tenancy.md) | Multi-tenancy |
 | [`docs/pro/import-export.md`](../pro/import-export.md) | Import/export |
 | [`docs/pro/approvals.md`](../pro/approvals.md) | Approval workflows |

@@ -140,6 +140,23 @@ Reports use the module's `*.view` permission and live at
 `/craft/advanced-reports`, separate from the free Reports Lite dashboard at
 `/craft/reports`. See [advanced-reports.md](advanced-reports.md).
 
+## License settings
+
+The license is **not** configured in `craft.yaml`; it is deployment
+configuration, read from the environment or the stored key file:
+
+| Env var | Config key | Default |
+|---|---|---|
+| `CRAFTPANEL_PRO_LICENSE_KEY` | `craft.pro.license.key` | `null` |
+| `CRAFTPANEL_PRO_LICENSE_FILE` | `craft.pro.license.path` | `storage/craftpanel/license.key` |
+| `CRAFTPANEL_PRO_LICENSE_PUBLIC_KEY` | `craft.pro.license.public_key` | bundled public key |
+| `CRAFTPANEL_PRO_LICENSE_GRACE_DAYS` | `craft.pro.license.grace_days` | `14` |
+| `CRAFTPANEL_PRO_LICENSE_ENFORCE` | `craft.pro.license.enforce` | `false` (alpha) |
+
+The environment key wins over the file. Verification is offline, and an expired
+key keeps working for the grace window. See [license activation](licensing.md)
+for the commands, JSON status output and key issuance.
+
 ## Validation summary
 
 `php artisan craft:validate` and `craft:generate` fail before writing files when:

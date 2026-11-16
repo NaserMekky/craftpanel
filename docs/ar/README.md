@@ -756,6 +756,7 @@ php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
 | `craft:status [--json]` | صحة المشروع: موديولات، تعديلات متضاربة، ملفات يتيمة، تغييرات غير مولَّدة |
 | `craft:rollback {module}` | حذف ملفات موديول واحد المولَّدة |
 | `craft:ui [--serve] [--host] [--port]` | فتح UI Builder المحلي |
+| `craft:license [--key=] [--json] [--remove]` | عرض/تفعيل/حذف مفتاح PRO (PRO فقط) |
 
 أمثلة:
 
@@ -926,6 +927,28 @@ project:
 | الأنواع | bar/line/donut/table | bar/line/donut/table |
 | الصلاحية | `report.view` | `{module}.view` لكل تقرير |
 
+### 16.5 الترخيص والتفعيل
+
+المفتاح **موقّع ومكتفٍ ذاتيًا**، ويُتحقق منه محليًا بدون أي اتصال بالشبكة:
+
+```bash
+# مرة واحدة على جهاز التطوير أو السيرفر
+php artisan craft:license --key="CPRO1...."
+php artisan craft:license --json    # مناسب للـ CI
+
+# أو عبر البيئة
+CRAFTPANEL_PRO_LICENSE_KEY="CPRO1...."
+```
+
+- الصيغة: `CPRO1.<payload>.<signature>`؛ الحمولة JSON موقّعة بـ Ed25519 (الخطة، المقاعد، تاريخ الانتهاء، licensee).
+- يُخزَّن المفتاح في `storage/craftpanel/license.key` بصلاحية `0600`، ومتغير البيئة له الأولوية دائمًا.
+- **بدون phone-home**: لا فحص لكل طلب ولا تتبّع؛ التفعيل يعمل على أجهزة معزولة.
+- عند انتهاء التاريخ يبدأ **سماح offline 14 يومًا** يعمل خلاله التوليد مع تحذير.
+- في نسخة ألفا التحقق **soft**: مفتاح مفقود/منتهٍ/غير صالح يُظهر تحذيرًا فقط. للمنع الصارم: `CRAFTPANEL_PRO_LICENSE_ENFORCE=true`.
+- `--remove` يحذف المفتاح المخزَّن. و`api` غير متأثر دائمًا لأنه يتجاهل `project.pro`.
+- الأدوات الداخلية لإصدار المفاتيح في `packages/pro/tools/`، والمفتاح الخاص للتوقيع لا يدخل الريبو أبدًا.
+- المرجع الكامل: [`docs/pro/licensing.md`](../pro/licensing.md).
+
 ---
 
 ## 17. النشر للإنتاج
@@ -1013,7 +1036,7 @@ php artisan view:cache
 نعم، ملفات PRO المولَّدة عادية ولا تشير إلى الحزمة. الـ E2E يثبت ذلك بتشغيل اختبارات التطبيق بعد تعطيل providers.
 
 **هل يوجد تفعيل/فحص ترخيص؟**
-في نسخة الألفا الحالية لا توجد آلية مفتاح/تفعيل داخل الحزمة؛ الترخيص موثق نصيًا فقط. نظام الترخيص والموقع التجاري ضمن خطة v1.0.
+نعم. مفتاح موقّع (Ed25519) يُتحقق منه **محليًا بدون أي اتصال**: `php artisan craft:license --key="CPRO1...."` أو `CRAFTPANEL_PRO_LICENSE_KEY`. بعد انتهاء الصلاحية يعمل التوليد 14 يومًا كسماح offline، والتحقق في ألفا soft (تحذيرات) ويمكن جعله صارمًا بـ `CRAFTPANEL_PRO_LICENSE_ENFORCE=true`. راجع [docs/pro/licensing.md](../pro/licensing.md).
 
 **هل يمكن استخدامه لعدة مشاريع/مستأجرين؟**
 نعم. Multi-Tenancy في PRO يعزل البيانات لكل مستأجر داخل نفس التطبيق. لفصل كامل، شغّل نسخة تطبيق لكل عميل.
@@ -1046,6 +1069,7 @@ php artisan view:cache
 | [`docs/adr/`](../adr/) | قرارات المعمارية (ADR) |
 | [`docs/pro/README.md`](../pro/README.md) | فهرس PRO الكامل |
 | [`docs/pro/configuration.md`](../pro/configuration.md) | مرجع `project.pro` |
+| [`docs/pro/licensing.md`](../pro/licensing.md) | تفعيل الترخيص والمهلة والتحقق |
 | [`docs/pro/tenancy.md`](../pro/tenancy.md) | Multi-Tenancy |
 | [`docs/pro/import-export.md`](../pro/import-export.md) | Import/Export |
 | [`docs/pro/approvals.md`](../pro/approvals.md) | Approval Workflows |

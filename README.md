@@ -63,10 +63,13 @@ MIT، وPRO يضيف سير العمل الاحترافي الذي تدفع ال
 | الجاهزية | Reports Lite، Settings، Activity Log، Calendar، Impersonation، i18n | لوحات وتقارير SVG متقدمة، عزل مستأجرين، موافقات، مركز إشعارات |
 | الاعتماد بعد التوليد | صفر | صفر — الكود المولَّد يعمل بعد إزالة الحزم |
 | الترخيص | MIT للجميع | ملفات PRO المولَّدة ملكك؛ لا إعادة توزيع للحزمة نفسها |
+| التفعيل | لا يحتاج | مفتاح موقّع يُتحقق محليًا (بدون phone-home) + سماح offline 14 يومًا |
 
 - التوثيق الكامل للمجاني: [Quick Start](docs/quick-start.md).
 - الدليل الشامل بالعربي: [docs/ar](docs/ar/README.md) — وبالإنجليزية: [docs/en](docs/en/README.md).
 - توثيق PRO والتهيئة والتسعير: [docs/pro](docs/pro/README.md).
+- تفعيل ترخيص PRO: [docs/pro/licensing.md](docs/pro/licensing.md) —
+  `php artisan craft:license --key="CPRO1...."`.
 - PRO يستخدم نفس الـ Blueprint: أضف `project.pro` في `craft.yaml` ثم
   `php artisan craft:generate`؛ لا يوجد Runtime dependency على الحزمة المدفوعة.
 - التطبيقات المولَّدة من المجاني ومن PRO تمر بنفس فحص Zero-Runtime في CI،

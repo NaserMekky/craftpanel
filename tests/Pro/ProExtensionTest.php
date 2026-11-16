@@ -4,10 +4,12 @@ use CraftPanel\Blueprint\BlueprintLoader;
 use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Fields\FieldRegistry;
 use CraftPanel\Pipeline\Generator;
+use CraftPanel\Pro\Licensing\LicenseManager;
 use CraftPanel\Pro\ProExtension;
 use CraftPanel\Render\StubRenderer;
 use CraftPanel\Resolve\Resolver;
 use CraftPanel\Support\StackRegistry;
+use CraftPanel\Tests\Support\Licenses;
 
 function pro_generator(): Generator
 {
@@ -131,6 +133,64 @@ it('ignores pro features on the api stack during validation too', function () {
     $api = new ProjectConfig(name: 'API', stack: 'api', raw: $config->raw);
 
     expect((new ProExtension)->validate($api, $modules))->toBe([]);
+});
+
+it('blocks pro validation when enforcement is on and the license is unusable', function () {
+    $generator = pro_generator();
+
+    [$config, $modules] = $generator->load();
+
+    $keys = Licenses::keypair();
+    $expired = Licenses::mint(
+        Licenses::payload(['expires_at' => '2020-01-01']),
+        $keys['secret'],
+    );
+
+    $licenses = new LicenseManager([
+        'key' => $expired,
+        'path' => '/tmp/opencode/does-not-exist/license.key',
+        'public_key' => $keys['public'],
+        'grace_days' => 14,
+        'enforce' => true,
+    ]);
+
+    $errors = (new ProExtension(licenses: $licenses))->validate($config, $modules);
+
+    expect($errors)->toHaveCount(1)
+        ->and($errors[0])->toContain('PRO license')
+        ->and($errors[0])->toContain('blocked');
+});
+
+it('still ignores pro licensing on the api stack in strict mode', function () {
+    $generator = pro_generator();
+
+    [$config, $modules] = $generator->load();
+
+    $api = new ProjectConfig(name: 'API', stack: 'api', raw: $config->raw);
+
+    $licenses = new LicenseManager([
+        'path' => '/tmp/opencode/does-not-exist/license.key',
+        'public_key' => '',
+        'grace_days' => 14,
+        'enforce' => true,
+    ]);
+
+    expect((new ProExtension(licenses: $licenses))->validate($api, $modules))->toBe([]);
+});
+
+it('keeps generating in soft mode without a license', function () {
+    $generator = pro_generator();
+
+    [$config, $modules] = $generator->load();
+
+    $licenses = new LicenseManager([
+        'path' => '/tmp/opencode/does-not-exist/license.key',
+        'public_key' => '',
+        'grace_days' => 14,
+        'enforce' => false,
+    ]);
+
+    expect((new ProExtension(licenses: $licenses))->validate($config, $modules))->toBe([]);
 });
 
 it('only adds the tree columns a module does not define', function () {

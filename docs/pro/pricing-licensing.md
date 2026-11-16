@@ -46,12 +46,26 @@ packages remain MIT and are unaffected. See
 ## Distribution and activation
 
 - PRO is delivered through an authenticated private Composer repository.
+- **Activation is offline.** The license key is self-contained: a small JSON
+  payload (licensee, plan, seats, expiry) signed with Ed25519. The package
+  ships only the public key, so the signature is checked locally.
+- Activate with `php artisan craft:license --key="CPRO1...."` (stored in
+  `storage/craftpanel/license.key` with `0600`), or set
+  `CRAFTPANEL_PRO_LICENSE_KEY` in the environment. See
+  [license activation](licensing.md).
 - There is **no phone-home**, no per-request activation check and no hidden
-  telemetry. The package works offline.
+  telemetry. The package works offline and on air-gapped machines.
+- An expired license keeps working for a **14-day offline grace window**, so a
+  renewal never interrupts a sprint.
 - Updating is a normal `composer update craftpanel/pro` while the license is
   active.
 - The generated app can be handed to a client without exposing your
-  credentials; it contains no PRO runtime code.
+  credentials; it contains no PRO runtime code and needs no license.
+
+During the alpha, enforcement is soft by default: missing, expired or invalid
+keys print warnings but do not block generation. Agencies and commercial builds
+can opt into strict mode with `CRAFTPANEL_PRO_LICENSE_ENFORCE=true`; the `api`
+stack is never affected because it ignores `project.pro`.
 
 This keeps the developer experience identical to the free packages: no login
 screen inside the panel, no build-time network call, no vendor lock after
