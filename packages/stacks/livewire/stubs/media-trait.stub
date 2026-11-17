@@ -2,7 +2,7 @@
 
 namespace App\Models\Concerns;
 
-use Illuminate\Support\Facades\Storage;
+use App\Support\MediaStore;
 
 /**
  * Deletes the files behind media columns when a model is force-deleted.
@@ -19,13 +19,17 @@ trait HasMediaFields
                 return;
             }
 
+            $conversions = method_exists($model, 'mediaConversions')
+                ? $model->mediaConversions()
+                : [];
+
             foreach ($model->mediaFields() as $field) {
                 $value = $model->getAttribute($field);
                 $paths = is_array($value) ? $value : [$value];
 
                 foreach ($paths as $path) {
                     if (is_string($path) && $path !== '') {
-                        Storage::disk('public')->delete($path);
+                        MediaStore::delete($path, $conversions[$field] ?? []);
                     }
                 }
             }

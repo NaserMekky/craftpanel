@@ -10,6 +10,7 @@ final class FieldDefinition
      * @param  array<string, mixed>  $list
      * @param  array<string, mixed>  $form
      * @param  array<string, string>  $label
+     * @param  array<string, array<string, int>>  $conversions
      */
     public function __construct(
         public readonly string $name,
@@ -27,6 +28,7 @@ final class FieldDefinition
         public readonly array $label = [],
         public readonly bool $translatable = false,
         public readonly bool $multiple = false,
+        public readonly array $conversions = [],
     ) {}
 
     /**
@@ -50,7 +52,34 @@ final class FieldDefinition
             label: array_map('strval', (array) ($raw['label'] ?? [])),
             translatable: boolval($raw['translatable'] ?? false),
             multiple: boolval($raw['multiple'] ?? false),
+            conversions: self::normalizeConversions($raw['conversions'] ?? []),
         );
+    }
+
+    /**
+     * @return array<string, array<string, int>>
+     */
+    private static function normalizeConversions(mixed $raw): array
+    {
+        $conversions = [];
+
+        foreach ((array) $raw as $name => $options) {
+            if (! is_string($name) || ! is_array($options)) {
+                continue;
+            }
+
+            $normalized = [];
+
+            foreach ($options as $key => $value) {
+                if (is_string($key) && is_scalar($value)) {
+                    $normalized[$key] = intval($value);
+                }
+            }
+
+            $conversions[$name] = $normalized;
+        }
+
+        return $conversions;
     }
 
     public function hasRule(string $rule): bool

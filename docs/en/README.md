@@ -71,7 +71,7 @@ Core principles:
 | Node + Vite | For the visual stacks when building theme assets (Tailwind/Bootstrap) |
 | Composer | 2.x |
 
-> GD and Imagick are not required: media uploads are dependency-free, and the generated tests use a real embedded 1×1 PNG.
+> GD and Imagick are not required: media uploads are dependency-free, and the generated tests use a real embedded 1×1 PNG. Optional image conversions use GD when present and are silently skipped otherwise.
 
 ---
 
@@ -387,6 +387,7 @@ relations:
 | `label` | Translation map `{en: …, ar: …}` |
 | `translatable` | One JSON value per locale — text fields only |
 | `multiple` | `image`/`file` only |
+| `conversions` | `image` only — named derivative sizes (see 8.6) |
 
 ### 8.2 `list` keys
 
@@ -447,6 +448,9 @@ fields:
   - name: cover
     type: image
     rules: [required, max:2048]
+    conversions:
+      thumb: {width: 320, height: 240}
+      card: {width: 640, quality: 80}
   - name: attachments
     type: file
     multiple: true
@@ -458,6 +462,19 @@ fields:
 - Replace-on-save with a preview of the existing file.
 - Run `php artisan storage:link` once after generation.
 - In the API only stored path strings are accepted/returned.
+
+**Image conversions (optional).** Add `conversions` to an `image` field to
+generate scaled derivatives after every upload. Each entry accepts `width`,
+`height`, and `quality` (1–100); at least one of `width`/`height` is required.
+Images are scaled down proportionally and never upscaled. Derivatives are
+written next to the original as `photo_thumb.jpg`, and the generated preview
+partial prefers `thumb` before falling back to the original file. Replacing or
+force-deleting a record removes the derivatives along with the original.
+
+Conversions use GD and are silently skipped when the extension is unavailable,
+so uploads and the generated test suite keep working on servers without GD
+(the file itself is always stored). The UI Builder preserves conversions
+declared in YAML; edit them in the blueprint file.
 
 ---
 
@@ -1040,7 +1057,7 @@ Yes. Asil is RTL-first, translations are generated for every `locales` entry, an
 Yes — the constraints are `illuminate ^12|^13`. Laravel 14 support is planned as a "Day-One" sprint.
 
 **Are image conversions/thumbnails supported?**
-Not in this version: the original file is stored and displayed directly. Add conversions in `@craft:custom` or with an external image package.
+Yes. Declare `conversions` on an `image` field (`thumb: {width: 320, height: 240}`) and the generated `MediaStore` writes the derivatives with GD during upload; the previews prefer `thumb`. If GD is not installed, conversions are silently skipped and the original file is still stored and displayed.
 
 **Does PRO work without `craftpanel/pro` in production?**
 Yes. Generated PRO files are plain code and do not reference the package. The E2E suite proves it by running the app's tests with the CraftPanel providers disabled.

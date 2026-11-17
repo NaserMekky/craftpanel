@@ -256,6 +256,27 @@ it('round-trips unique fields and form hints', function () {
         ]);
 });
 
+it('preserves image conversions the editor does not expose', function () {
+    $raw = Yaml::parseFile(base_path('craft/modules/project.yaml'));
+    $raw['fields'][] = [
+        'name' => 'cover',
+        'type' => 'image',
+        'conversions' => ['thumb' => ['width' => 320, 'height' => 240]],
+    ];
+
+    file_put_contents(base_path('craft/modules/project.yaml'), Yaml::dump($raw));
+
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->call('save')
+        ->assertSet('blueprintErrors', []);
+
+    $saved = Yaml::parseFile(base_path('craft/modules/project.yaml'));
+
+    expect($saved['fields'][1]['conversions'])->toBe([
+        'thumb' => ['width' => 320, 'height' => 240],
+    ]);
+});
+
 it('renames a module and moves its blueprint file', function () {
     Livewire::test(ModuleEditor::class, ['name' => 'project'])
         ->set('module.module', 'Invoice')

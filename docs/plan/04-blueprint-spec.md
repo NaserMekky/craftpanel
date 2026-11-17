@@ -236,7 +236,7 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
 | **select** (من مصفوفة) | string | select | نص | بدون Enum |
 | **multiselect** / **tags** | json | checkboxes / tags-input | عدد | |
 | **email** / **phone** / **url** / **password** | varchar | inputs مخصصة | قيمة | phone بتحقق عربي اختياري |
-| **image** / **file** | varchar (أو json مع `multiple`) | upload + preview | thumbnail / اسم الملف | تخزين dependency-free على قرص `public` |
+| **image** / **file** | varchar (أو json مع `multiple`) | upload + preview | thumbnail / اسم الملف | تخزين dependency-free على قرص `public`؛ `conversions` اختيارية للصور |
 | **relation** | FK حسب العلاقة | select / multiselect | اسم العرض | انظر جدول العلاقات |
 | **color** | char(7) | color picker | نقطة لون | |
 | **json** | json | key-value editor | — | |
@@ -349,6 +349,9 @@ fields:
     type: image            # صورة واحدة
     rules: [required, max:2048]
     list: {show: true}
+    conversions:           # اختياري، للصور فقط
+      thumb: {width: 320, height: 240}
+      card: {width: 640, quality: 80}
 
   - name: attachments
     type: file
@@ -363,7 +366,8 @@ fields:
 | الترحيل | `string('cover')->nullable()` لصورة واحدة، و`json('attachments')->nullable()` مع `multiple: true`. |
 | النموذج | cast `'attachments' => 'array'` + `App\Models\Concerns\HasMediaFields` مع `mediaFields()`. |
 | الـ concern | يحذف الملفات من قرص `public` عند الحذف النهائي فقط (force delete)، ويحتفظ بها مع soft deletes. |
-| المساعد | `App\Support\MediaStore` (`store`, `storeMany`, `delete`, `deleteMany`, `url`, `name`) — بلا أي حزمة خارجية. |
+| المساعد | `App\Support\MediaStore` (`store`, `storeMany`, `convert`, `conversionPath`, `src`, `delete`, `deleteMany`, `url`, `name`) — بلا أي حزمة خارجية. |
+| التحويلات | `conversions` على حقل `image` يضيف `mediaConversions()` للنموذج، ويكتب المشتقات مثل `photo_thumb.jpg` عبر GD بعد الرفع (تُتجاهل بصمت بلا GD). |
 | قواعد الطلب | في livewire/blade: `image` أو `file` مع حد أقصى افتراضي (2MB للصور، 10MB للملفات)؛ في API: مسار نصي `string`. الحقل المطلوب يصبح `nullable` عند التعديل. |
 | الواجهة | `enctype="multipart/form-data"` تلقائيًا في blade، ومعاينة الملفات الحالية، و`multiple` للمصفوفات. |
 | الـ API | يستقبل ويعيد مسارات مخزّنة كنصوص (أو مصفوفة نصوص)، ولا يولّد واجهة رفع. |

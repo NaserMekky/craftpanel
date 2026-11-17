@@ -1,4 +1,5 @@
 @php($path = $path ?? null)
+@php($conversions = $conversions ?? [])
 @if ($path)
     <a
         href="{{ \App\Support\MediaStore::url($path) }}"
@@ -8,7 +9,7 @@
     >
         @if (! empty($image))
             <img
-                src="{{ \App\Support\MediaStore::url($path) }}"
+                src="{{ \App\Support\MediaStore::src($path, $conversions, 'thumb') }}"
                 alt="{{ \App\Support\MediaStore::name($path) }}"
                 class="craft-media-thumb h-10 w-10 rounded object-cover"
             >

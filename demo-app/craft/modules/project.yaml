@@ -77,6 +77,8 @@ fields:
     rules: [required, max:2048]
     list: {show: true}
     form: {colSpan: 6}
+    conversions:
+      thumb: {width: 320, height: 240}
     label: {en: Cover image, ar: صورة الغلاف}
 
   - name: attachments

@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\MediaStore;
 use CraftPanel\Blueprint\BlueprintLoader;
 use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Fields\FieldRegistry;
@@ -8,6 +9,7 @@ use CraftPanel\Pipeline\Generator;
 use CraftPanel\Render\StubRenderer;
 use CraftPanel\Resolve\Resolver;
 use CraftPanel\Support\StackRegistry;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Dependency-free media fields: `image`/`file` columns store a public-disk
@@ -91,6 +93,9 @@ it('resolves media fields as nullable path columns without list helpers', functi
 
     expect($cover)->not->toBeNull()
         ->and($cover->migrationLine)->toBe("\$table->string('cover')->nullable();")
+        ->and($cover->definition->conversions)->toBe([
+            'thumb' => ['width' => 320, 'height' => 240],
+        ])
         ->and($cover->cast)->toBeNull()
         ->and($cover->list['searchable'])->toBeFalse()
         ->and($cover->list['sortable'])->toBeFalse()
@@ -120,25 +125,32 @@ it('adds the HasMediaFields trait and mediaFields method to the model', function
         ->toContain("'attachments' => 'array',")
         ->toContain('public function mediaFields(): array')
         ->toContain("'cover',")
-        ->toContain("'attachments',");
+        ->toContain("'attachments',")
+        ->toContain('public function mediaConversions(): array')
+        ->toContain("'thumb' => ['width' => 320, 'height' => 240],");
 });
 
 it('generates a dependency-free media concern and store', function () {
     expect(media_file('app/Models/Concerns/HasMediaFields.php'))
         ->toContain('namespace App\\Models\\Concerns;')
         ->toContain('trait HasMediaFields')
-        ->toContain("Storage::disk('public')->delete(\$path)")
+        ->toContain('MediaStore::delete($path, $conversions[$field] ?? [])')
         ->toContain('@craft:custom start');
 
     expect(media_file('app/Support/MediaStore.php'))
         ->toContain('namespace App\\Support;')
         ->toContain('final class MediaStore')
-        ->toContain('public static function store(?UploadedFile $file, string $directory): ?string')
-        ->toContain('public static function storeMany(array $files, string $directory): array')
-        ->toContain('public static function delete(?string $path): void');
+        ->toContain('public static function store(?UploadedFile $file, string $directory, array $conversions = []): ?string')
+        ->toContain('public static function storeMany(array $files, string $directory, array $conversions = []): array')
+        ->toContain('public static function convert(string $path, array $conversions = []): void')
+        ->toContain('public static function conversionPath(string $path, string $conversion): string')
+        ->toContain("public static function src(?string \$path, array \$conversions = [], string \$preferred = 'thumb'): ?string")
+        ->toContain('public static function delete(?string $path, array $conversions = []): void')
+        ->toContain("extension_loaded('gd')");
 
     expect(media_file('resources/views/craft/partials/media.blade.php'))
         ->toContain('\\App\\Support\\MediaStore::url($path)')
+        ->toContain("\\App\\Support\\MediaStore::src(\$path, \$conversions, 'thumb')")
         ->toContain('craft-media-thumb');
 });
 
@@ -155,8 +167,9 @@ it('hydrates media properties and stores uploads in Livewire', function () {
         ->toContain('public array $existingAttachments = [];')
         ->toContain('$this->existingCover = $project->cover;')
         ->toContain('$this->existingAttachments = $project->attachments ?? [];')
-        ->toContain("MediaStore::store(\$this->cover, 'uploads/projects')")
-        ->toContain("MediaStore::storeMany(\$this->attachments, 'uploads/projects')");
+        ->toContain("MediaStore::delete(\$this->project?->cover, ['thumb' => ['width' => 320, 'height' => 240]]);")
+        ->toContain("MediaStore::store(\$this->cover, 'uploads/projects', ['thumb' => ['width' => 320, 'height' => 240]]);")
+        ->toContain("MediaStore::storeMany(\$this->attachments, 'uploads/projects');");
 });
 
 it('renders media inputs and previews in the Livewire form', function () {
@@ -168,14 +181,15 @@ it('renders media inputs and previews in the Livewire form', function () {
         ->toContain('multiple')
         ->toContain('accept="image/*"')
         ->toContain('$existingCover')
-        ->toContain('$existingAttachments');
+        ->toContain('$existingAttachments')
+        ->toContain("'conversions' => ['thumb' => ['width' => 320, 'height' => 240]]");
 });
 
 it('renders media cells in the Livewire table', function () {
     $table = media_file('resources/views/livewire/projects/table.blade.php');
 
     expect($table)
-        ->toContain("@include('craft.partials.media', ['path' => \$project->cover, 'image' => true])")
+        ->toContain("@include('craft.partials.media', ['path' => \$project->cover, 'image' => true, 'conversions' => ['thumb' => ['width' => 320, 'height' => 240]]])")
         ->toContain('@foreach (($project->attachments ?? []) as $path)');
 });
 
@@ -202,10 +216,10 @@ it('renders the Blade form with enctype and media inputs', function () {
         ->toContain('@foreach (($project?->attachments ?? []) as $path)');
 
     expect(media_file('resources/views/craft/projects/show.blade.php', $bladeDir))
-        ->toContain("@include('craft.partials.media', ['path' => \$project->cover, 'image' => true])");
+        ->toContain("@include('craft.partials.media', ['path' => \$project->cover, 'image' => true, 'conversions' => ['thumb' => ['width' => 320, 'height' => 240]]])");
 
     expect(media_file('resources/views/craft/projects/index.blade.php', $bladeDir))
-        ->toContain("@include('craft.partials.media', ['path' => \$project->cover, 'image' => true])");
+        ->toContain("@include('craft.partials.media', ['path' => \$project->cover, 'image' => true, 'conversions' => ['thumb' => ['width' => 320, 'height' => 240]]])");
 });
 
 it('stores and replaces uploads in the Blade controller', function () {
@@ -222,9 +236,9 @@ it('stores and replaces uploads in the Blade controller', function () {
 
     expect($controller)
         ->toContain('use App\\Support\\MediaStore;')
-        ->toContain("MediaStore::store(\$request->file('cover'), 'uploads/projects')")
+        ->toContain("MediaStore::store(\$request->file('cover'), 'uploads/projects', ['thumb' => ['width' => 320, 'height' => 240]])")
         ->toContain("MediaStore::storeMany(\$request->file('attachments'), 'uploads/projects')")
-        ->toContain('MediaStore::delete($project->cover);')
+        ->toContain("MediaStore::delete(\$project->cover, ['thumb' => ['width' => 320, 'height' => 240]]);")
         ->toContain('MediaStore::deleteMany($project->attachments);')
         ->toContain("collect(\$validated)->except(['tags', 'cover', 'attachments', 'pivotData'])->all()");
 });
@@ -257,6 +271,46 @@ it('validates real uploads in visual stacks and paths in the API', function () {
     expect(media_file('tests/Feature/Craft/Api/ProjectApiTest.php', $apiDir))
         ->toContain("'cover' => 'uploads/cover-1.png',")
         ->toContain("'attachments' => ['uploads/attachments-1.pdf', 'uploads/attachments-2.pdf'],");
+});
+
+it('writes image conversions with GD when available', function () {
+    if (! extension_loaded('gd')) {
+        $this->markTestSkipped('GD is not available.');
+    }
+
+    if (! class_exists(MediaStore::class, false)) {
+        require $this->outputDir.'/app/Support/MediaStore.php';
+    }
+
+    Storage::fake('public');
+
+    $conversions = ['thumb' => ['width' => 4, 'height' => 4]];
+    $source = 'uploads/projects/source.png';
+    $variant = MediaStore::conversionPath($source, 'thumb');
+
+    expect($variant)->toBe('uploads/projects/source_thumb.png');
+
+    $image = imagecreatetruecolor(8, 6);
+
+    ob_start();
+    imagepng($image);
+    $png = (string) ob_get_clean();
+
+    imagedestroy($image);
+
+    Storage::disk('public')->put($source, $png);
+
+    MediaStore::convert($source, $conversions);
+
+    expect(Storage::disk('public')->exists($variant))->toBeTrue();
+
+    $size = getimagesize(Storage::disk('public')->path($variant));
+
+    expect($size)->not->toBeFalse()
+        ->and($size[0])->toBe(4)
+        ->and($size[1])->toBe(3)
+        ->and(MediaStore::src($source, $conversions, 'thumb'))->toContain('source_thumb.png')
+        ->and(MediaStore::src($source, [], 'thumb'))->toContain('source.png');
 });
 
 it('does not generate media helpers when no field is media', function () {

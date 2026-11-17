@@ -177,7 +177,7 @@ footer p{margin:.4rem 0}
 </tbody>
 </table>
 <blockquote>
-<p>لا حاجة لـ GD أو Imagick: رفع الصور والملفات يعمل بدون أي إضافة، واختبارات التوليد تستخدم PNG حقيقيًا مضمّنًا في الاختبار.</p>
+<p>لا حاجة لـ GD أو Imagick: رفع الصور والملفات يعمل بدون أي إضافة، واختبارات التوليد تستخدم PNG حقيقيًا مضمّنًا في الاختبار. تحويلات الصور الاختيارية تستخدم GD عند توفرها وتُتجاهل بصمت عند غيابه.</p>
 </blockquote>
 <hr>
 <h2 id="3-الحزم">3. الحزم</h2>
@@ -785,6 +785,10 @@ relations:
 <td><code>multiple</code></td>
 <td>للـ <code>image</code>/<code>file</code> فقط</td>
 </tr>
+<tr>
+<td><code>conversions</code></td>
+<td>للـ <code>image</code> فقط — أحجام مشتقة بأسماء (انظر 8.6)</td>
+</tr>
 </tbody>
 </table>
 <h3 id="82-إعدادات-list">8.2 إعدادات <code>list</code></h3>
@@ -879,6 +883,9 @@ $project-&gt;getTranslations('headline');
   - name: cover
     type: image
     rules: [required, max:2048]
+    conversions:
+      thumb: {width: 320, height: 240}
+      card: {width: 640, quality: 80}
   - name: attachments
     type: file
     multiple: true
@@ -891,6 +898,16 @@ $project-&gt;getTranslations('headline');
 <li><code>php artisan storage:link</code> مرة واحدة بعد التوليد.</li>
 <li>في API تُرسَل/تُعاد المسارات النصية فقط.</li>
 </ul>
+<p><strong>تحويلات الصور (اختيارية).</strong> أضف <code>conversions</code> إلى حقل <code>image</code> لتوليد أحجام
+مصغّرة بعد كل رفع. كل إدخال يقبل <code>width</code> و<code>height</code> و<code>quality</code> (1–100)، مع
+اشتراط أحدهما على الأقل (<code>width</code> أو <code>height</code>). تُصغَّر الصورة بنسبة ثابتة ولا
+تُكبَّر أبدًا. تُكتب المشتقات بجانب الأصل باسم <code>photo_thumb.jpg</code>، وتفضّل
+معاينة الواجهة نسخة <code>thumb</code> ثم ترجع إلى الأصل عند غيابها. استبدال الملف أو
+حذف السجل نهائيًا يحذف المشتقات مع الأصل.</p>
+<p>تعتمد التحويلات على امتداد GD وتُتجاهل بصمت عند غيابه، لذا يبقى الرفع
+واختبارات التوليد تعمل على خوادم بلا GD (يُخزَّن الملف الأصلي دائمًا). يحافظ
+محرر الواجهة (UI Builder) على التحويلات المعرَّفة في YAML؛ عدّلها في ملف
+الـ blueprint.</p>
 <hr>
 <h2 id="9-العلاقات">9. العلاقات</h2>
 <p>كل العلاقات تُعرَّف تحت <code>relations</code>، وليس كحقل <code>type: relation</code> (هذا النوع مرفوض من <code>craft:validate</code>).</p>
@@ -1732,7 +1749,7 @@ php artisan view:cache
 <p><strong>هل يعمل مع Laravel 13؟</strong>
 نعم، قيود الحزم <code>illuminate ^12|^13</code>. دعم Laravel 14 مخطط له كسبرنت «Day-One».</p>
 <p><strong>هل يوجد دعم لتحويلات الصور (thumbnails)؟</strong>
-ليس في هذه النسخة: يُخزَّن الملف الأصلي ويُعرض مباشرة. أضف التحويلات في <code>@craft:custom</code> أو باستخدام حزمة صور خارجية.</p>
+نعم. أضف <code>conversions</code> إلى حقل <code>image</code> مثل <code>thumb: {width: 320, height: 240}</code>، وسيولّد <code>MediaStore</code> المشتقات عبر GD عند الرفع، وتفضّل المعاينة نسخة <code>thumb</code>. إذا لم يكن GD مثبتًا تُتجاهل التحويلات بصمت ويظل الملف الأصلي يُخزَّن ويُعرض.</p>
 <p><strong>هل يعمل PRO بدون حزمة <code>craftpanel/pro</code> في الإنتاج؟</strong>
 نعم، ملفات PRO المولَّدة عادية ولا تشير إلى الحزمة. الـ E2E يثبت ذلك بتشغيل اختبارات التطبيق بعد تعطيل providers.</p>
 <p><strong>هل يوجد تفعيل/فحص ترخيص؟</strong>

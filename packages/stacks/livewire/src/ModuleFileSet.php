@@ -600,16 +600,17 @@ final class ModuleFileSet
 
         foreach ($mediaFields as $field) {
             $name = $field->definition->name;
+            $conversions = $this->conversionsStoreArgument($field);
 
             if ($field->definition->multiple) {
                 $lines[] = '        if ($this->'.$name.' !== []) {';
-                $lines[] = '            MediaStore::deleteMany('.$model.'?->'.$name.');';
-                $lines[] = '            $data['.var_export($name, true).'] = MediaStore::storeMany($this->'.$name.', '.var_export($directory, true).');';
+                $lines[] = '            MediaStore::deleteMany('.$model.'?->'.$name.$conversions.');';
+                $lines[] = '            $data['.var_export($name, true).'] = MediaStore::storeMany($this->'.$name.', '.var_export($directory, true).$conversions.');';
                 $lines[] = '        }';
             } else {
                 $lines[] = '        if ($this->'.$name.' !== null) {';
-                $lines[] = '            MediaStore::delete('.$model.'?->'.$name.');';
-                $lines[] = '            $data['.var_export($name, true).'] = MediaStore::store($this->'.$name.', '.var_export($directory, true).');';
+                $lines[] = '            MediaStore::delete('.$model.'?->'.$name.$conversions.');';
+                $lines[] = '            $data['.var_export($name, true).'] = MediaStore::store($this->'.$name.', '.var_export($directory, true).$conversions.');';
                 $lines[] = '        }';
             }
 
@@ -802,16 +803,17 @@ final class ModuleFileSet
         $name = $field->definition->name;
         $existing = '$existing'.Str::studly($name);
         $image = $field->definition->type === 'image' ? 'true' : 'false';
+        $conversions = $this->conversionsViewArgument($field);
 
         if ($field->definition->multiple) {
             return '    @foreach ('.$existing.' as $path)
-        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.'])</div>
+        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.$conversions.'])</div>
     @endforeach
 ';
         }
 
         return '    @if ('.$existing.')
-        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => '.$existing.', \'image\' => '.$image.'])</div>
+        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => '.$existing.', \'image\' => '.$image.$conversions.'])</div>
     @endif
 ';
     }
@@ -821,14 +823,15 @@ final class ModuleFileSet
         $name = $field->definition->name;
         $model = '$'.$this->module->variable;
         $image = $field->definition->type === 'image' ? 'true' : 'false';
+        $conversions = $this->conversionsViewArgument($field);
 
         if ($field->definition->multiple) {
             return '@foreach (('.$model.'->'.$name.' ?? []) as $path)
-            @include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.'])
+            @include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.$conversions.'])
         @endforeach';
         }
 
-        return '@include(\'craft.partials.media\', [\'path\' => '.$model.'->'.$name.', \'image\' => '.$image.'])';
+        return '@include(\'craft.partials.media\', [\'path\' => '.$model.'->'.$name.', \'image\' => '.$image.$conversions.'])';
     }
 
     protected function renderTranslatableFormField(ResolvedField $field): string

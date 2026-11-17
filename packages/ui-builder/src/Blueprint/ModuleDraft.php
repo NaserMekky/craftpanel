@@ -200,6 +200,7 @@ final class ModuleDraft
             'unique' => (bool) ($field['unique'] ?? false),
             'translatable' => (bool) ($field['translatable'] ?? false),
             'multiple' => (bool) ($field['multiple'] ?? false),
+            'conversions' => self::normalizeConversions($field['conversions'] ?? []),
             'default' => self::defaultToState($field['default'] ?? null),
             'options' => implode(', ', array_map('strval', (array) ($field['options'] ?? []))),
             'length' => isset($field['length']) ? strval($field['length']) : '',
@@ -256,6 +257,12 @@ final class ModuleDraft
 
         if ((bool) ($state['multiple'] ?? false)) {
             $field['multiple'] = true;
+        }
+
+        $conversions = self::normalizeConversions($state['conversions'] ?? []);
+
+        if ($field['type'] === 'image' && $conversions !== []) {
+            $field['conversions'] = $conversions;
         }
 
         $default = self::defaultFromState($state['default'] ?? '', $field['type']);
@@ -346,6 +353,38 @@ final class ModuleDraft
     }
 
     /**
+     * @return array<string, array<string, int>>
+     */
+    private static function normalizeConversions(mixed $raw): array
+    {
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $conversions = [];
+
+        foreach ($raw as $name => $options) {
+            if (! is_string($name) || ! is_array($options)) {
+                continue;
+            }
+
+            $normalized = [];
+
+            foreach (['width', 'height', 'quality'] as $key) {
+                if (isset($options[$key]) && is_numeric($options[$key])) {
+                    $normalized[$key] = intval($options[$key]);
+                }
+            }
+
+            if ($normalized !== []) {
+                $conversions[$name] = $normalized;
+            }
+        }
+
+        return $conversions;
+    }
+
+    /**
      * @param  array<string, mixed>  $relation
      * @return array<string, mixed>
      */
@@ -427,6 +466,14 @@ final class ModuleDraft
 
         if (boolval($field['multiple'] ?? false)) {
             $normalized['multiple'] = true;
+        }
+
+        if (strval($field['type'] ?? '') === 'image') {
+            $conversions = self::normalizeConversions($field['conversions'] ?? []);
+
+            if ($conversions !== []) {
+                $normalized['conversions'] = $conversions;
+            }
         }
 
         if (array_key_exists('default', $field) && $field['default'] !== null && $field['default'] !== '') {

@@ -132,7 +132,11 @@ runtime dependency.
   for the visual stacks and `string` for the API, required on create and
   nullable on update. Search, sort and filter are disabled for media columns.
   Generated tests use `Storage::fake('public')` and a real 1×1 PNG (no GD
-  needed). Run `php artisan storage:link` after generation.
+  needed). Run `php artisan storage:link` after generation. Add `conversions`
+  to an `image` field (e.g. `thumb: {width: 320, height: 240}`) to generate
+  scaled derivatives with GD on upload; the model exposes `mediaConversions()`,
+  previews prefer `thumb`, replacement/force-delete cleans up the derivatives,
+  and everything is silently skipped when GD is unavailable.
 - **Impersonation** — set `project.impersonation: true` and the
   `livewire`/`blade` stacks generate a support tool: a user picker at
   `craft/impersonation`, session-backed start/stop actions, an amber banner in

@@ -177,7 +177,7 @@ footer p{margin:.4rem 0}
 </tbody>
 </table>
 <blockquote>
-<p>GD and Imagick are not required: media uploads are dependency-free, and the generated tests use a real embedded 1×1 PNG.</p>
+<p>GD and Imagick are not required: media uploads are dependency-free, and the generated tests use a real embedded 1×1 PNG. Optional image conversions use GD when present and are silently skipped otherwise.</p>
 </blockquote>
 <hr>
 <h2 id="3-packages">3. Packages</h2>
@@ -785,6 +785,10 @@ relations:
 <td><code>multiple</code></td>
 <td><code>image</code>/<code>file</code> only</td>
 </tr>
+<tr>
+<td><code>conversions</code></td>
+<td><code>image</code> only — named derivative sizes (see 8.6)</td>
+</tr>
 </tbody>
 </table>
 <h3 id="82-list-keys">8.2 <code>list</code> keys</h3>
@@ -879,6 +883,9 @@ $project-&gt;getTranslations('headline');
   - name: cover
     type: image
     rules: [required, max:2048]
+    conversions:
+      thumb: {width: 320, height: 240}
+      card: {width: 640, quality: 80}
   - name: attachments
     type: file
     multiple: true
@@ -891,6 +898,17 @@ $project-&gt;getTranslations('headline');
 <li>Run <code>php artisan storage:link</code> once after generation.</li>
 <li>In the API only stored path strings are accepted/returned.</li>
 </ul>
+<p><strong>Image conversions (optional).</strong> Add <code>conversions</code> to an <code>image</code> field to
+generate scaled derivatives after every upload. Each entry accepts <code>width</code>,
+<code>height</code>, and <code>quality</code> (1–100); at least one of <code>width</code>/<code>height</code> is required.
+Images are scaled down proportionally and never upscaled. Derivatives are
+written next to the original as <code>photo_thumb.jpg</code>, and the generated preview
+partial prefers <code>thumb</code> before falling back to the original file. Replacing or
+force-deleting a record removes the derivatives along with the original.</p>
+<p>Conversions use GD and are silently skipped when the extension is unavailable,
+so uploads and the generated test suite keep working on servers without GD
+(the file itself is always stored). The UI Builder preserves conversions
+declared in YAML; edit them in the blueprint file.</p>
 <hr>
 <h2 id="9-relations">9. Relations</h2>
 <p>All relations are declared under <code>relations</code>, not as a <code>type: relation</code> field (that field type is rejected by <code>craft:validate</code>).</p>
@@ -1740,7 +1758,7 @@ Yes. Asil is RTL-first, translations are generated for every <code>locales</code
 <p><strong>Does it work with Laravel 13?</strong>
 Yes — the constraints are <code>illuminate ^12|^13</code>. Laravel 14 support is planned as a "Day-One" sprint.</p>
 <p><strong>Are image conversions/thumbnails supported?</strong>
-Not in this version: the original file is stored and displayed directly. Add conversions in <code>@craft:custom</code> or with an external image package.</p>
+Yes. Declare <code>conversions</code> on an <code>image</code> field (<code>thumb: {width: 320, height: 240}</code>) and the generated <code>MediaStore</code> writes the derivatives with GD during upload; the previews prefer <code>thumb</code>. If GD is not installed, conversions are silently skipped and the original file is still stored and displayed.</p>
 <p><strong>Does PRO work without <code>craftpanel/pro</code> in production?</strong>
 Yes. Generated PRO files are plain code and do not reference the package. The E2E suite proves it by running the app's tests with the CraftPanel providers disabled.</p>
 <p><strong>Is there license activation?</strong>

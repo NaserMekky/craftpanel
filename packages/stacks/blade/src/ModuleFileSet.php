@@ -330,24 +330,25 @@ final class ModuleFileSet
         foreach ($mediaFields as $field) {
             $name = $field->definition->name;
             $key = var_export($name, true);
+            $conversions = $this->conversionsStoreArgument($field);
 
             if ($field->definition->multiple) {
                 $lines[] = '        if ($request->hasFile('.$key.')) {';
 
                 if ($update) {
-                    $lines[] = '            MediaStore::deleteMany('.$variable.'->'.$name.');';
+                    $lines[] = '            MediaStore::deleteMany('.$variable.'->'.$name.$conversions.');';
                 }
 
-                $lines[] = '            $data['.$key.'] = MediaStore::storeMany($request->file('.$key.'), '.var_export($directory, true).');';
+                $lines[] = '            $data['.$key.'] = MediaStore::storeMany($request->file('.$key.'), '.var_export($directory, true).$conversions.');';
                 $lines[] = '        }';
             } else {
                 $lines[] = '        if ($request->hasFile('.$key.')) {';
 
                 if ($update) {
-                    $lines[] = '            MediaStore::delete('.$variable.'->'.$name.');';
+                    $lines[] = '            MediaStore::delete('.$variable.'->'.$name.$conversions.');';
                 }
 
-                $lines[] = '            $data['.$key.'] = MediaStore::store($request->file('.$key.'), '.var_export($directory, true).');';
+                $lines[] = '            $data['.$key.'] = MediaStore::store($request->file('.$key.'), '.var_export($directory, true).$conversions.');';
                 $lines[] = '        }';
             }
 
@@ -689,16 +690,17 @@ PHP);
         $name = $field->definition->name;
         $model = '$'.$this->module->variable;
         $image = $field->definition->type === 'image' ? 'true' : 'false';
+        $conversions = $this->conversionsViewArgument($field);
 
         if ($field->definition->multiple) {
             return '    @foreach (('.$model.'?->'.$name.' ?? []) as $path)
-        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.'])</div>
+        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.$conversions.'])</div>
     @endforeach
 ';
         }
 
         return '    @if ('.$model.'?->'.$name.')
-        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => '.$model.'->'.$name.', \'image\' => '.$image.'])</div>
+        <div class="craft-media-current mb-2">@include(\'craft.partials.media\', [\'path\' => '.$model.'->'.$name.', \'image\' => '.$image.$conversions.'])</div>
     @endif
 ';
     }
@@ -708,14 +710,15 @@ PHP);
         $name = $field->definition->name;
         $model = '$'.$this->module->variable;
         $image = $field->definition->type === 'image' ? 'true' : 'false';
+        $conversions = $this->conversionsViewArgument($field);
 
         if ($field->definition->multiple) {
             return '@foreach (('.$model.'->'.$name.' ?? []) as $path)
-            @include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.'])
+            @include(\'craft.partials.media\', [\'path\' => $path, \'image\' => '.$image.$conversions.'])
         @endforeach';
         }
 
-        return '@include(\'craft.partials.media\', [\'path\' => '.$model.'->'.$name.', \'image\' => '.$image.'])';
+        return '@include(\'craft.partials.media\', [\'path\' => '.$model.'->'.$name.', \'image\' => '.$image.$conversions.'])';
     }
 
     protected function renderTranslatableFormField(ResolvedField $field): string
@@ -891,12 +894,13 @@ PHP);
 
         if ($field->type->isMedia()) {
             $image = $field->definition->type === 'image' ? 'true' : 'false';
+            $conversions = $this->conversionsViewArgument($field);
 
             if ($field->definition->multiple) {
-                return '@foreach (('.$model.'->'.$name." ?? []) as \$path)\n                @include('craft.partials.media', ['path' => \$path, 'image' => ".$image."])\n            @endforeach";
+                return '@foreach (('.$model.'->'.$name." ?? []) as \$path)\n                @include('craft.partials.media', ['path' => \$path, 'image' => ".$image.$conversions."])\n            @endforeach";
             }
 
-            return "@include('craft.partials.media', ['path' => ".$model.'->'.$name.", 'image' => ".$image.'])';
+            return "@include('craft.partials.media', ['path' => ".$model.'->'.$name.", 'image' => ".$image.$conversions.'])';
         }
 
         if ($field->translatable) {

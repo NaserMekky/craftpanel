@@ -188,3 +188,83 @@ it('requires a fields list under pivot', function () {
 
     expect($errors)->{0}->toContain("defines 'pivot' without a 'fields' list");
 });
+
+it('accepts image conversions', function () {
+    $module = $this->baseModule('Project', ['fields' => [
+        ['name' => 'cover', 'type' => 'image', 'conversions' => [
+            'thumb' => ['width' => 320, 'height' => 240],
+            'card' => ['width' => 640, 'quality' => 80],
+        ]],
+    ]]);
+
+    expect(craft_validate(['Project' => $module]))->toBe([]);
+});
+
+it('rejects conversions on fields that are not images', function () {
+    $module = $this->baseModule('Project', ['fields' => [
+        ['name' => 'attachment', 'type' => 'file', 'conversions' => [
+            'thumb' => ['width' => 320],
+        ]],
+    ]]);
+
+    expect(craft_validate(['Project' => $module]))
+        ->{0}->toContain('only image fields support them');
+});
+
+it('rejects unknown conversion keys', function () {
+    $module = $this->baseModule('Project', ['fields' => [
+        ['name' => 'cover', 'type' => 'image', 'conversions' => [
+            'thumb' => ['width' => 320, 'crop' => true],
+        ]],
+    ]]);
+
+    expect(craft_validate(['Project' => $module]))
+        ->{0}->toContain('uses unknown keys: crop');
+});
+
+it('requires a positive width or height for conversions', function () {
+    $module = $this->baseModule('Project', ['fields' => [
+        ['name' => 'cover', 'type' => 'image', 'conversions' => [
+            'thumb' => ['quality' => 80],
+        ]],
+    ]]);
+
+    expect(craft_validate(['Project' => $module]))
+        ->{0}->toContain('requires a positive width or height');
+});
+
+it('rejects non-positive conversion dimensions', function () {
+    $module = $this->baseModule('Project', ['fields' => [
+        ['name' => 'cover', 'type' => 'image', 'conversions' => [
+            'thumb' => ['width' => 0],
+        ]],
+    ]]);
+
+    $errors = craft_validate(['Project' => $module]);
+
+    expect(implode("\n", $errors))
+        ->toContain('has a non-positive width')
+        ->toContain('requires a positive width or height');
+});
+
+it('rejects conversion quality outside 1-100', function () {
+    $module = $this->baseModule('Project', ['fields' => [
+        ['name' => 'cover', 'type' => 'image', 'conversions' => [
+            'thumb' => ['width' => 320, 'quality' => 101],
+        ]],
+    ]]);
+
+    expect(craft_validate(['Project' => $module]))
+        ->{0}->toContain('must use a quality between 1 and 100');
+});
+
+it('rejects conversion names that are not snake_case', function () {
+    $module = $this->baseModule('Project', ['fields' => [
+        ['name' => 'cover', 'type' => 'image', 'conversions' => [
+            'thumb-lg' => ['width' => 320],
+        ]],
+    ]]);
+
+    expect(craft_validate(['Project' => $module]))
+        ->{0}->toContain('conversion name [thumb-lg]');
+});

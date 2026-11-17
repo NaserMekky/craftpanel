@@ -23,7 +23,7 @@ final class Validator
     protected const FIELD_KEYS = [
         'name', 'type', 'length', 'precision', 'scale', 'nullable', 'unique',
         'default', 'options', 'rules', 'list', 'form', 'label', 'translatable',
-        'multiple',
+        'multiple', 'conversions',
     ];
 
     /** @var list<string> */
@@ -243,6 +243,82 @@ final class Validator
                 $location("name: {$field->name}"),
                 "field [{$field->name}] only supports multiple on image and file fields.",
             );
+        }
+
+        $this->validateConversions($field, $file, $location, $errors);
+    }
+
+    /**
+     * @param  callable(string): ?int  $location
+     * @param  list<ValidationError>  $errors
+     */
+    protected function validateConversions(
+        FieldDefinition $field,
+        string $file,
+        callable $location,
+        array &$errors,
+    ): void {
+        if ($field->conversions === []) {
+            return;
+        }
+
+        if ($field->type !== 'image') {
+            $errors[] = new ValidationError(
+                $file,
+                $location('conversions:'),
+                "field [{$field->name}] declares conversions but only image fields support them.",
+            );
+
+            return;
+        }
+
+        foreach ($field->conversions as $name => $options) {
+            if (! preg_match('/^[a-z][a-z0-9_]*$/', $name)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location($name.':'),
+                    "conversion name [{$name}] in field [{$field->name}] must be snake_case.",
+                );
+            }
+
+            $unknown = array_diff(array_keys($options), ['width', 'height', 'quality']);
+
+            if ($unknown !== []) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location($name.':'),
+                    "conversion [{$name}] in field [{$field->name}] uses unknown keys: ".implode(', ', $unknown).'.',
+                );
+            }
+
+            $width = $options['width'] ?? 0;
+            $height = $options['height'] ?? 0;
+
+            if ($width <= 0 && $height <= 0) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location($name.':'),
+                    "conversion [{$name}] in field [{$field->name}] requires a positive width or height.",
+                );
+            }
+
+            foreach (['width', 'height'] as $dimension) {
+                if (isset($options[$dimension]) && $options[$dimension] <= 0) {
+                    $errors[] = new ValidationError(
+                        $file,
+                        $location($name.':'),
+                        "conversion [{$name}] in field [{$field->name}] has a non-positive {$dimension}.",
+                    );
+                }
+            }
+
+            if (isset($options['quality']) && ($options['quality'] < 1 || $options['quality'] > 100)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    $location($name.':'),
+                    "conversion [{$name}] in field [{$field->name}] must use a quality between 1 and 100.",
+                );
+            }
         }
     }
 

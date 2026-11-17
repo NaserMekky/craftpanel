@@ -204,7 +204,79 @@ trait BuildsModuleCode
             )),
         ));
 
-        return "\n    /**\n     * Media columns cleaned up when the model is force-deleted.\n     *\n     * @return list<string>\n     */\n    public function mediaFields(): array\n    {\n        return [".$names."];\n    }\n";
+        return "\n    /**\n     * Media columns cleaned up when the model is force-deleted.\n     *\n     * @return list<string>\n     */\n    public function mediaFields(): array\n    {\n        return [".$names."];\n    }\n".$this->mediaConversionsMethod();
+    }
+
+    protected function mediaConversionsMethod(): string
+    {
+        $entries = [];
+
+        foreach ($this->module->fields as $field) {
+            if ($field->definition->conversions === []) {
+                continue;
+            }
+
+            $conversions = [];
+
+            foreach ($field->definition->conversions as $name => $options) {
+                $conversions[] = '                '.var_export($name, true).' => '.$this->intOptionsLiteral($options).',';
+            }
+
+            $entries[] = '            '.var_export($field->definition->name, true)." => [\n"
+                .implode("\n", $conversions)."\n            ],";
+        }
+
+        if ($entries === []) {
+            return '';
+        }
+
+        return "\n    /**\n     * Image conversions applied after each upload.\n     *\n     * @return array<string, array<string, array<string, int>>>\n     */\n    public function mediaConversions(): array\n    {\n        return [\n"
+            .implode("\n", $entries)."\n        ];\n    }\n";
+    }
+
+    /**
+     * @param  array<string, int>  $options
+     */
+    protected function intOptionsLiteral(array $options): string
+    {
+        $pairs = [];
+
+        foreach ($options as $key => $value) {
+            $pairs[] = var_export($key, true).' => '.$value;
+        }
+
+        return '['.implode(', ', $pairs).']';
+    }
+
+    protected function conversionsLiteral(ResolvedField $field): string
+    {
+        $conversions = [];
+
+        foreach ($field->definition->conversions as $name => $options) {
+            $conversions[] = var_export($name, true).' => '.$this->intOptionsLiteral($options);
+        }
+
+        return '['.implode(', ', $conversions).']';
+    }
+
+    /**
+     * A suffix for a Blade include/array literal, e.g. ", 'conversions' => [...]".
+     */
+    protected function conversionsViewArgument(ResolvedField $field): string
+    {
+        return $field->definition->conversions === []
+            ? ''
+            : ", 'conversions' => ".$this->conversionsLiteral($field);
+    }
+
+    /**
+     * A suffix for a MediaStore::store() call, e.g. ", ['thumb' => [...]]".
+     */
+    protected function conversionsStoreArgument(ResolvedField $field): string
+    {
+        return $field->definition->conversions === []
+            ? ''
+            : ', '.$this->conversionsLiteral($field);
     }
 
     /**
