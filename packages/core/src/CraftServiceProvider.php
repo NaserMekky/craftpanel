@@ -25,17 +25,20 @@ class CraftServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if ($this->app->runningInConsole()) {
-            $this->commands([
-                CraftInstallCommand::class,
-                CraftValidateCommand::class,
-                CraftMakeCommand::class,
-                CraftGenerateCommand::class,
-                CraftDiffCommand::class,
-                CraftRollbackCommand::class,
-                CraftStatusCommand::class,
-            ]);
+        // Register commands unconditionally: Livewire's "Save & Generate"
+        // calls Artisan::call() during an HTTP request, where runningInConsole()
+        // is false. commands() is safe to register outside the CLI.
+        $this->commands([
+            CraftInstallCommand::class,
+            CraftValidateCommand::class,
+            CraftMakeCommand::class,
+            CraftGenerateCommand::class,
+            CraftDiffCommand::class,
+            CraftRollbackCommand::class,
+            CraftStatusCommand::class,
+        ]);
 
+        if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__.'/../config/craft.php' => $this->app->configPath('craft.php'),
             ], 'craft-config');
