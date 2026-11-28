@@ -268,3 +268,68 @@ it('rejects conversion names that are not snake_case', function () {
     expect(craft_validate(['Project' => $module]))
         ->{0}->toContain('conversion name [thumb-lg]');
 });
+
+it('accepts navigation icons and parent groups', function () {
+    $module = $this->baseModule('Project', ['navigation' => [
+        'parent' => 'Work',
+        'parent_icon' => 'briefcase',
+        'icon' => 'folder',
+        'order' => 3,
+    ]]);
+
+    expect(craft_validate(['Project' => $module]))->toBe([]);
+});
+
+it('rejects unknown navigation icons', function () {
+    $module = $this->baseModule('Project', ['navigation' => ['icon' => 'not-an-icon']]);
+
+    expect(craft_validate(['Project' => $module]))
+        ->{0}->toContain('navigation icon [not-an-icon] in module [Project] is unknown');
+});
+
+it('rejects unknown navigation keys', function () {
+    $module = $this->baseModule('Project', ['navigation' => ['colour' => 'red']]);
+
+    expect(craft_validate(['Project' => $module]))
+        ->{0}->toContain('navigation key [colour] in module [Project] is not supported');
+});
+
+it('rejects a non-numeric navigation order', function () {
+    $module = $this->baseModule('Project', ['navigation' => ['order' => 'first']]);
+
+    expect(craft_validate(['Project' => $module]))
+        ->{0}->toContain('navigation order in module [Project] must be a number');
+});
+
+it('accepts quickCreate on a belongsTo relation', function () {
+    $errors = craft_validate([
+        'Project' => $this->baseModule('Project', ['relations' => [
+            ['type' => 'belongsTo', 'related' => 'Client', 'display' => 'title', 'quickCreate' => true],
+        ]]),
+        'Client' => $this->baseModule('Client'),
+    ]);
+
+    expect($errors)->toBe([]);
+});
+
+it('rejects quickCreate on relations other than belongsTo', function () {
+    $errors = craft_validate([
+        'Project' => $this->baseModule('Project', ['relations' => [
+            ['type' => 'hasMany', 'related' => 'Task', 'quickCreate' => true],
+        ]]),
+        'Task' => $this->baseModule('Task'),
+    ]);
+
+    expect(implode("\n", $errors))->toContain('quickCreate is only supported on belongsTo relations');
+});
+
+it('requires the create permission on a quickCreate target', function () {
+    $errors = craft_validate([
+        'Project' => $this->baseModule('Project', ['relations' => [
+            ['type' => 'belongsTo', 'related' => 'Client', 'display' => 'name', 'quickCreate' => true],
+        ]]),
+        'Client' => $this->baseModule('Client', ['permissions' => ['view']]),
+    ]);
+
+    expect(implode("\n", $errors))->toContain("needs the 'create' permission on module [Client]");
+});

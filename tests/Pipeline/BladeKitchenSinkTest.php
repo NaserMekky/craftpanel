@@ -213,6 +213,17 @@ it('renders classic Blade views on the theme layout contract', function () {
         ->and($edit)->toContain("@include('craft.clients.form', ['client' => \$client])");
 });
 
+it('renders grouped icon navigation on the Blade stack', function () {
+    $navigation = blade_file('resources/views/craft/navigation.blade.php');
+
+    expect($navigation)
+        ->toContain('craft-nav-group')
+        ->toContain('data-craft-nav-toggle')
+        ->toContain("{{ 'Work' }}")
+        ->toContain('craft-nav-link-child')
+        ->toContain('<svg class="craft-icon');
+});
+
 it('renders read-only panels for reverse relations on the show page', function () {
     $controller = blade_file('app/Http/Controllers/ProjectController.php');
     $show = blade_file('resources/views/craft/projects/show.blade.php');

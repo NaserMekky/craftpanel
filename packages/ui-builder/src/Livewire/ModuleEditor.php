@@ -7,6 +7,7 @@ use CraftPanel\Builder\Blueprint\ModuleDraft;
 use CraftPanel\Builder\Blueprint\YamlWriter;
 use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Fields\FieldRegistry;
+use CraftPanel\Support\Icons;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Attributes\Layout;
@@ -23,6 +24,8 @@ class ModuleEditor extends Component
     public string $flash = '';
 
     public string $output = '';
+
+    public string $newParent = '';
 
     /** @var list<string> */
     public array $blueprintErrors = [];
@@ -44,6 +47,20 @@ class ModuleEditor extends Component
         if ($value && ! in_array('restore', $this->module['permissions'], true)) {
             $this->module['permissions'][] = 'restore';
         }
+    }
+
+    public function useNewParent(): void
+    {
+        $parent = trim($this->newParent);
+
+        if ($parent === '') {
+            $this->addError('newParent', 'Enter a parent group name.');
+
+            return;
+        }
+
+        $this->module['navigation']['parent'] = $parent;
+        $this->newParent = '';
     }
 
     public function addField(): void
@@ -93,6 +110,7 @@ class ModuleEditor extends Component
             'display' => '',
             'name' => '',
             'foreignKey' => '',
+            'quickCreate' => false,
             'through' => '',
             'onDelete' => '',
             'pivot' => [],
@@ -175,9 +193,26 @@ class ModuleEditor extends Component
             static fn (string $type): bool => $type !== 'relation',
         ));
 
+        $parents = [];
+
+        foreach ($repository->modules() as $name => $blueprint) {
+            $parents[] = $name;
+            $navigation = is_array($blueprint['navigation'] ?? null) ? $blueprint['navigation'] : [];
+            $parent = strval($navigation['parent'] ?? $navigation['group'] ?? '');
+
+            if ($parent !== '') {
+                $parents[] = $parent;
+            }
+        }
+
+        $parents = array_values(array_unique($parents));
+        sort($parents);
+
         return view('craft-builder::module-editor', [
             'locales' => $locales,
             'types' => $types,
+            'icons' => Icons::names(),
+            'parents' => $parents,
             'permissions' => ModuleDraft::PERMISSIONS,
             'relationTypes' => RelationDefinition::TYPES,
             'modules' => array_keys($repository->modules()),

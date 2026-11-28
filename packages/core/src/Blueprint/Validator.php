@@ -9,6 +9,7 @@ use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Definitions\ReportDefinition;
 use CraftPanel\Definitions\SettingDefinition;
 use CraftPanel\Fields\FieldRegistry;
+use CraftPanel\Support\Icons;
 use Illuminate\Support\Str;
 
 final class Validator
@@ -35,7 +36,11 @@ final class Validator
     /** @var list<string> */
     protected const RELATION_KEYS = [
         'type', 'related', 'field', 'foreignKey', 'display', 'name', 'pivot', 'onDelete', 'nullable',
+        'quickCreate',
     ];
+
+    /** @var list<string> */
+    protected const NAVIGATION_KEYS = ['parent', 'group', 'icon', 'parent_icon', 'order'];
 
     protected const PERMISSIONS = ['view', 'create', 'update', 'delete', 'restore', 'forceDelete'];
 
@@ -120,6 +125,50 @@ final class Validator
 
         foreach ($module->relations as $relation) {
             $this->validateRelation($relation, $module, $modules, $file, $seenRelations, $errors);
+        }
+
+        $this->validateNavigation($module, $file, $errors);
+    }
+
+    /**
+     * @param  list<ValidationError>  $errors
+     */
+    protected function validateNavigation(ModuleDefinition $module, string $file, array &$errors): void
+    {
+        $navigation = $module->navigation ?? [];
+
+        if ($navigation === []) {
+            return;
+        }
+
+        foreach (array_keys($navigation) as $key) {
+            if (! in_array($key, self::NAVIGATION_KEYS, true)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    LineFinder::find($file, "{$key}:"),
+                    "navigation key [{$key}] in module [{$module->module}] is not supported.",
+                );
+            }
+        }
+
+        foreach (['icon', 'parent_icon'] as $key) {
+            $icon = strval($navigation[$key] ?? '');
+
+            if ($icon !== '' && ! Icons::has($icon)) {
+                $errors[] = new ValidationError(
+                    $file,
+                    LineFinder::find($file, "{$key}:"),
+                    "navigation {$key} [{$icon}] in module [{$module->module}] is unknown; use: ".implode(', ', Icons::names()).'.',
+                );
+            }
+        }
+
+        if (isset($navigation['order']) && ! is_numeric($navigation['order'])) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'order:'),
+                "navigation order in module [{$module->module}] must be a number.",
+            );
         }
     }
 
@@ -440,6 +489,22 @@ final class Validator
         }
 
         $related = $modules[$relatedKey];
+
+        if ($relation->quickCreate && $relation->type !== 'belongsTo') {
+            $errors[] = new ValidationError(
+                $file,
+                $location('quickCreate:'),
+                "quickCreate is only supported on belongsTo relations (relation [{$key}] in [{$module->module}]).",
+            );
+        }
+
+        if ($relation->quickCreate && ! in_array('create', $related->permissions, true)) {
+            $errors[] = new ValidationError(
+                $file,
+                $location('quickCreate:'),
+                "quickCreate on [{$key}] needs the 'create' permission on module [{$related->module}].",
+            );
+        }
 
         if (in_array($relation->type, ['belongsTo', 'belongsToMany', 'morphToMany', 'morphedByMany'], true) && $relation->display !== null) {
             $displayFields = array_map(

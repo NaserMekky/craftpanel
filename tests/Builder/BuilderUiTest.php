@@ -302,6 +302,57 @@ it('adds the restore permission when soft deletes are enabled', function () {
         ->and($raw['permissions'])->toContain('restore');
 });
 
+it('saves navigation icons and parent groups', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->assertSet('module.navigation.parent', '')
+        ->set('module.navigation.parent', 'Work')
+        ->set('module.navigation.icon', 'folder')
+        ->set('module.navigation.parent_icon', 'briefcase')
+        ->set('module.navigation.order', '3')
+        ->call('save')
+        ->assertSet('blueprintErrors', []);
+
+    $raw = Yaml::parseFile(base_path('craft/modules/project.yaml'));
+
+    expect($raw['navigation'])->toBe([
+        'parent' => 'Work',
+        'icon' => 'folder',
+        'parent_icon' => 'briefcase',
+        'order' => 3,
+    ]);
+});
+
+it('creates a new parent group from the editor', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->set('module.navigation.parent', '__new')
+        ->set('newParent', 'Workspace')
+        ->call('useNewParent')
+        ->assertSet('module.navigation.parent', 'Workspace')
+        ->call('save')
+        ->assertSet('blueprintErrors', []);
+
+    expect(Yaml::parseFile(base_path('craft/modules/project.yaml'))['navigation']['parent'])->toBe('Workspace');
+});
+
+it('round-trips quickCreate on a belongsTo relation', function () {
+    Livewire::test(ModuleEditor::class, ['name' => 'project'])
+        ->call('addRelation')
+        ->set('module.relations.0.type', 'belongsTo')
+        ->set('module.relations.0.related', 'Tag')
+        ->set('module.relations.0.display', 'name')
+        ->set('module.relations.0.quickCreate', true)
+        ->call('save')
+        ->assertSet('blueprintErrors', []);
+
+    $raw = Yaml::parseFile(base_path('craft/modules/project.yaml'));
+
+    expect($raw['relations'][0])->toMatchArray([
+        'type' => 'belongsTo',
+        'related' => 'Tag',
+        'quickCreate' => true,
+    ]);
+});
+
 it('deletes a module blueprint from the dashboard', function () {
     Livewire::test(Modules::class)
         ->call('delete', 'Tag')

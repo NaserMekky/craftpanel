@@ -117,6 +117,65 @@
 
             <section class="card">
                 <div class="card-head">
+                    <h2>Navigation</h2>
+                    <span class="muted">Icons and parent/child sidebar groups</span>
+                </div>
+                <div class="card-body">
+                    <div class="field-grid">
+                        <div class="field">
+                            <label>Parent group</label>
+                            <select class="select" wire:model.live="module.navigation.parent">
+                                <option value="">Top level</option>
+                                @foreach ($parents as $parent)
+                                    <option value="{{ $parent }}">{{ $parent }}</option>
+                                @endforeach
+                                @if (! in_array(($module['navigation']['parent'] ?? ''), $parents, true) && ($module['navigation']['parent'] ?? '') !== '')
+                                    <option value="{{ $module['navigation']['parent'] }}">{{ $module['navigation']['parent'] }}</option>
+                                @endif
+                                <option value="__new">New parent…</option>
+                            </select>
+                        </div>
+
+                        @if (($module['navigation']['parent'] ?? '') === '__new')
+                            <div class="field">
+                                <label>New parent name</label>
+                                <div style="display: flex; gap: .5rem;">
+                                    <input class="input" type="text" wire:model="newParent" placeholder="e.g. Work">
+                                    <button type="button" class="btn" wire:click="useNewParent">Use</button>
+                                </div>
+                            </div>
+                        @endif
+
+                        <div class="field">
+                            <label>Module icon</label>
+                            <select class="select" wire:model="module.navigation.icon">
+                                <option value="">Default (folder)</option>
+                                @foreach ($icons as $icon)
+                                    <option value="{{ $icon }}">{{ $icon }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label>Parent icon</label>
+                            <select class="select" wire:model="module.navigation.parent_icon">
+                                <option value="">Default (folder)</option>
+                                @foreach ($icons as $icon)
+                                    <option value="{{ $icon }}">{{ $icon }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label>Order</label>
+                            <input class="input" type="number" wire:model="module.navigation.order" placeholder="10">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
                     <h2>Fields</h2>
                     <span class="muted">{{ count($module['fields']) }} column(s)</span>
                 </div>
@@ -312,6 +371,18 @@
                                         <label>Foreign key (optional)</label>
                                         <input class="input" type="text" wire:model="module.relations.{{ $index }}.foreignKey" placeholder="client_id">
                                     </div>
+
+                                    @if ($relation['type'] === 'belongsTo')
+                                        <div class="field">
+                                            <label>Quick add</label>
+                                            <div class="checks" style="margin-top: 0;">
+                                                <label>
+                                                    <input type="checkbox" wire:model="module.relations.{{ $index }}.quickCreate">
+                                                    Show a + button to create the related record
+                                                </label>
+                                            </div>
+                                        </div>
+                                    @endif
                                 @endif
 
                                 @if (in_array($relation['type'], ['morphTo', 'morphOne', 'morphMany', 'morphToMany', 'morphedByMany'], true))

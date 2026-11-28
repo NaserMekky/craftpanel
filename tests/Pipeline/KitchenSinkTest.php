@@ -493,7 +493,13 @@ it('bakes navigation links for every module', function () {
         ->toContain('craft-nav-link')
         ->toContain('craft-nav-link-active')
         ->toContain('aria-current="page"')
-        ->toContain("request()->routeIs('craft.clients.*')");
+        ->toContain("request()->routeIs('craft.clients.*')")
+        ->toContain('craft-nav-group')
+        ->toContain('data-craft-nav-toggle')
+        ->toContain("{{ 'Work' }}")
+        ->toContain('craft-nav-link-child')
+        ->toContain("request()->routeIs('craft.projects.*', 'craft.tasks.*', 'craft.tags.*')")
+        ->toContain('<svg class="craft-icon');
 });
 
 it('exposes theme-contract hooks in generated views', function () {

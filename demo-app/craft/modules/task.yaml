@@ -1,5 +1,9 @@
 schema: 1
 module: Task
+navigation:
+  parent: Work
+  icon: check
+  order: 2
 permissions: [view, create, update, delete]
 fields:
   - name: title

@@ -1,5 +1,10 @@
 schema: 1
 module: Project
+navigation:
+  parent: Work
+  parent_icon: briefcase
+  icon: folder
+  order: 1
 softDeletes: true
 permissions: [view, create, update, delete, restore]
 fields:

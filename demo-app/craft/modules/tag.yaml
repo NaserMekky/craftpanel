@@ -1,5 +1,9 @@
 schema: 1
 module: Tag
+navigation:
+  parent: Work
+  icon: tag
+  order: 3
 permissions: [view, create, update, delete]
 fields:
   - name: name

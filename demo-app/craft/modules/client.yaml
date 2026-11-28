@@ -1,5 +1,10 @@
 schema: 1
 module: Client
+navigation:
+  parent: People
+  parent_icon: users
+  icon: users
+  order: 1
 softDeletes: true
 permissions: [view, create, update, delete, restore]
 fields:

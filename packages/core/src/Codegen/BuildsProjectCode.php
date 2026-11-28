@@ -3,6 +3,7 @@
 namespace CraftPanel\Codegen;
 
 use CraftPanel\Plan\FileOperation;
+use CraftPanel\Support\Icons;
 use Illuminate\Support\Str;
 
 /**
@@ -149,55 +150,145 @@ trait BuildsProjectCode
      */
     protected function navigationData(): array
     {
-        $links = [];
+        $flat = [];
+        $groups = [];
+        $moduleKeys = [];
 
         foreach ($this->modules as $module) {
             $pluralSnake = Str::snake(Str::pluralStudly($module->module));
+            $moduleKeys[strtolower($module->module)] = $pluralSnake;
+            $moduleKeys[strtolower($pluralSnake)] = $pluralSnake;
 
-            $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
+            $navigation = $module->navigation ?? [];
+            $parent = trim(strval($navigation['parent'] ?? $navigation['group'] ?? ''));
+            $icon = strval($navigation['icon'] ?? '');
+            $order = isset($navigation['order']) && is_numeric($navigation['order'])
+                ? (float) $navigation['order']
+                : 1000.0;
+
+            $item = [
                 'pluralSnake' => $pluralSnake,
                 'label' => "{{ __('craft/{$pluralSnake}.title') }}",
-            ]);
+                'icon' => Icons::has($icon) ? $icon : 'folder',
+                'extraClass' => '',
+                'order' => $order,
+                'parent' => $parent,
+                'parentIcon' => strval($navigation['parent_icon'] ?? ''),
+            ];
+
+            if ($parent === '') {
+                $flat[] = $item;
+            } else {
+                $groups[$parent][] = $item;
+            }
         }
 
-        if ($this->config->reports !== []) {
-            $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
-                'pluralSnake' => 'reports',
-                'label' => "{{ __('craft/reports.title') }}",
+        $usort = static function (array &$items): void {
+            usort($items, static function (array $left, array $right): int {
+                return [$left['order'], $left['pluralSnake']] <=> [$right['order'], $right['pluralSnake']];
+            });
+        };
+
+        $usort($flat);
+
+        $entries = [];
+
+        foreach ($flat as $item) {
+            $entries[] = [
+                'render' => $this->navLink($item),
+                'order' => $item['order'],
+                'pluralSnake' => $item['pluralSnake'],
+            ];
+        }
+
+        foreach ($groups as $parent => $children) {
+            $usort($children);
+
+            $patterns = array_map(
+                static fn (array $child): string => 'craft.'.$child['pluralSnake'].'.*',
+                $children,
+            );
+
+            $first = $children[0];
+            $parentKey = strtolower(strval($parent));
+            $parentIcon = strval($first['parentIcon']);
+            $routeIs = 'request()->routeIs('.implode(', ', array_map(
+                static fn (string $pattern): string => var_export($pattern, true),
+                $patterns,
+            )).')';
+
+            if ($parentIcon === '' && isset($moduleKeys[$parentKey])) {
+                $parentIcon = 'folder';
+            }
+
+            $rendered = $this->renderer->renderSub($this->stubPath.'/nav-group.stub', [
+                'label' => isset($moduleKeys[$parentKey])
+                    ? "{{ __('craft/{$moduleKeys[$parentKey]}.title') }}"
+                    : '{{ '.var_export(strval($parent), true).' }}',
+                'parentIcon' => Icons::svg(Icons::has($parentIcon) ? $parentIcon : 'folder'),
+                'open' => '{{ '.$routeIs.' }}',
+                'groupClass' => '{{ '.$routeIs." ? 'craft-nav-group-open' : '' }}",
+                'links' => implode("\n", array_map(
+                    fn (array $child): string => $this->navLink(array_merge($child, [
+                        'extraClass' => 'craft-nav-link-child',
+                    ])),
+                    $children,
+                )),
             ]);
+
+            $entries[] = [
+                'render' => $rendered,
+                'order' => min(array_column($children, 'order')),
+                'pluralSnake' => strtolower(strval($parent)),
+            ];
+        }
+
+        $usort($entries);
+
+        $links = array_column($entries, 'render');
+
+        $special = [];
+
+        if ($this->config->reports !== []) {
+            $special[] = ['pluralSnake' => 'reports', 'label' => "{{ __('craft/reports.title') }}", 'icon' => 'chart'];
         }
 
         if ($this->config->settings !== []) {
-            $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
-                'pluralSnake' => 'settings',
-                'label' => "{{ __('craft/settings.title') }}",
-            ]);
+            $special[] = ['pluralSnake' => 'settings', 'label' => "{{ __('craft/settings.title') }}", 'icon' => 'cog'];
         }
 
         if ($this->config->activityLog) {
-            $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
-                'pluralSnake' => 'activity',
-                'label' => "{{ __('craft/activity.title') }}",
-            ]);
+            $special[] = ['pluralSnake' => 'activity', 'label' => "{{ __('craft/activity.title') }}", 'icon' => 'shield'];
         }
 
         if ($this->config->calendar !== []) {
-            $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
-                'pluralSnake' => 'calendar',
-                'label' => "{{ __('craft/calendar.title') }}",
-            ]);
+            $special[] = ['pluralSnake' => 'calendar', 'label' => "{{ __('craft/calendar.title') }}", 'icon' => 'calendar'];
         }
 
         if ($this->config->impersonation) {
-            $links[] = $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
-                'pluralSnake' => 'impersonation',
-                'label' => "{{ __('craft/impersonation.title') }}",
-            ]);
+            $special[] = ['pluralSnake' => 'impersonation', 'label' => "{{ __('craft/impersonation.title') }}", 'icon' => 'users'];
+        }
+
+        foreach ($special as $item) {
+            $links[] = $this->navLink(array_merge($item, ['extraClass' => '']));
         }
 
         return [
             'navLinks' => implode("\n", $links),
         ];
+    }
+
+    /**
+     * @param  array{pluralSnake: string, label: string, icon: string, extraClass?: string}  $item
+     */
+    protected function navLink(array $item): string
+    {
+        return $this->renderer->renderSub($this->stubPath.'/nav-link.stub', [
+            'pluralSnake' => $item['pluralSnake'],
+            'label' => $item['label'],
+            'icon' => Icons::svg($item['icon']),
+            'extraClass' => $item['extraClass'] ?? '',
+        ]);
     }
 
     // ── Global translations ────────────────────────────────────────────────

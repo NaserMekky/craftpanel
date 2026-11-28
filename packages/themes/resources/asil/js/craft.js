@@ -50,6 +50,23 @@
     // mobile drawer open on top of the next page.
     window.addEventListener('pageshow', () => setSidebarOpen(false));
 
+    // Parent/child navigation: the first render comes from Blade (so the
+    // active group is open without JS), then clicks toggle it locally.
+    document.querySelectorAll('[data-craft-nav-toggle]').forEach((toggle) => {
+        const group = toggle.closest('[data-craft-nav-group]');
+
+        const setOpen = (open) => {
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            group?.classList.toggle('craft-nav-group-open', open);
+        };
+
+        setOpen(toggle.getAttribute('aria-expanded') === 'true');
+
+        toggle.addEventListener('click', () => {
+            setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+        });
+    });
+
     document.querySelectorAll('[data-craft-flash]').forEach((flash) => {
         let timer;
 

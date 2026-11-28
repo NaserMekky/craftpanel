@@ -61,7 +61,7 @@ final class ModuleDraft
                 fn (array $relation): array => self::relationToState($relation),
                 array_values(array_filter((array) ($raw['relations'] ?? []), 'is_array')),
             ),
-            'navigation' => is_array($raw['navigation'] ?? null) ? $raw['navigation'] : [],
+            'navigation' => self::navigationToState($raw['navigation'] ?? []),
         ];
     }
 
@@ -151,8 +151,10 @@ final class ModuleDraft
 
         $normalized['permissions'] = $permissions;
 
-        if (isset($raw['navigation']) && is_array($raw['navigation']) && $raw['navigation'] !== []) {
-            $normalized['navigation'] = $raw['navigation'];
+        $navigation = self::normalizeNavigation($raw['navigation'] ?? []);
+
+        if ($navigation !== []) {
+            $normalized['navigation'] = $navigation;
         }
 
         $normalized['fields'] = array_map(
@@ -385,6 +387,52 @@ final class ModuleDraft
     }
 
     /**
+     * @param  mixed  $raw
+     * @return array{parent: string, icon: string, parent_icon: string, order: string}
+     */
+    private static function navigationToState(mixed $raw): array
+    {
+        $navigation = is_array($raw) ? $raw : [];
+
+        return [
+            'parent' => strval($navigation['parent'] ?? $navigation['group'] ?? ''),
+            'icon' => strval($navigation['icon'] ?? ''),
+            'parent_icon' => strval($navigation['parent_icon'] ?? ''),
+            'order' => isset($navigation['order']) ? strval($navigation['order']) : '',
+        ];
+    }
+
+    /**
+     * @param  mixed  $raw
+     * @return array<string, mixed>
+     */
+    private static function normalizeNavigation(mixed $raw): array
+    {
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $state = self::navigationToState($raw);
+        $normalized = [];
+
+        foreach (['parent', 'icon', 'parent_icon'] as $key) {
+            $value = trim($state[$key]);
+
+            if ($value !== '') {
+                $normalized[$key] = $value;
+            }
+        }
+
+        $order = trim($state['order']);
+
+        if ($order !== '' && is_numeric($order)) {
+            $normalized['order'] = str_contains($order, '.') ? (float) $order : intval($order);
+        }
+
+        return $normalized;
+    }
+
+    /**
      * @param  array<string, mixed>  $relation
      * @return array<string, mixed>
      */
@@ -398,6 +446,7 @@ final class ModuleDraft
             'display' => strval($relation['display'] ?? ''),
             'name' => strval($relation['name'] ?? ''),
             'foreignKey' => strval($relation['foreignKey'] ?? ''),
+            'quickCreate' => (bool) ($relation['quickCreate'] ?? false),
             'through' => strval($relation['through'] ?? ''),
             'onDelete' => strval($relation['onDelete'] ?? ''),
             'pivot' => array_map(
@@ -420,6 +469,7 @@ final class ModuleDraft
             'type' => strval($state['type'] ?? ''),
             'related' => strval($state['related'] ?? ''),
             'display' => strval($state['display'] ?? ''),
+            'quickCreate' => (bool) ($state['quickCreate'] ?? false),
             'name' => strval($state['name'] ?? ''),
             'foreignKey' => strval($state['foreignKey'] ?? ''),
             'through' => strval($state['through'] ?? ''),
@@ -567,6 +617,10 @@ final class ModuleDraft
             if ($value !== '') {
                 $normalized[$key] = $value;
             }
+        }
+
+        if ($type === 'belongsTo' && boolval($relation['quickCreate'] ?? false)) {
+            $normalized['quickCreate'] = true;
         }
 
         $pivotFields = array_values(array_filter(

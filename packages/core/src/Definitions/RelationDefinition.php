@@ -24,6 +24,7 @@ final class RelationDefinition
         public readonly ?string $onDelete = null,
         public readonly ?string $through = null,
         public readonly ?bool $nullable = null,
+        public readonly bool $quickCreate = false,
     ) {}
 
     /**
@@ -42,6 +43,7 @@ final class RelationDefinition
             onDelete: $raw['onDelete'] ?? null,
             through: isset($raw['through']) ? strval($raw['through']) : null,
             nullable: isset($raw['nullable']) ? boolval($raw['nullable']) : null,
+            quickCreate: boolval($raw['quickCreate'] ?? false),
         );
     }
 }
