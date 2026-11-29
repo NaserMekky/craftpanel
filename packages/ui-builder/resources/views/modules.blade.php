@@ -10,10 +10,10 @@
 
         <div class="toolbar">
             <button type="button" class="btn" wire:click="validateBlueprints" wire:loading.attr="disabled">
-                Validate
+                <i class="fa-solid fa-check-to-slot"></i> Validate
             </button>
             <button type="button" class="btn btn-primary" wire:click="generate" wire:loading.attr="disabled">
-                Generate panel
+                <i class="fa-solid fa-bolt"></i> Generate panel
             </button>
             <button
                 type="button"
@@ -22,7 +22,7 @@
                 wire:confirm="Rebuild Craft tables from the blueprints? Common rows are preserved."
                 wire:loading.attr="disabled"
             >
-                Sync database
+                <i class="fa-solid fa-database"></i> Sync database
             </button>
         </div>
     </div>
@@ -65,7 +65,7 @@
 
                         <div class="actions">
                             <a class="btn btn-sm" href="{{ route('craft-builder.modules.edit', \Illuminate\Support\Str::snake($key)) }}">
-                                Edit
+                                <i class="fa-solid fa-pen"></i> Edit
                             </a>
                             <button
                                 type="button"
@@ -73,7 +73,7 @@
                                 wire:click="delete('{{ $key }}')"
                                 wire:confirm="Delete the {{ $key }} blueprint, generated files, sidebar link, permissions and database table?"
                             >
-                                Delete
+                                <i class="fa-solid fa-trash"></i> Delete
                             </button>
                         </div>
                     </div>
@@ -104,7 +104,7 @@
                                 <span class="error">{{ $message }}</span>
                             @enderror
                         </div>
-                        <button type="submit" class="btn btn-primary">Create</button>
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Create</button>
                     </form>
                     <p class="hint">
                         Creates <code>craft/modules/{module}.yaml</code> with one starter field, then opens the editor.

@@ -191,7 +191,9 @@ runtime dependency.
   round-trips every relation type plus `through`, `unique`, `help`,
   `placeholder`, `rows` and module `navigation`, and renaming a module moves
   its YAML file. It is disabled outside the `local` environment unless
-  `CRAFT_BUILDER_ENABLED=true`.
+  `CRAFT_BUILDER_ENABLED=true`. The builder chrome now ships a locally served
+  Font Awesome Free subset (no CDN/npm); generated panels still use the
+  dependency-free inline SVG set.
 - **Form hints** — `form.placeholder`, `form.help` and `form.rows` are
   generated on text inputs, textareas and translatable controls.
 - **Safe regeneration** — generated/hybrid/user file classification, custom

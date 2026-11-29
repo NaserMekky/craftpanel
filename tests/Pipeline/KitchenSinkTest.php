@@ -499,6 +499,8 @@ it('bakes navigation links for every module', function () {
         ->toContain("{{ 'Work' }}")
         ->toContain('craft-nav-link-child')
         ->toContain("request()->routeIs('craft.projects.*', 'craft.tasks.*', 'craft.tags.*')")
+        ->toContain("aria-expanded=\"{{ request()->routeIs('craft.clients.*') ? 'true' : 'false' }}\"")
+        ->not->toContain('craft-nav-group-links mt-1 flex flex-col')
         ->toContain('<svg class="craft-icon');
 });
 

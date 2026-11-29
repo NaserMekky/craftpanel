@@ -579,7 +579,9 @@ group name is accepted; when two modules share a parent, the first module's
 <code>parent_icon</code> is used. Without a parent the module is a top-level link. Icons
 come from the built-in, dependency-free <code>CraftPanel\Support\Icons</code> set (the UI
 Builder lists the available names), and <code>order</code> controls sorting inside the
-group.</p>
+group. The generated toggle emits <code>aria-expanded="true|false"</code> and the CSS
+(theme <code>craft-*</code> hooks) owns visibility, so a parent group is only open on its
+active route or after an explicit click.</p>
 <p>Create and edit screens use the module's singular <code>label</code> when present:</p>
 <pre><code class="language-yaml">label: {en: governorate, ar: محافظة}
 </code></pre>
@@ -1497,6 +1499,7 @@ php artisan craft:ui --serve
 <li><strong>Local only</strong> by default (<code>local</code>), toggled with <code>CRAFT_BUILDER_ENABLED</code>.</li>
 <li>No hidden state: <code>craft/modules/*.yaml</code> remains the only source of truth.</li>
 <li>Preserves unknown project keys (including <code>pro</code>) when saving.</li>
+<li>The builder chrome uses a <strong>locally bundled Font Awesome Free</strong> subset (served from the package, no CDN or npm step). Generated panels are unaffected and keep the dependency-free inline SVG icons. The bundled license/attribution lives in <code>packages/ui-builder/resources/fontawesome/LICENSE.txt</code>.</li>
 <li>Add auth middleware in <code>config/craft-builder.php</code> before exposing it on a network.</li>
 </ul>
 <hr>

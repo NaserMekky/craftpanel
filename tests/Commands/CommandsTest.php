@@ -578,8 +578,12 @@ JS);
 
     $this->artisan('craft:install')->assertExitCode(0);
 
+    $js = (string) file_get_contents(base_path('resources/js/craft.js'));
+
     expect(is_file(base_path('resources/js/craft.js')))->toBeTrue()
-        ->and(file_get_contents(base_path('resources/js/craft.js')))->toContain('craft:ready');
+        ->and($js)->toContain('craft:ready')
+        ->and($js)->toContain("event.target.closest?.('[data-craft-quick-open]')")
+        ->and($js)->toContain("initial === 'true' || initial === '1'");
 
     $vite = (string) file_get_contents(base_path('vite.config.js'));
 

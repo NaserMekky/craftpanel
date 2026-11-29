@@ -578,7 +578,7 @@ relations:
 يمكن استخدام أي اسم نصي للمجموعة، وعند تشارك أكثر من موديول في المجموعة نفسها
 يُستخدم <code>parent_icon</code> الخاص بالموديول الأول. بدون <code>parent</code> يظهر الموديول كرابط
 مستقل. الأيقونات من مجموعة <code>CraftPanel\Support\Icons</code> المدمجة دون أي تبعية
-خارجية (ويعرضها UI Builder)، و<code>order</code> يضبط الترتيب داخل المجموعة.</p>
+خارجية (ويعرضها UI Builder)، و<code>order</code> يضبط الترتيب داخل المجموعة. يُصدر زر المجموعة الآن <code>aria-expanded="true|false"</code> صريحًا، والظهور مسؤولية CSS عبر hooks الثيم (<code>craft-*</code>)، فلا تُفتح المجموعة إلا في صفحتها النشطة أو بعد نقرة صريحة.</p>
 <p>تستخدم شاشتا الإضافة والتعديل قيمة <code>label</code> المفردة عند وجودها:</p>
 <pre><code class="language-yaml">label: {en: governorate, ar: محافظة}
 </code></pre>
@@ -1495,6 +1495,7 @@ php artisan craft:ui --serve
 <li><strong>محلي فقط</strong> افتراضيًا (<code>local</code>)، ويُفعَّل/يُعطَّل عبر <code>CRAFT_BUILDER_ENABLED</code>.</li>
 <li>لا يخزّن حالة في مكان آخر: <code>craft/modules/*.yaml</code> هو المصدر الوحيد.</li>
 <li>يحافظ على مفاتيح المشروع غير المعروفة (بما فيها <code>pro</code>) عند الحفظ.</li>
+<li>واجهة المحرر نفسها تستخدم نسخة <strong>محلية من Font Awesome Free</strong> تُقدَّم من الحزمة (بدون CDN وبدون خطوة npm). اللوحة المولّدة لا تتأثر وتستمر في استخدام أيقونات SVG المدمجة بدون تبعيات. الترخيص والإسناد في <code>packages/ui-builder/resources/fontawesome/LICENSE.txt</code>.</li>
 <li>قبل فتحه على الشبكة أضف middleware مصادقة في <code>config/craft-builder.php</code>.</li>
 </ul>
 <hr>

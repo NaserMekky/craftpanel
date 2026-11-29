@@ -60,7 +60,9 @@
             group?.classList.toggle('craft-nav-group-open', open);
         };
 
-        setOpen(toggle.getAttribute('aria-expanded') === 'true');
+        // Older generated views echoed a boolean (1 / empty); accept those too.
+        const initial = toggle.getAttribute('aria-expanded');
+        setOpen(initial === 'true' || initial === '1' || group?.classList.contains('craft-nav-group-open') === true);
 
         toggle.addEventListener('click', () => {
             setOpen(toggle.getAttribute('aria-expanded') !== 'true');
@@ -82,25 +84,29 @@
         }
     };
 
-    document.querySelectorAll('[data-craft-quick-open]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const modal = document.getElementById(button.getAttribute('aria-controls') || '');
+    // Delegated so quick-create buttons inserted after boot (Livewire morphs,
+    // Turbo visits, bfcache restores) keep working.
+    document.addEventListener('click', (event) => {
+        const opener = event.target.closest?.('[data-craft-quick-open]');
+
+        if (opener) {
+            const modal = document.getElementById(opener.getAttribute('aria-controls') || '');
             setModalOpen(modal, true);
-        });
-    });
 
-    document.querySelectorAll('[data-craft-modal-close]').forEach((button) => {
-        button.addEventListener('click', () => {
-            setModalOpen(button.closest('[data-craft-modal]'), false);
-        });
-    });
+            return;
+        }
 
-    document.querySelectorAll('[data-craft-modal]').forEach((modal) => {
-        modal.addEventListener('click', (event) => {
-            if (event.target === modal) {
-                setModalOpen(modal, false);
-            }
-        });
+        const closer = event.target.closest?.('[data-craft-modal-close]');
+
+        if (closer) {
+            setModalOpen(closer.closest('[data-craft-modal]'), false);
+
+            return;
+        }
+
+        if (event.target.matches?.('[data-craft-modal]')) {
+            setModalOpen(event.target, false);
+        }
     });
 
     // A failed Blade quick-create POST redirects back with field errors.

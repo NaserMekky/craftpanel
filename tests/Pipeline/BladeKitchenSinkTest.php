@@ -221,6 +221,8 @@ it('renders grouped icon navigation on the Blade stack', function () {
         ->toContain('data-craft-nav-toggle')
         ->toContain("{{ 'Work' }}")
         ->toContain('craft-nav-link-child')
+        ->toContain("aria-expanded=\"{{ request()->routeIs('craft.clients.*') ? 'true' : 'false' }}\"")
+        ->not->toContain('craft-nav-group-links mt-1 flex flex-col')
         ->toContain('<svg class="craft-icon');
 });
 

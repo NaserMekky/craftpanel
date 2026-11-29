@@ -226,7 +226,7 @@ trait BuildsProjectCode
                     ? "{{ __('craft/{$moduleKeys[$parentKey]}.title') }}"
                     : '{{ '.var_export(strval($parent), true).' }}',
                 'parentIcon' => Icons::svg(Icons::has($parentIcon) ? $parentIcon : 'folder'),
-                'open' => '{{ '.$routeIs.' }}',
+                'expanded' => '{{ '.$routeIs." ? 'true' : 'false' }}",
                 'groupClass' => '{{ '.$routeIs." ? 'craft-nav-group-open' : '' }}",
                 'links' => implode("\n", array_map(
                     fn (array $child): string => $this->navLink(array_merge($child, [

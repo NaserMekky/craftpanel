@@ -122,6 +122,30 @@ it('renders the builder dashboard', function () {
         ->assertSee('Tag');
 });
 
+it('serves the bundled Font Awesome assets locally', function () {
+    $css = $this->get(route('craft-builder.assets', 'css/all.min.css'))
+        ->assertOk()
+        ->assertHeader('content-type', 'text/css; charset=utf-8');
+
+    expect($css->baseResponse->getFile()->getFilename())->toBe('all.min.css');
+
+    $font = $this->get(route('craft-builder.assets', 'webfonts/fa-solid-900.woff2'))
+        ->assertOk()
+        ->assertHeader('content-type', 'font/woff2');
+
+    expect($font->baseResponse->getFile()->getFilename())->toBe('fa-solid-900.woff2');
+
+    $this->get(route('craft-builder.assets', '../craft.yaml'))->assertNotFound();
+});
+
+it('uses Font Awesome for the builder chrome only', function () {
+    $this->get('/craft-builder')
+        ->assertOk()
+        ->assertSee(route('craft-builder.assets', 'css/all.min.css'), false)
+        ->assertSee('fa-solid fa-cubes', false)
+        ->assertSee('fa-solid fa-plus', false);
+});
+
 it('returns 404 when the builder is disabled', function () {
     config(['craft.builder.enabled' => false]);
 

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CraftPanel Builder</title>
+    <link rel="stylesheet" href="{{ route('craft-builder.assets', 'css/all.min.css') }}">
     @livewireStyles
     <style>
         :root {
@@ -59,6 +60,8 @@
         .topbar nav a:hover { background: var(--bg); text-decoration: none; }
         .topbar nav a.active { background: var(--accent-soft); color: var(--accent); }
         .env { margin-left: auto; color: var(--muted); font-size: 12px; }
+        .btn i, .topbar nav a i, .card-head h2 i { color: var(--accent); }
+        .btn-danger i { color: var(--danger); }
 
         .shell { max-width: 1240px; margin: 0 auto; padding: 24px; }
 
@@ -232,12 +235,18 @@
 </head>
 <body>
     <header class="topbar">
-        <a class="brand" href="{{ route('craft-builder.modules') }}">CraftPanel <span>Builder</span></a>
+        <a class="brand" href="{{ route('craft-builder.modules') }}">
+            <i class="fa-solid fa-hat-cowboy-side"></i> CraftPanel <span>Builder</span>
+        </a>
         <nav>
-            <a href="{{ route('craft-builder.modules') }}" class="{{ request()->routeIs('craft-builder.modules*') ? 'active' : '' }}">Modules</a>
-            <a href="{{ route('craft-builder.settings') }}" class="{{ request()->routeIs('craft-builder.settings') ? 'active' : '' }}">Project</a>
+            <a href="{{ route('craft-builder.modules') }}" class="{{ request()->routeIs('craft-builder.modules*') ? 'active' : '' }}">
+                <i class="fa-solid fa-cubes"></i> Modules
+            </a>
+            <a href="{{ route('craft-builder.settings') }}" class="{{ request()->routeIs('craft-builder.settings') ? 'active' : '' }}">
+                <i class="fa-solid fa-gear"></i> Project
+            </a>
         </nav>
-        <span class="env">local tool · writes YAML</span>
+        <span class="env"><i class="fa-solid fa-house-laptop"></i> local tool · writes YAML</span>
     </header>
 
     <main class="shell">

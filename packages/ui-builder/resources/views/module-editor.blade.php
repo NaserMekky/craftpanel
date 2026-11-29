@@ -18,11 +18,13 @@
                 wire:click="reload"
                 wire:confirm="Discard unsaved changes and reload from disk?"
             >
-                Reload
+                <i class="fa-solid fa-rotate-left"></i> Reload
             </button>
-            <button type="button" class="btn" wire:click="save" wire:loading.attr="disabled">Save</button>
+            <button type="button" class="btn" wire:click="save" wire:loading.attr="disabled">
+                <i class="fa-solid fa-floppy-disk"></i> Save
+            </button>
             <button type="button" class="btn btn-primary" wire:click="saveAndGenerate" wire:loading.attr="disabled">
-                Save &amp; generate
+                <i class="fa-solid fa-bolt"></i> Save &amp; generate
             </button>
             <button
                 type="button"
@@ -30,7 +32,7 @@
                 wire:click="delete"
                 wire:confirm="Delete this module, its generated files, permissions and database table?"
             >
-                Delete
+                <i class="fa-solid fa-trash"></i> Delete
             </button>
         </div>
     </div>
@@ -60,7 +62,7 @@
         <div>
             <section class="card">
                 <div class="card-head">
-                    <h2>Module</h2>
+                    <h2><i class="fa-solid fa-sliders"></i> Module</h2>
                     <span class="muted">YAML keys at the top level</span>
                 </div>
                 <div class="card-body">
@@ -130,7 +132,7 @@
 
             <section class="card">
                 <div class="card-head">
-                    <h2>Navigation</h2>
+                    <h2><i class="fa-solid fa-bars"></i> Navigation</h2>
                     <span class="muted">Icons and parent/child sidebar groups</span>
                 </div>
                 <div class="card-body">
@@ -154,7 +156,9 @@
                                 <label>New parent name</label>
                                 <div style="display: flex; gap: .5rem;">
                                     <input class="input" type="text" wire:model="newParent" placeholder="e.g. Work">
-                                    <button type="button" class="btn" wire:click="useNewParent">Use</button>
+                                    <button type="button" class="btn" wire:click="useNewParent">
+                                        <i class="fa-solid fa-check"></i> Use
+                                    </button>
                                 </div>
                             </div>
                         @endif
@@ -167,6 +171,12 @@
                                     <option value="{{ $icon }}">{{ $icon }}</option>
                                 @endforeach
                             </select>
+                            @if (($module['navigation']['icon'] ?? '') !== '')
+                                <span class="muted">
+                                    <i class="{{ CraftPanel\Builder\Support\BuilderIcons::classes($module['navigation']['icon']) }}"></i>
+                                    {{ $module['navigation']['icon'] }}
+                                </span>
+                            @endif
                         </div>
 
                         <div class="field">
@@ -177,6 +187,12 @@
                                     <option value="{{ $icon }}">{{ $icon }}</option>
                                 @endforeach
                             </select>
+                            @if (($module['navigation']['parent_icon'] ?? '') !== '')
+                                <span class="muted">
+                                    <i class="{{ CraftPanel\Builder\Support\BuilderIcons::classes($module['navigation']['parent_icon']) }}"></i>
+                                    {{ $module['navigation']['parent_icon'] }}
+                                </span>
+                            @endif
                         </div>
 
                         <div class="field">
@@ -189,7 +205,7 @@
 
             <section class="card">
                 <div class="card-head">
-                    <h2>Fields</h2>
+                    <h2><i class="fa-solid fa-table-columns"></i> Fields</h2>
                     <span class="muted">{{ count($module['fields']) }} column(s)</span>
                 </div>
                 <div class="card-body">
@@ -203,19 +219,19 @@
                                         class="btn btn-sm"
                                         wire:click="moveField({{ $index }}, -1)"
                                         @disabled($index === 0)
-                                    >↑</button>
+                                    ><i class="fa-solid fa-arrow-up"></i></button>
                                     <button
                                         type="button"
                                         class="btn btn-sm"
                                         wire:click="moveField({{ $index }}, 1)"
                                         @disabled($index === count($module['fields']) - 1)
-                                    >↓</button>
+                                    ><i class="fa-solid fa-arrow-down"></i></button>
                                     <button
                                         type="button"
                                         class="btn btn-sm btn-danger"
                                         wire:click="removeField({{ $index }})"
                                         wire:confirm="Remove this field from the blueprint?"
-                                    >Remove</button>
+                                    ><i class="fa-solid fa-trash"></i> Remove</button>
                                 </div>
                             </div>
 
@@ -316,13 +332,15 @@
                         </div>
                     @endforeach
 
-                    <button type="button" class="btn" wire:click="addField">+ Add field</button>
+                    <button type="button" class="btn" wire:click="addField">
+                        <i class="fa-solid fa-plus"></i> Add field
+                    </button>
                 </div>
             </section>
 
             <section class="card">
                 <div class="card-head">
-                    <h2>Relations</h2>
+                    <h2><i class="fa-solid fa-link"></i> Relations</h2>
                     <span class="muted">{{ count($module['relations']) }} relation(s)</span>
                 </div>
                 <div class="card-body">
@@ -336,19 +354,19 @@
                                         class="btn btn-sm"
                                         wire:click="moveRelation({{ $index }}, -1)"
                                         @disabled($index === 0)
-                                    >↑</button>
+                                    ><i class="fa-solid fa-arrow-up"></i></button>
                                     <button
                                         type="button"
                                         class="btn btn-sm"
                                         wire:click="moveRelation({{ $index }}, 1)"
                                         @disabled($index === count($module['relations']) - 1)
-                                    >↓</button>
+                                    ><i class="fa-solid fa-arrow-down"></i></button>
                                     <button
                                         type="button"
                                         class="btn btn-sm btn-danger"
                                         wire:click="removeRelation({{ $index }})"
                                         wire:confirm="Remove this relation from the blueprint?"
-                                    >Remove</button>
+                                    ><i class="fa-solid fa-trash"></i> Remove</button>
                                 </div>
                             </div>
 
@@ -444,12 +462,12 @@
                                             type="button"
                                             class="btn btn-sm btn-danger"
                                             wire:click="removePivotField({{ $index }}, {{ $pivotIndex }})"
-                                        >Remove</button>
+                                        ><i class="fa-solid fa-trash"></i> Remove</button>
                                     </div>
                                 @endforeach
 
                                 <button type="button" class="btn btn-sm" wire:click="addPivotField({{ $index }})">
-                                    + Add pivot column
+                                    <i class="fa-solid fa-plus"></i> Add pivot column
                                 </button>
                             @endif
                         </div>
@@ -457,7 +475,9 @@
                         <p class="empty">No relations yet.</p>
                     @endforelse
 
-                    <button type="button" class="btn" wire:click="addRelation">+ Add relation</button>
+                    <button type="button" class="btn" wire:click="addRelation">
+                        <i class="fa-solid fa-plus"></i> Add relation
+                    </button>
                 </div>
             </section>
         </div>
@@ -465,7 +485,7 @@
         <div>
             <section class="card">
                 <div class="card-head">
-                    <h2>YAML preview</h2>
+                    <h2><i class="fa-solid fa-file-code"></i> YAML preview</h2>
                     <span class="muted">what Save writes</span>
                 </div>
                 <div class="card-body">
@@ -478,7 +498,7 @@
             </section>
 
             <section class="card">
-                <div class="card-head"><h2>After saving</h2></div>
+                <div class="card-head"><h2><i class="fa-solid fa-circle-check"></i> After saving</h2></div>
                 <div class="card-body">
                     <p class="muted" style="margin-top: 0;">
                         <code>Save</code> only writes the YAML. <code>Save &amp; generate</code> also runs
