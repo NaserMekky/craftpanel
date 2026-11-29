@@ -103,6 +103,14 @@
         });
     });
 
+    // A failed Blade quick-create POST redirects back with field errors.
+    // Reopen the affected dialog so the user can correct them in place.
+    document.querySelectorAll('[data-craft-quick-modal]').forEach((modal) => {
+        if (modal.querySelector('.craft-error')) {
+            setModalOpen(modal, true);
+        }
+    });
+
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
             document.querySelectorAll('[data-craft-quick-modal]').forEach((modal) => setModalOpen(modal, false));

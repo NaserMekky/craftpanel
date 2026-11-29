@@ -105,6 +105,12 @@ runtime dependency.
   references, `craft.yaml` references and the module's tables/pivots. Fixed
   framework files survive and only project-level generated files are
   regenerated. The UI Builder delete buttons use the same cleanup.
+- **Hardened quick-create** — a module may enable `quickCreate` on several
+  `belongsTo` relations at once: Livewire generates one method/ruleset per
+  column and Blade selects the matching ruleset with `match ($column)`. The
+  Blade preselect is consumed once (no stale selection on later visits), and
+  a failed quick-create submission reopens the affected modal. The validator
+  also rejects module `label` locales that are not enabled in `craft.yaml`.
 - **Reports Lite** — declare `project.reports` in `craft.yaml` and the
   `livewire`/`blade` stacks generate a shared dashboard: one `ReportController`,
   one Blade view, a `craft/reports` route guarded by `report.view`, EN/AR

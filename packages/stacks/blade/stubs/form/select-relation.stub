@@ -1,3 +1,4 @@
+@php($preselect = session()->pull('craft.quick_preselect.{{ name }}'))
 <div data-craft-span="{{ span }}" class="craft-field col-span-12 sm:col-span-{{ span }}">
     <label for="{{ name }}" class="craft-label mb-1 block text-sm font-medium text-gray-700">
         {{ label }}
@@ -11,7 +12,7 @@
         @foreach ({{ optionsVariable }} as {{ optionVariable }})
             <option
                 value="{{ {{ optionVariable }}->id }}"
-                @selected((string) old('{{ name }}', session('craft.quick_preselect.{{ name }}', ${{ model }}?->{{ name }})) === (string) {{ optionVariable }}->id)
+                @selected((string) old('{{ name }}', $preselect ?? ${{ model }}?->{{ name }}) === (string) {{ optionVariable }}->id)
             >
                 {{ {{ optionVariable }}->{{ display }} }}
             </option>

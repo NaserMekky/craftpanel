@@ -48,6 +48,7 @@ final class Generator
 
         $errors = array_merge(
             $validator->validate($modules),
+            $validator->validateModuleLabels($config, $modules),
             $validator->validateReports($config, $modules, $this->loader->blueprintPath()),
             $validator->validateSettings($config, $modules, $this->loader->blueprintPath()),
             $validator->validateActivityLog($config, $modules, $this->loader->blueprintPath()),

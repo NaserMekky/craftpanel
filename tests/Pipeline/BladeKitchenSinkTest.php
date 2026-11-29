@@ -260,7 +260,7 @@ it('generates an opt-in quick-create endpoint and modal on the Blade stack', fun
         ->toContain("'craft.quick_preselect', [\$column => \$record->id]")
         ->and($routes)->toContain("->name('quick.store')")
         ->and($form)->toContain('data-craft-quick-open="client_id"')
-        ->and($form)->toContain("session('craft.quick_preselect.client_id'")
+        ->and($form)->toContain("session()->pull('craft.quick_preselect.client_id'")
         ->and($modal)->toContain('name="quick[{{ $column }}]')
         ->and($test)->toContain("it('quick-creates a client from the project form'");
 });

@@ -131,6 +131,31 @@ final class Validator
     }
 
     /**
+     * Module-level labels must only declare locales enabled for the project.
+     *
+     * @param  array<string, ModuleDefinition>  $modules
+     * @return list<ValidationError>
+     */
+    public function validateModuleLabels(ProjectConfig $config, array $modules): array
+    {
+        $errors = [];
+
+        foreach ($modules as $module) {
+            foreach (array_keys($module->label ?? []) as $locale) {
+                if (! in_array($locale, $config->locales, true)) {
+                    $errors[] = new ValidationError(
+                        $module->file,
+                        LineFinder::find($module->file, 'label:'),
+                        "module [{$module->module}] declares a label for locale [{$locale}] but that locale is not listed under project.locales.",
+                    );
+                }
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
      * @param  list<ValidationError>  $errors
      */
     protected function validateNavigation(ModuleDefinition $module, string $file, array &$errors): void
