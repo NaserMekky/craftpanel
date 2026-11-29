@@ -595,6 +595,28 @@ clipboard</strong> and <strong>column visibility</strong>. The toolbar operates 
 table DOM, so it needs no DataTables, jQuery, webfont or CDN, and the generated
 app keeps working without CraftPanel installed. CSV/copy export the visible
 columns and rows. Printed pages hide the toolbar, row actions and navigation.</p>
+<h3 id="73-opt-in-datatables">7.3 Opt-in DataTables</h3>
+<p>The default stays framework-free. To get the full DataTables search/sort UI,
+opt in from the blueprint:</p>
+<pre><code class="language-yaml">project:
+  tables:
+    engine: datatables   # default: builtin
+    page_length: 25      # optional, positive integer
+    searching: true      # optional, default true
+    ordering: true       # optional, default true
+    info: false          # optional, default false
+</code></pre>
+<p><code>craft:generate</code> then writes a <strong>local MIT-licensed DataTables 3 bundle</strong> into
+<code>public/vendor/craft/datatables/</code> (no CDN, no npm step, no jQuery) plus a small
+Blade partial that initialises it on <code>[data-craft-table]</code>. Language strings are
+generated per configured locale under <code>lang/{locale}/craft/datatables.php</code>;
+<code>dir="rtl"</code> pages get RTL layout and right-aligned search. Livewire tables
+destroy and rebind the instance after each morph. Server-side search, filters
+and pagination remain the source of truth, so DataTables paging stays off by
+default (<code>paging: false</code>) to avoid a second, page-local pager.</p>
+<p>The <code>api</code> stack ignores <code>project.tables</code> entirely, so one blueprint can still
+generate all three stacks. Generated apps own the copied files and keep working
+after CraftPanel is uninstalled.</p>
 <hr>
 <h2 id="8-field-types">8. Field types</h2>
 <table>
@@ -1498,7 +1520,8 @@ php artisan craft:ui --serve
 <li>Live preview of the exact YAML; <code>Save &amp; generate</code> runs generation and <code>Sync database</code> applies the same rebuild as <code>craft:schema --force</code>. Deleting a module runs the same full cleanup as <code>craft:delete-module</code>.</li>
 <li><strong>Local only</strong> by default (<code>local</code>), toggled with <code>CRAFT_BUILDER_ENABLED</code>.</li>
 <li>No hidden state: <code>craft/modules/*.yaml</code> remains the only source of truth.</li>
-<li>Preserves unknown project keys (including <code>pro</code>) when saving.</li>
+<li>Preserves unknown project keys (including <code>pro</code>) when saving, and exposes the
+opt-in table engine (<code>builtin</code> / <code>datatables</code>) in Project settings.</li>
 <li>The builder chrome uses a <strong>locally bundled Font Awesome Free</strong> subset (served from the package, no CDN or npm step). Generated panels are unaffected and keep the dependency-free inline SVG icons. The bundled license/attribution lives in <code>packages/ui-builder/resources/fontawesome/LICENSE.txt</code>.</li>
 <li>Add auth middleware in <code>config/craft-builder.php</code> before exposing it on a network.</li>
 </ul>

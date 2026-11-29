@@ -375,6 +375,34 @@ table DOM, so it needs no DataTables, jQuery, webfont or CDN, and the generated
 app keeps working without CraftPanel installed. CSV/copy export the visible
 columns and rows. Printed pages hide the toolbar, row actions and navigation.
 
+### 7.3 Opt-in DataTables
+
+The default stays framework-free. To get the full DataTables search/sort UI,
+opt in from the blueprint:
+
+```yaml
+project:
+  tables:
+    engine: datatables   # default: builtin
+    page_length: 25      # optional, positive integer
+    searching: true      # optional, default true
+    ordering: true       # optional, default true
+    info: false          # optional, default false
+```
+
+`craft:generate` then writes a **local MIT-licensed DataTables 3 bundle** into
+`public/vendor/craft/datatables/` (no CDN, no npm step, no jQuery) plus a small
+Blade partial that initialises it on `[data-craft-table]`. Language strings are
+generated per configured locale under `lang/{locale}/craft/datatables.php`;
+`dir="rtl"` pages get RTL layout and right-aligned search. Livewire tables
+destroy and rebind the instance after each morph. Server-side search, filters
+and pagination remain the source of truth, so DataTables paging stays off by
+default (`paging: false`) to avoid a second, page-local pager.
+
+The `api` stack ignores `project.tables` entirely, so one blueprint can still
+generate all three stacks. Generated apps own the copied files and keep working
+after CraftPanel is uninstalled.
+
 ---
 
 ## 8. Field types
@@ -902,7 +930,8 @@ php artisan craft:ui --serve
 - Live preview of the exact YAML; `Save & generate` runs generation and `Sync database` applies the same rebuild as `craft:schema --force`. Deleting a module runs the same full cleanup as `craft:delete-module`.
 - **Local only** by default (`local`), toggled with `CRAFT_BUILDER_ENABLED`.
 - No hidden state: `craft/modules/*.yaml` remains the only source of truth.
-- Preserves unknown project keys (including `pro`) when saving.
+- Preserves unknown project keys (including `pro`) when saving, and exposes the
+  opt-in table engine (`builtin` / `datatables`) in Project settings.
 - The builder chrome uses a **locally bundled Font Awesome Free** subset (served from the package, no CDN or npm step). Generated panels are unaffected and keep the dependency-free inline SVG icons. The bundled license/attribution lives in `packages/ui-builder/resources/fontawesome/LICENSE.txt`.
 - Add auth middleware in `config/craft-builder.php` before exposing it on a network.
 

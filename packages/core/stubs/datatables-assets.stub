@@ -1,0 +1,88 @@
+{{-- Opt-in DataTables assets, copied into the app by `craft:generate`. --}}
+{{-- Local files only: no CDN, no npm build step, no runtime package. --}}
+@once
+    <link rel="stylesheet" href="{{ asset('vendor/craft/datatables/dataTables.min.css') }}">
+    <script src="{{ asset('vendor/craft/datatables/dataTables.min.js') }}"></script>
+    <style>
+        .dt-container .dt-search input {
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+        }
+
+        [dir='rtl'] .dt-container,
+        [dir='rtl'] .dt-container .dt-layout-row {
+            direction: rtl;
+            text-align: right;
+        }
+
+        [dir='rtl'] .dt-container .dt-search input {
+            text-align: right;
+        }
+    </style>
+    <script>
+        (() => {
+            'use strict';
+
+            const options = {
+                pageLength: {{ pageLength }},
+                searching: {{ searching }},
+                ordering: {{ ordering }},
+                info: {{ info }},
+                // CraftPanel already paginates on the server; keep that pager.
+                paging: false,
+                autoWidth: false,
+                language: @json(__('craft/datatables')),
+                columnDefs: [{ targets: -1, orderable: false, searchable: false }],
+            };
+
+            const instances = new WeakMap();
+
+            const destroy = () => {
+                document.querySelectorAll('[data-craft-table]').forEach((table) => {
+                    const instance = instances.get(table);
+
+                    if (instance) {
+                        try {
+                            instance.destroy();
+                        } catch (error) {
+                            // A Livewire morph may have removed the node first.
+                        }
+
+                        instances.delete(table);
+                    }
+                });
+            };
+
+            const boot = () => {
+                if (typeof DataTable === 'undefined') {
+                    return;
+                }
+
+                document.querySelectorAll('[data-craft-table]').forEach((table) => {
+                    if (instances.has(table)) {
+                        return;
+                    }
+
+                    try {
+                        instances.set(table, new DataTable(table, options));
+                    } catch (error) {
+                        // Keep the plain table usable if initialisation fails.
+                    }
+                });
+            };
+
+            document.addEventListener('DOMContentLoaded', boot);
+            // Livewire replaces the table body after each update, so release
+            // the old instance before the morph and bind a fresh one after it.
+            document.addEventListener('livewire:update', destroy);
+            document.addEventListener('livewire:updated', boot);
+            document.addEventListener('turbo:load', boot);
+
+            if (document.readyState !== 'loading') {
+                boot();
+            }
+        })();
+    </script>
+@endonce

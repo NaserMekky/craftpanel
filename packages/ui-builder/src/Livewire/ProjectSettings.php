@@ -18,6 +18,7 @@ class ProjectSettings extends Component
         'theme' => '',
         'locales' => '',
         'default_locale' => '',
+        'tables_engine' => 'builtin',
     ];
 
     public string $flash = '';
@@ -32,6 +33,7 @@ class ProjectSettings extends Component
             'theme' => strval($project['theme'] ?? 'asil'),
             'locales' => implode(', ', array_map('strval', (array) ($project['locales'] ?? ['en']))),
             'default_locale' => strval($project['default_locale'] ?? 'en'),
+            'tables_engine' => strval(((array) ($project['tables'] ?? []))['engine'] ?? 'builtin'),
         ];
     }
 
@@ -45,6 +47,7 @@ class ProjectSettings extends Component
             preg_split('/[,\s]+/', $this->project['locales']) ?: [],
         ))));
         $default = trim($this->project['default_locale']);
+        $tablesEngine = trim($this->project['tables_engine']);
 
         if ($name === '') {
             $this->addError('project.name', 'The project needs a name.');
@@ -66,6 +69,10 @@ class ProjectSettings extends Component
             $this->addError('project.default_locale', 'The default locale must be one of the listed locales.');
         }
 
+        if (! in_array($tablesEngine, ['builtin', 'datatables'], true)) {
+            $this->addError('project.tables_engine', 'Pick a supported table engine: builtin or datatables.');
+        }
+
         if ($this->getErrorBag()->isNotEmpty()) {
             return;
         }
@@ -74,6 +81,8 @@ class ProjectSettings extends Component
         // navigation, auth, …) instead of dropping them from craft.yaml.
         $existing = $repository->project();
         $existingProject = (array) ($existing['project'] ?? []);
+        $tables = (array) ($existingProject['tables'] ?? []);
+        $tables['engine'] = $tablesEngine;
 
         $repository->saveProject([
             'schema' => intval($existing['schema'] ?? 1),
@@ -83,6 +92,7 @@ class ProjectSettings extends Component
                 'theme' => $theme,
                 'locales' => $locales,
                 'default_locale' => $default,
+                'tables' => $tables,
             ]),
         ]);
 

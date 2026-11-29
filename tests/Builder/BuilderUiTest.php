@@ -426,6 +426,22 @@ it('preserves project keys the settings form does not edit', function () {
         ->and($parsed['project']['reports'][0]['name'])->toBe('projects_by_name');
 });
 
+it('toggles the opt-in table engine from the project settings form', function () {
+    $raw = Yaml::parseFile(base_path('craft.yaml'));
+    $raw['project']['tables'] = ['engine' => 'builtin', 'page_length' => 10];
+    file_put_contents(base_path('craft.yaml'), Yaml::dump($raw));
+
+    Livewire::test(ProjectSettings::class)
+        ->assertSet('project.tables_engine', 'builtin')
+        ->set('project.tables_engine', 'datatables')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $parsed = Yaml::parseFile(base_path('craft.yaml'));
+
+    expect($parsed['project']['tables'])->toBe(['engine' => 'datatables', 'page_length' => 10]);
+});
+
 it('rejects a default locale that is not listed', function () {
     Livewire::test(ProjectSettings::class)
         ->set('project.locales', 'en')

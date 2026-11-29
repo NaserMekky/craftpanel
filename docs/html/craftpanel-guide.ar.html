@@ -592,6 +592,22 @@ relations:
 ولا خط ويب ولا CDN، ويستمر التطبيق في العمل دون تثبيت CraftPanel. يصدّر الخياران
 CSV والنسخ الأعمدة والصفوف الظاهرة فقط، وتخفي الطباعة شريط الأدوات وأزرار الصفوف
 والقائمة الجانبية.</p>
+<h3 id="73-datatables-اختياري">7.3 DataTables اختياري</h3>
+<p>الافتراض يبقى بدون أطر عمل. لتفعيل واجهة البحث والفرز الكاملة في DataTables،
+فعّلها من الـ blueprint:</p>
+<pre><code class="language-yaml">project:
+  tables:
+    engine: datatables   # الافتراضي: builtin
+    page_length: 25      # اختياري، عدد صحيح موجب
+    searching: true      # اختياري، الافتراضي true
+    ordering: true       # اختياري، الافتراضي true
+    info: false          # اختياري، الافتراضي false
+</code></pre>
+<p>عندها يكتب <code>⁦craft:generate⁩ نسخة **محلية مرخّصة MIT من DataTables 3** داخل </code>⁦public/vendor/craft/datatables/⁩ (بدون CDN وخطوة npm وjQuery)، مع جزء Blade صغير
+يهيّئها على <code>⁦[data-craft-table]⁩. تُولَّد سلاسل اللغة لكل لغة مُهيّأة في </code>⁦lang/{locale}/craft/datatables.php⁩، وتحصل صفحات <code>⁦dir="rtl"⁩ على تخطيط RTL ومحاذاة يمين لمربع البحث. جداول Livewire تُدمّر وتُعاد تهيئتها بعد كل تحديث DOM. يبقى البحث والترشيح والترقيم في جهة السيرفر هو المرجع، لذا إعداد </code>⁦paging⁩<code>يظل</code>⁦false⁩` افتراضيًا لتجنب ترقيم ثانٍ داخل الصفحة الواحدة.</p>
+<p>ستاك <code>⁦api⁩ يتجاهل </code>⁦project.tables⁩ تمامًا، فيمكن لملف blueprint واحد أن يولّد
+الستاكات الثلاثة. التطبيق المولّد يملك الملفات المنسوخة ويستمر في العمل بعد إلغاء
+تثبيت CraftPanel.</p>
 <hr>
 <h2 id="8-أنواع-الحقول">8. أنواع الحقول</h2>
 <table>
@@ -1494,7 +1510,7 @@ php artisan craft:ui --serve
 <li>معاينة حية لملف YAML النهائي، و<code>Save &amp; generate</code> يشغّل التوليد، و<code>Sync database</code> يطبّق نفس إعادة البناء التي يقوم بها <code>craft:schema --force</code>. وحذف موديول ينفّذ نفس التنظيف الكامل الذي يقوم به <code>craft:delete-module</code>.</li>
 <li><strong>محلي فقط</strong> افتراضيًا (<code>local</code>)، ويُفعَّل/يُعطَّل عبر <code>CRAFT_BUILDER_ENABLED</code>.</li>
 <li>لا يخزّن حالة في مكان آخر: <code>craft/modules/*.yaml</code> هو المصدر الوحيد.</li>
-<li>يحافظ على مفاتيح المشروع غير المعروفة (بما فيها <code>pro</code>) عند الحفظ.</li>
+<li>يحافظ على مفاتيح المشروع غير المعروفة (بما فيها <code>pro</code>) عند الحفظ، ويعرض محرك الجداول الاختياري (<code>builtin</code> / <code>datatables</code>) في إعدادات المشروع.</li>
 <li>واجهة المحرر نفسها تستخدم نسخة <strong>محلية من Font Awesome Free</strong> تُقدَّم من الحزمة (بدون CDN وبدون خطوة npm). اللوحة المولّدة لا تتأثر وتستمر في استخدام أيقونات SVG المدمجة بدون تبعيات. الترخيص والإسناد في <code>packages/ui-builder/resources/fontawesome/LICENSE.txt</code>.</li>
 <li>قبل فتحه على الشبكة أضف middleware مصادقة في <code>config/craft-builder.php</code>.</li>
 </ul>

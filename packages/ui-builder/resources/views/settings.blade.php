@@ -49,6 +49,15 @@
                         <input id="project-default-locale" class="input" type="text" wire:model="project.default_locale" placeholder="en">
                         @error('project.default_locale') <span class="error">{{ $message }}</span> @enderror
                     </div>
+
+                    <div class="field">
+                        <label for="project-tables-engine">Table engine</label>
+                        <select id="project-tables-engine" class="select" wire:model="project.tables_engine">
+                            <option value="builtin">Built-in (no dependencies)</option>
+                            <option value="datatables">DataTables (local bundle)</option>
+                        </select>
+                        @error('project.tables_engine') <span class="error">{{ $message }}</span> @enderror
+                    </div>
                 </div>
 
                 <div class="divider"></div>
@@ -64,5 +73,7 @@
     <p class="hint">
         Changing the stack or theme affects future generation and installs — run
         <code>php artisan craft:install --stack=… --theme=… --force</code> to publish a new theme.
+        Choosing DataTables copies a local MIT bundle into
+        <code>public/vendor/craft/datatables/</code> on the next generate; the API stack ignores it.
     </p>
 </div>

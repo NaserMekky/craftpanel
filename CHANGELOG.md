@@ -91,6 +91,13 @@ runtime dependency.
   delete/restore actions plus a framework-free toolbar: print, CSV export,
   copy to clipboard and column visibility. No DataTables, jQuery, webfont or
   CDN is involved, and printed pages hide the toolbar and row actions.
+- **Opt-in DataTables** — `project.tables.engine: datatables` copies a local
+  MIT-licensed DataTables 3 bundle into the generated app and adds a small
+  Blade partial that initialises it on `[data-craft-table]`. No CDN, npm or
+  jQuery is needed; locale strings (including Arabic), RTL layout and Livewire
+  re-binding are generated. Server-side search/filters/pagination stay in
+  charge, and the API stack ignores the block. The UI Builder exposes the
+  engine toggle in Project settings. The default stays dependency-free.
 - **Opt-in quick-create** — `quickCreate: true` on a `belongsTo` relation adds a
   modal that creates the related record without leaving the form. It requires
   `<related>.create`, uses the `quick.<column>.<field>` validation namespace,

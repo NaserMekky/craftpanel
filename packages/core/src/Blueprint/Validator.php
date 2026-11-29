@@ -9,6 +9,7 @@ use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Definitions\ReportDefinition;
 use CraftPanel\Definitions\SettingDefinition;
 use CraftPanel\Fields\FieldRegistry;
+use CraftPanel\Support\DataTableConfig;
 use CraftPanel\Support\Icons;
 use Illuminate\Support\Str;
 
@@ -1126,6 +1127,66 @@ final class Validator
                 $file,
                 LineFinder::find($file, 'impersonation:'),
                 'a project with impersonation cannot also define a module named [Impersonation] — its routes would collide with the impersonation page.',
+            );
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Validate the opt-in `project.tables` block.
+     *
+     * The API stack is headless, so an enabled block is valid but ignored
+     * there — one blueprint can still be generated for every stack.
+     *
+     * @param  array<string, ModuleDefinition>  $modules
+     * @return list<ValidationError>
+     */
+    public function validateTables(ProjectConfig $config, array $modules, string $file): array
+    {
+        $errors = [];
+
+        if (! array_key_exists('tables', $config->raw)) {
+            return $errors;
+        }
+
+        $raw = DataTableConfig::raw($config);
+
+        if (! is_array($config->raw['tables'])) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'tables:'),
+                "'project.tables' must be a mapping with an 'engine' key.",
+            );
+
+            return $errors;
+        }
+
+        $unknown = array_diff(array_keys($raw), DataTableConfig::KEYS);
+
+        if ($unknown !== []) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'tables:'),
+                "'project.tables' uses unknown keys: ".implode(', ', $unknown).'. Supported: '.implode(', ', DataTableConfig::KEYS).'.',
+            );
+        }
+
+        $engine = DataTableConfig::engine($config);
+
+        if (! in_array($engine, [DataTableConfig::ENGINE_BUILTIN, DataTableConfig::ENGINE_DATATABLES], true)) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'engine:'),
+                "table engine [{$engine}] is not supported; expected 'builtin' or 'datatables'.",
+            );
+        }
+
+        if (array_key_exists('page_length', $raw) && intval($raw['page_length']) < 1) {
+            $errors[] = new ValidationError(
+                $file,
+                LineFinder::find($file, 'page_length:'),
+                "'project.tables.page_length' must be a positive number.",
             );
         }
 

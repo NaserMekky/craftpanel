@@ -13,6 +13,7 @@ use CraftPanel\Commands\CraftStatusCommand;
 use CraftPanel\Commands\CraftValidateCommand;
 use CraftPanel\Fields\FieldRegistry;
 use CraftPanel\Support\StackRegistry;
+use CraftPanel\Tables\DataTableExtension;
 use Illuminate\Support\ServiceProvider;
 
 class CraftServiceProvider extends ServiceProvider
@@ -23,6 +24,8 @@ class CraftServiceProvider extends ServiceProvider
 
         $this->app->singleton(FieldRegistry::class);
         $this->app->singleton(StackRegistry::class);
+        $this->app->singleton(DataTableExtension::class);
+        $this->app->tag([DataTableExtension::class], 'craftpanel.extensions');
     }
 
     public function boot(): void

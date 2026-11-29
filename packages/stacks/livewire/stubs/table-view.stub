@@ -1,4 +1,7 @@
 <div>
+    {{-- Optional local DataTables bundle; generated only when opted in. --}}
+    @includeIf('craft.partials.datatables-assets')
+
     <div class="craft-page-header mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 class="craft-page-title text-2xl font-bold text-gray-900">{{ __('craft/{{ pluralSnake }}.title') }}</h1>
 
