@@ -19,6 +19,7 @@ Route::middleware(['auth'])
             ->name('store')
             ->middleware('permission:{{ permission }}.create');
 
+{{ quickRoutes }}
         Route::get('/{{ routeParam }}', [{{ module }}Controller::class, 'show'])
             ->name('show')
             ->middleware('permission:{{ permission }}.view');

@@ -53,6 +53,12 @@ final class ModuleDraft
             'softDeletes' => (bool) ($raw['softDeletes'] ?? false),
             'timestamps' => (bool) ($raw['timestamps'] ?? true),
             'permissions' => array_values(array_map('strval', (array) ($raw['permissions'] ?? ['view', 'create', 'update', 'delete']))),
+            'label' => array_reduce($locales, static function (array $carry, string $locale) use ($raw): array {
+                $labels = (array) ($raw['label'] ?? []);
+                $carry[$locale] = strval($labels[$locale] ?? '');
+
+                return $carry;
+            }, []),
             'fields' => array_map(
                 fn (array $field): array => self::fieldToState($field, $locales),
                 array_values(array_filter((array) ($raw['fields'] ?? []), 'is_array')),
@@ -85,6 +91,10 @@ final class ModuleDraft
                 static fn (mixed $permission): string => strval($permission),
                 (array) ($state['permissions'] ?? []),
             ), static fn (string $permission): bool => in_array($permission, self::PERMISSIONS, true))),
+            'label' => array_filter(
+                array_map('strval', (array) ($state['label'] ?? [])),
+                static fn (string $value): bool => trim($value) !== '',
+            ),
             'fields' => array_map(
                 fn (array $field): array => self::fieldFromState($field, $locales, $registry),
                 array_values(array_filter((array) ($state['fields'] ?? []), 'is_array')),
@@ -150,6 +160,18 @@ final class ModuleDraft
         }
 
         $normalized['permissions'] = $permissions;
+
+        $labels = [];
+
+        foreach ((array) ($raw['label'] ?? []) as $locale => $value) {
+            if (trim(strval($value)) !== '') {
+                $labels[strval($locale)] = trim(strval($value));
+            }
+        }
+
+        if ($labels !== []) {
+            $normalized['label'] = $labels;
+        }
 
         $navigation = self::normalizeNavigation($raw['navigation'] ?? []);
 
@@ -387,7 +409,6 @@ final class ModuleDraft
     }
 
     /**
-     * @param  mixed  $raw
      * @return array{parent: string, icon: string, parent_icon: string, order: string}
      */
     private static function navigationToState(mixed $raw): array
@@ -403,7 +424,6 @@ final class ModuleDraft
     }
 
     /**
-     * @param  mixed  $raw
      * @return array<string, mixed>
      */
     private static function normalizeNavigation(mixed $raw): array

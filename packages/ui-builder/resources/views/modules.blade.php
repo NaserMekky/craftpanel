@@ -62,7 +62,7 @@
                                 type="button"
                                 class="btn btn-sm btn-danger"
                                 wire:click="delete('{{ $key }}')"
-                                wire:confirm="Delete the {{ $key }} blueprint file? Generated files are not removed."
+                                wire:confirm="Delete the {{ $key }} blueprint, generated files, sidebar link, permissions and database table?"
                             >
                                 Delete
                             </button>

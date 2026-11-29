@@ -7,6 +7,7 @@ final class ModuleDefinition
     /**
      * @param  list<string>  $permissions
      * @param  array<string, mixed>|null  $navigation
+     * @param  array<string, string>|null  $label
      * @param  list<FieldDefinition>  $fields
      * @param  list<RelationDefinition>  $relations
      */
@@ -18,6 +19,7 @@ final class ModuleDefinition
         public readonly bool $timestamps = true,
         public readonly array $permissions = ['view', 'create', 'update', 'delete'],
         public readonly ?array $navigation = null,
+        public readonly ?array $label = null,
         public readonly array $fields = [],
         public readonly array $relations = [],
         public readonly string $file = '',
@@ -40,6 +42,7 @@ final class ModuleDefinition
             timestamps: boolval($raw['timestamps'] ?? true),
             permissions: $permissions === [] ? ['view', 'create', 'update', 'delete'] : $permissions,
             navigation: isset($raw['navigation']) ? (array) $raw['navigation'] : null,
+            label: isset($raw['label']) ? array_map('strval', (array) $raw['label']) : null,
             fields: array_map(
                 static fn (array $field): FieldDefinition => FieldDefinition::fromArray($field),
                 array_values(array_filter((array) ($raw['fields'] ?? []), 'is_array')),

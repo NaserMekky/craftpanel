@@ -57,7 +57,7 @@ class {{ module }}Controller extends Controller
         Gate::authorize('create', {{ module }}::class);
 
         return view('craft.{{ pluralSnake }}.create', [
-{{ renderData }}
+{{ renderData }}{{ quickData }}
         ]);
     }
 
@@ -90,7 +90,7 @@ class {{ module }}Controller extends Controller
 
 {{ loadLine }}        return view('craft.{{ pluralSnake }}.edit', [
             '{{ variable }}' => ${{ variable }},
-{{ renderData }}
+{{ renderData }}{{ quickData }}
         ]);
     }
 
@@ -120,7 +120,7 @@ class {{ module }}Controller extends Controller
             ->route('craft.{{ pluralSnake }}.index')
             ->with('craft.message', __('craft/{{ pluralSnake }}.flash_deleted'));
     }
-{{ restoreMethod }}
+{{ restoreMethod }}{{ quickMethods }}
     // @craft:custom start
     // Add your own methods here — they survive every regeneration.
     // @craft:custom end

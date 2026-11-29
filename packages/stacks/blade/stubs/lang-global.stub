@@ -19,4 +19,8 @@ return [
     'empty' => '{{ empty }}',
     'logout' => '{{ logout }}',
     'no_results' => '{{ noResults }}',
+    'print' => '{{ print }}',
+    'export_csv' => '{{ exportCsv }}',
+    'copy' => '{{ copy }}',
+    'columns' => '{{ columns }}',
 ];

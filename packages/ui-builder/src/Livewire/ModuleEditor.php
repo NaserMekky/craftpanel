@@ -173,13 +173,18 @@ class ModuleEditor extends Component
     {
         $name = strval($this->original);
 
-        if (! $repository->deleteModule($name)) {
-            $this->flash = 'The blueprint file no longer exists.';
+        $exit = Artisan::call('craft:delete-module', [
+            'module' => $name,
+            '--force' => true,
+        ]);
+
+        if ($exit !== 0) {
+            $this->flash = 'Deletion finished with warnings: '.trim(Artisan::output());
 
             return;
         }
 
-        session()->flash('craft-builder.flash', "Deleted the {$name} blueprint. Run `php artisan craft:rollback {$name}` to remove generated files.");
+        session()->flash('craft-builder.flash', "Deleted {$name} and all generated files, permissions and table data.");
         $this->redirectRoute('craft-builder.modules');
     }
 

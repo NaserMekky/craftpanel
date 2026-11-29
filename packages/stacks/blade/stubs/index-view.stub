@@ -41,8 +41,9 @@
         </button>
     </form>
 
+{{ tableTools }}
     <div class="craft-table-wrap overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
-        <table class="craft-table w-full text-sm">
+        <table class="craft-table w-full text-sm" data-craft-table>
             <thead class="craft-table-head bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
                 <tr>
 {{ headerCells }}

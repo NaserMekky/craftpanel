@@ -28,7 +28,7 @@
                 type="button"
                 class="btn btn-danger"
                 wire:click="delete"
-                wire:confirm="Delete this blueprint file? Generated files are not removed."
+                wire:confirm="Delete this module, its generated files, permissions and database table?"
             >
                 Delete
             </button>
@@ -81,6 +81,19 @@
                             <label>Table (optional)</label>
                             <input class="input" type="text" wire:model="module.table" placeholder="projects">
                         </div>
+
+                        @foreach ($locales as $locale)
+                            <div class="field">
+                                <label>Singular label ({{ $locale }})</label>
+                                <input
+                                    class="input"
+                                    type="text"
+                                    wire:model="module.label.{{ $locale }}"
+                                    placeholder="{{ $locale === 'ar' ? 'مشروع' : 'project' }}"
+                                >
+                                <span class="muted">Used in “Add …” / “Edit …” headings.</span>
+                            </div>
+                        @endforeach
 
                         <div class="field">
                             <label>Permissions</label>

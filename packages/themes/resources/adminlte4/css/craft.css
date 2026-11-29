@@ -835,3 +835,124 @@ textarea.craft-input {
         transition: none;
     }
 }
+
+/* ── Quick-create modal (no JS framework required) ─────────────────────── */
+
+.craft-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgb(15 23 42 / 55%);
+}
+
+.craft-modal[hidden] {
+    display: none;
+}
+
+.craft-modal-card {
+    width: min(100%, 36rem);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    border-radius: 0.75rem;
+    background: #fff;
+    box-shadow: 0 20px 45px rgb(15 23 42 / 25%);
+}
+
+.craft-modal-head,
+.craft-modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+}
+
+.craft-modal-head {
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.craft-modal-actions {
+    justify-content: flex-end;
+    border-top: 1px solid #e5e7eb;
+}
+
+.craft-modal-body {
+    padding: 1.25rem;
+}
+
+.craft-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #4b5563;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.craft-icon-btn:hover {
+    background: #f3f4f6;
+}
+
+/* ── Built-in table tools (no DataTables / jQuery / CDN) ─────────────────── */
+
+.craft-table-tools {
+    min-height: 2rem;
+}
+
+.craft-column-menu {
+    min-width: 14rem;
+}
+
+.craft-column-option {
+    cursor: pointer;
+}
+
+.craft-icon-btn-sm {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.375rem;
+}
+
+.craft-icon-btn-primary {
+    color: #2563eb;
+}
+
+.craft-icon-btn-danger {
+    color: #dc2626;
+}
+
+.craft-icon-btn-success {
+    color: #059669;
+}
+
+.craft-icon-btn:hover,
+.craft-icon-btn-primary:hover,
+.craft-icon-btn-danger:hover,
+.craft-icon-btn-success:hover {
+    background: #f3f4f6;
+}
+
+@media print {
+    .craft-table-tools,
+    .craft-row-actions,
+    .craft-sidebar,
+    .craft-topbar,
+    .craft-flash {
+        display: none !important;
+    }
+
+    .craft-table-wrap {
+        overflow: visible !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+}

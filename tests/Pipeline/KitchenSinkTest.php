@@ -502,6 +502,46 @@ it('bakes navigation links for every module', function () {
         ->toContain('<svg class="craft-icon');
 });
 
+it('generates dependency-free table tools and icon-only row actions', function () {
+    $view = file_get_contents($this->outputDir.'/resources/views/livewire/projects/table.blade.php');
+    $actions = file_get_contents($this->outputDir.'/resources/views/livewire/clients/table.blade.php');
+    $globalEn = file_get_contents($this->outputDir.'/lang/en/craft/global.php');
+
+    expect($view)
+        ->toContain('data-craft-table')
+        ->toContain('data-craft-table-tools')
+        ->toContain('data-craft-print')
+        ->toContain('data-craft-copy-table')
+        ->toContain('data-craft-export-csv')
+        ->toContain('data-craft-column-toggle="0"')
+        ->and($actions)
+        ->toContain('craft-row-actions')
+        ->toContain('craft-icon-btn-sm')
+        ->toContain('aria-label="{{ __(\'craft/global.edit\') }}"')
+        ->and($globalEn)
+        ->toContain("'print' => 'Print'")
+        ->toContain("'export_csv' => 'Export CSV'")
+        ->toContain("'copy' => 'Copy'")
+        ->toContain("'columns' => 'Columns'");
+});
+
+it('generates an opt-in quick-create modal for belongsTo relations', function () {
+    $form = file_get_contents($this->outputDir.'/app/Livewire/Projects/Form.php');
+    $modal = file_get_contents($this->outputDir.'/resources/views/livewire/projects/quick-create.blade.php');
+    $select = file_get_contents($this->outputDir.'/resources/views/livewire/projects/form.blade.php');
+    $test = file_get_contents($this->outputDir.'/tests/Feature/Craft/ProjectTest.php');
+
+    expect($form)
+        ->toContain("Gate::authorize('create', \$definition['model'])")
+        ->toContain("'quick.client_id.name'")
+        ->toContain('$this->client_id = $record->id;')
+        ->and($modal)
+        ->toContain('wire:submit="createQuickRecord(\'{{ $column }}\')"')
+        ->toContain('wire:model="quick.{{ $column }}')
+        ->and($select)->toContain("openQuickCreate('client_id')")
+        ->and($test)->toContain("it('quick-creates a client from the project form'");
+});
+
 it('exposes theme-contract hooks in generated views', function () {
     $table = file_get_contents($this->outputDir.'/resources/views/livewire/clients/table.blade.php');
     $form = file_get_contents($this->outputDir.'/resources/views/livewire/clients/form.blade.php');
@@ -533,12 +573,16 @@ it('generates bilingual language files with field labels', function () {
     expect($en)
         ->toContain("'title' => 'Projects'")
         ->toContain("'name' => 'Project name'")
+        ->toContain("'create' => 'Add project'")
+        ->toContain("'edit' => 'Edit project'")
         ->toContain("'status' => 'Status'")
         ->toContain("'client_id' => 'Clients'")
         ->toContain("'tags' => 'Tags'")
         ->toContain("'flash_saved' => 'Saved successfully.'")
         ->and($ar)
         ->toContain("'name' => 'اسم المشروع'")
+        ->toContain("'create' => 'إضافة مشروع'")
+        ->toContain("'edit' => 'تعديل مشروع'")
         ->toContain("'client_id' => 'Client'")
         ->toContain("'flash_saved' => 'تم الحفظ بنجاح.'");
 

@@ -9,7 +9,7 @@ final class ResolvedModule
 {
     /**
      * @param  list<ResolvedField>  $fields
-     * @param  list<array{relation: RelationDefinition, column: string, display: string, table: string, rule: string}>  $belongsTo
+     * @param  list<array{relation: RelationDefinition, related: string, relatedModule: ModuleDefinition|null, column: string, display: string, table: string, rule: string}>  $belongsTo
      * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, pivotColumns: list<string>, withPivot: list<string>, pivotSchema: list<array{name: string, type: string}>}>  $belongsToMany
      * @param  list<RelationDefinition>  $hasMany
      * @param  list<RelationDefinition>  $morphMany

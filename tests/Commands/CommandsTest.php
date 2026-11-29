@@ -1,7 +1,10 @@
 <?php
 
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Command-level tests run real artisan commands against the testbench
@@ -307,6 +310,105 @@ it('rolls back one module while leaving others intact', function () {
 
     expect(array_keys($manifest['files']))->not->toContain('app/Models/Project.php')
         ->and(array_keys($manifest['files']))->toContain('app/Models/Tag.php');
+});
+
+it('rolls back multi-word modules using the manifest tag', function () {
+    $this->writeModule(base_path(), 'blog_post.yaml', $this->baseModule('BlogPost'));
+
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    $this->artisan('craft:rollback', ['module' => 'blog-post'])
+        ->assertExitCode(0)
+        ->expectsOutputToContain('app/Models/BlogPost.php');
+
+    expect(is_file(base_path('app/Models/BlogPost.php')))->toBeFalse()
+        ->and(is_file(base_path('app/Models/BlogPost.php.bak')))->toBeTrue()
+        ->and(is_file(base_path('app/Models/Project.php')))->toBeTrue();
+});
+
+it('deletes a module blueprint, generated files, links, permissions and table', function () {
+    $this->writeProjectConfig(base_path(), [
+        'name' => 'Command App',
+        'reports' => [[
+            'name' => 'tags_by_title',
+            'module' => 'Tag',
+            'type' => 'bar',
+            'group_by' => 'title',
+            'aggregate' => 'count',
+            'label' => ['en' => 'Tags by title'],
+        ]],
+        'calendar' => ['sources' => [[
+            'module' => 'Tag',
+            'date_field' => 'created_at',
+            'title_field' => 'title',
+            'label' => ['en' => 'Tag dates'],
+        ]]],
+    ]);
+
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    Schema::create('projects', function (Blueprint $table): void {
+        $table->id();
+    });
+    Schema::create('tags', function (Blueprint $table): void {
+        $table->id();
+    });
+    Schema::create('permissions', function (Blueprint $table): void {
+        $table->id();
+        $table->string('name');
+    });
+    Schema::create('model_has_permissions', function (Blueprint $table): void {
+        $table->unsignedBigInteger('permission_id');
+        $table->string('model_type');
+        $table->unsignedBigInteger('model_id');
+    });
+    Schema::create('role_has_permissions', function (Blueprint $table): void {
+        $table->unsignedBigInteger('permission_id');
+        $table->unsignedBigInteger('role_id');
+    });
+
+    $tagPermission = DB::table('permissions')->insertGetId(['name' => 'tag.view']);
+    $projectPermission = DB::table('permissions')->insertGetId(['name' => 'project.view']);
+
+    DB::table('model_has_permissions')->insert([
+        'permission_id' => $tagPermission,
+        'model_type' => 'App\Models\User',
+        'model_id' => 1,
+    ]);
+    DB::table('role_has_permissions')->insert([
+        'permission_id' => $tagPermission,
+        'role_id' => 1,
+    ]);
+
+    file_put_contents(base_path('app/Models/Tag.php.bak'), 'hand backup');
+
+    $this->artisan('craft:delete-module', ['module' => 'tag', '--force' => true])
+        ->assertExitCode(0);
+
+    $manifest = json_decode((string) file_get_contents(base_path('.craft/manifest.json')), true);
+    $seeder = (string) file_get_contents(base_path('database/seeders/CraftPermissionsSeeder.php'));
+    $navigation = (string) file_get_contents(base_path('resources/views/craft/navigation.blade.php'));
+    $craftYaml = (string) file_get_contents(base_path('craft.yaml'));
+
+    expect(is_file(base_path('craft/modules/tag.yaml')))->toBeFalse()
+        ->and(is_file(base_path('app/Models/Tag.php')))->toBeFalse()
+        ->and(is_file(base_path('app/Models/Tag.php.bak')))->toBeFalse()
+        ->and(is_file(base_path('routes/craft/tags.php')))->toBeFalse()
+        ->and(is_file(base_path('app/Models/Project.php')))->toBeTrue()
+        ->and(is_file(base_path('lang/en/craft/global.php')))->toBeTrue()
+        ->and(is_file(base_path('database/seeders/CraftPermissionsSeeder.php')))->toBeTrue()
+        ->and(array_keys($manifest['files']))->not->toContain('app/Models/Tag.php')
+        ->and(array_keys($manifest['files']))->toContain('app/Models/Project.php')
+        ->and($seeder)->not->toContain('tag.view')
+        ->and($seeder)->toContain('project.view')
+        ->and($navigation)->not->toContain('craft.tags.index')
+        ->and($navigation)->toContain('craft.projects.index')
+        ->and($craftYaml)->not->toContain('module: Tag')
+        ->and(Schema::hasTable('tags'))->toBeFalse()
+        ->and(Schema::hasTable('projects'))->toBeTrue()
+        ->and(DB::table('permissions')->pluck('name')->all())->toBe(['project.view'])
+        ->and(DB::table('model_has_permissions')->count())->toBe(0)
+        ->and(DB::table('role_has_permissions')->count())->toBe(0);
 });
 
 it('installs the theme, provider and registration into the skeleton', function () {

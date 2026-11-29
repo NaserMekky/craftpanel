@@ -1,0 +1,46 @@
+<div class="craft-table-tools mb-3 flex flex-wrap items-center justify-end gap-2" data-craft-table-tools>
+    <div class="craft-column-picker relative" data-craft-column-picker>
+        <button
+            type="button"
+            class="craft-icon-btn"
+            data-craft-columns-toggle
+            aria-label="{{ __('craft/global.columns') }}"
+            title="{{ __('craft/global.columns') }}"
+            aria-expanded="false"
+        >
+            {{ columnsIcon }}
+        </button>
+        <div class="craft-column-menu absolute end-0 z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white py-1 shadow-lg" data-craft-column-menu hidden>
+            <p class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ __('craft/global.columns') }}</p>
+{{ columnToggles }}
+        </div>
+    </div>
+
+    <button
+        type="button"
+        class="craft-icon-btn"
+        data-craft-copy-table
+        aria-label="{{ __('craft/global.copy') }}"
+        title="{{ __('craft/global.copy') }}"
+    >
+        {{ copyIcon }}
+    </button>
+    <button
+        type="button"
+        class="craft-icon-btn"
+        data-craft-export-csv
+        aria-label="{{ __('craft/global.export_csv') }}"
+        title="{{ __('craft/global.export_csv') }}"
+    >
+        {{ downloadIcon }}
+    </button>
+    <button
+        type="button"
+        class="craft-icon-btn"
+        data-craft-print
+        aria-label="{{ __('craft/global.print') }}"
+        title="{{ __('craft/global.print') }}"
+    >
+        {{ printIcon }}
+    </button>
+</div>

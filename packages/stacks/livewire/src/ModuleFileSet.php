@@ -3,6 +3,7 @@
 namespace CraftPanel\Stacks\Livewire;
 
 use CraftPanel\Codegen\BuildsModuleCode;
+use CraftPanel\Definitions\ModuleDefinition;
 use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Plan\FileOperation;
@@ -100,6 +101,15 @@ final class ModuleFileSet
                 classification: FileOperation::HYBRID,
                 module: $module,
             ),
+            ...($this->quickCreateRelations() === [] ? [] : [new FileOperation(
+                path: 'resources/views/livewire/'.$this->pluralSnake().'/quick-create.blade.php',
+                stub: 'quick-create-view.stub',
+                data: [
+                    'quickRelations' => $this->quickRelationsLiteral(),
+                ],
+                classification: FileOperation::HYBRID,
+                module: $module,
+            )]),
             new FileOperation(
                 path: 'routes/craft/'.$this->pluralSnake().'.php',
                 stub: 'route.stub',
@@ -415,11 +425,13 @@ final class ModuleFileSet
 
         $actionsCell = $this->renderer->renderSub(
             $this->stubPath.'/table/'.($this->module->softDeletes ? 'action-cell-soft-delete' : 'action-cell').'.stub',
-            [
+            array_merge([
                 'variable' => $this->module->variable,
                 'pluralSnake' => $this->pluralSnake(),
-            ],
+            ], $this->tableToolsData()),
         );
+
+        $tableTools = $this->renderer->renderSub($this->stubPath.'/table/tools.stub', $this->tableToolsData());
 
         $trashedToggle = $this->module->softDeletes
             ? $this->renderer->renderSub($this->stubPath.'/table/trashed-toggle.stub', [])
@@ -435,6 +447,7 @@ final class ModuleFileSet
             'headerCells' => implode("\n", $headerCells),
             'bodyCells' => implode("\n", $bodyCells),
             'actionsCell' => $actionsCell,
+            'tableTools' => $tableTools,
             'trashedToggle' => $trashedToggle,
             'colspan' => (string) (count($cells) + 1),
             'filters' => $filters === [] ? '' : implode("\n", $filters),
@@ -569,6 +582,12 @@ final class ModuleFileSet
             'pluralSnake' => $this->pluralSnake(),
             'variable' => $this->module->variable,
             'permission' => $this->permissionPrefix(),
+            'gateImport' => $this->quickCreateRelations() === [] ? '' : "use Illuminate\Support\Facades\Gate;\n",
+            'quickProps' => $this->quickCreateRelations() === []
+                ? ''
+                : "\n    public ?string \$quickCreateFor = null;\n\n    public array \$quick = [];",
+            'quickMethods' => $this->livewireQuickMethods(),
+            'quickRelations' => $this->quickRelationsLiteral(),
             'props' => implode("\n\n", $props),
             'hydrateLines' => implode("\n", $hydrates),
             'reverseLoadLine' => $reverseLoadLine,
@@ -583,6 +602,88 @@ final class ModuleFileSet
             'mediaTrait' => $mediaFields === [] ? '' : "    use WithFileUploads;\n\n",
             'mediaSaveLines' => $this->mediaSaveLines($mediaFields),
         ];
+    }
+
+    /**
+     * Livewire handlers for the opt-in belongsTo quick-create modals.
+     */
+    protected function livewireQuickMethods(): string
+    {
+        $relations = $this->quickCreateRelations();
+
+        if ($relations === []) {
+            return '';
+        }
+
+        $definitions = [];
+
+        foreach ($relations as $belongsTo) {
+            $related = Str::studly(strval($belongsTo['related'] ?? $belongsTo['relation']->related));
+            $plural = Str::snake(Str::pluralStudly($related));
+            $definitions[] = '            '.var_export($belongsTo['column'], true).' => ['
+                ."'model' => \\App\\Models\\".$related.'::class, '
+                ."'related' => ".var_export($related, true).', '
+                ."'plural' => ".var_export($plural, true).','
+                .'],';
+        }
+
+        $methods = [];
+
+        foreach ($relations as $belongsTo) {
+            $column = $belongsTo['column'];
+            $rules = implode("\n", $this->quickCreateRuleLines($column));
+            $fields = $this->quickCreateFields($belongsTo['relatedModule']);
+            $resets = implode("\n", array_map(
+                static fn (array $field): string => '        $this->quick['.var_export($column, true).']['.var_export($field['name'], true).'] = \'\';',
+                $fields,
+            ));
+
+            $methods[] = '    public function createQuick'.Str::studly($column)."(): void\n"
+                ."    {\n"
+                ."        Gate::authorize('create', \\App\\Models\\".Str::studly(strval($belongsTo['related']))."::class);\n\n"
+                ."        \$validated = \$this->validate([\n"
+                .$rules."\n"
+                ."        ]);\n\n"
+                .'        $record = \\App\\Models\\'.Str::studly(strval($belongsTo['related']))."::create(\$validated['quick'][".var_export($column, true)."]);\n"
+                .'        $this->'.$column." = \$record->id;\n"
+                .$resets."\n"
+                ."        \$this->quickCreateFor = null;\n"
+                ."        session()->flash('craft.message', __('craft/".Str::snake(Str::pluralStudly(strval($belongsTo['related']))).".flash_saved'));\n"
+                ."    }\n";
+        }
+
+        return "\n    public function quickCreateDefinition(string \$column): ?array\n"
+            ."    {\n"
+            ."        return [\n"
+            .implode("\n", $definitions)."\n"
+            ."        ][\$column] ?? null;\n"
+            ."    }\n\n"
+            ."    public function openQuickCreate(string \$column): void\n"
+            ."    {\n"
+            ."        \$definition = \$this->quickCreateDefinition(\$column);\n\n"
+            ."        if (\$definition === null) {\n"
+            ."            return;\n"
+            ."        }\n\n"
+            ."        Gate::authorize('create', \$definition['model']);\n"
+            ."        \$this->quickCreateFor = \$column;\n"
+            ."    }\n\n"
+            ."    public function closeQuickCreate(): void\n"
+            ."    {\n"
+            ."        \$this->quickCreateFor = null;\n"
+            ."        \$this->resetErrorBag();\n"
+            ."    }\n\n"
+            ."    public function createQuickRecord(string \$column): void\n"
+            ."    {\n"
+            ."        match (\$column) {\n"
+            .implode("\n", array_map(
+                static fn (array $belongsTo): string => '            '.var_export($belongsTo['column'], true)
+                    .' => $this->createQuick'.Str::studly($belongsTo['column']).'(),',
+                $relations,
+            ))."\n"
+            ."            default => null,\n"
+            ."        };\n"
+            ."    }\n\n"
+            .implode("\n", $methods);
     }
 
     /**
@@ -887,7 +988,7 @@ final class ModuleFileSet
     }
 
     /**
-     * @param  array{relation: RelationDefinition, column: string, display: string, table: string, rule: string}  $belongsTo
+     * @param  array{relation: RelationDefinition, related: string, relatedModule: ModuleDefinition|null, column: string, display: string, table: string, rule: string}  $belongsTo
      */
     protected function renderBelongsToSelect(array $belongsTo): string
     {
@@ -901,6 +1002,12 @@ final class ModuleFileSet
             'optionsVariable' => '$'.Str::camel(Str::pluralStudly($relation->related ?? '')),
             'optionVariable' => '$'.Str::camel(Str::singular($relation->related ?? '')),
             'display' => $belongsTo['display'],
+            'quickButton' => $relation->quickCreate
+                ? "\n        @can('create', \\App\\Models\\".Str::studly($belongsTo['related'])."::class)\n"
+                    .'            <button type="button" class="craft-btn craft-btn-secondary craft-quick-create" wire:click="openQuickCreate(\''.$belongsTo['column'].'\')">'
+                    ."+ {{ __('craft/global.create') }}</button>\n"
+                    .'        @endcan'
+                : '',
         ]);
     }
 
@@ -946,6 +1053,38 @@ final class ModuleFileSet
             'routeParam' => '{'.$this->module->variable.'}',
             'permission' => $this->permissionPrefix(),
         ];
+    }
+
+    protected function livewireQuickCreateTest(): string
+    {
+        $blocks = [];
+
+        foreach ($this->quickCreateRelations() as $belongsTo) {
+            $column = $belongsTo['column'];
+            $related = Str::studly(strval($belongsTo['related']));
+            $plural = Str::snake(Str::pluralStudly($related));
+            $sets = [];
+
+            foreach ($this->quickCreateFields($belongsTo['relatedModule']) as $field) {
+                $sets[] = "        ->set('quick.".$column.'.'.$field['name']."', ".$this->quickTestValue($field).')';
+            }
+
+            $blocks[] = "\nit('quick-creates a ".Str::snake(Str::singular($related)).' from the '.$this->module->variable." form', function () {\n"
+                ."    Livewire::actingAs(CraftTestSupport::user('".$this->permissionPrefix().".create', '".Str::snake($related).".create'))\n"
+                ."        ->test(Form::class)\n"
+                ."        ->call('openQuickCreate', ".var_export($column, true).")\n"
+                ."        ->assertSet('quickCreateFor', ".var_export($column, true).")\n"
+                .implode("\n", $sets)."\n"
+                ."        ->call('createQuickRecord', ".var_export($column, true).")\n"
+                ."        ->assertHasNoErrors()\n"
+                ."        ->assertSet('quickCreateFor', null);\n\n"
+                .'    $record = \\App\\Models\\'.$related."::firstOrFail();\n\n"
+                .'    expect(\\App\\Models\\'.$related."::count())->toBe(1)\n"
+                ."        ->and(\$record->id)->toBeGreaterThan(0);\n"
+                ."});\n";
+        }
+
+        return implode('', $blocks);
     }
 
     /**
@@ -1050,6 +1189,7 @@ final class ModuleFileSet
             'createMediaAssertions' => $createMediaAssertions,
             'updateMediaAssertions' => $updateMediaAssertions,
             'restoreTest' => $restoreTest,
+            'quickCreateTest' => $this->livewireQuickCreateTest(),
         ];
     }
 }

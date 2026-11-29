@@ -26,3 +26,4 @@
         </button>
     </div>
 </form>
+@includeIf('craft.{{ pluralSnake }}.quick-create')

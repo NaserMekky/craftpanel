@@ -318,6 +318,10 @@ trait BuildsProjectCode
                 'empty' => 'لا توجد نتائج.',
                 'logout' => 'تسجيل الخروج',
                 'noResults' => 'لا توجد نتائج مطابقة.',
+                'print' => 'طباعة',
+                'exportCsv' => 'تصدير CSV',
+                'copy' => 'نسخ',
+                'columns' => 'الأعمدة',
             ],
             default => [
                 'panelTitle' => 'Craft Panel',
@@ -338,6 +342,10 @@ trait BuildsProjectCode
                 'empty' => 'Nothing here yet.',
                 'logout' => 'Log out',
                 'noResults' => 'No results found.',
+                'print' => 'Print',
+                'exportCsv' => 'Export CSV',
+                'copy' => 'Copy',
+                'columns' => 'Columns',
             ],
         };
 
@@ -360,6 +368,10 @@ trait BuildsProjectCode
             'empty' => $strings['empty'],
             'logout' => $strings['logout'],
             'noResults' => $strings['noResults'],
+            'print' => $strings['print'],
+            'exportCsv' => $strings['exportCsv'],
+            'copy' => $strings['copy'],
+            'columns' => $strings['columns'],
         ];
     }
 }

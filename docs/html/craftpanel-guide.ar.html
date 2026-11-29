@@ -454,6 +454,12 @@ project:
 <p>كل موديول في ملف مستقل: <code>craft/modules/{Module}.yaml</code>، والاسم <strong>مفرد</strong> بصيغة <code>StudlyCase</code>.</p>
 <pre><code class="language-yaml">schema: 1
 module: Project                 # مطلوب — مفرد StudlyCase
+label: {en: project, ar: مشروع}   # اختياري — الاسم المفرد في عنواني إضافة/تعديل
+navigation:                      # اختياري — موضع الرابط في الشريط الجانبي
+  parent: Work                   # مجموعة نصية حرة
+  parent_icon: briefcase
+  icon: folder
+  order: 10
 table: projects                 # اختياري — يُستنبط
 model: App\Models\Project       # اختياري — يُستنبط
 softDeletes: true
@@ -518,6 +524,11 @@ relations:
 <td>مفرد StudlyCase، ويُشتق منه الجدول/الموديل/المسارات/الصلاحيات</td>
 </tr>
 <tr>
+<td><code>label</code></td>
+<td>لا</td>
+<td>اسم مفرد لكل لغة، يُستخدم في عنواني <code>Add …</code> / <code>Edit …</code>؛ عند الغياب يُشتق من اسم الموديول</td>
+</tr>
+<tr>
 <td><code>table</code></td>
 <td>لا</td>
 <td>اسم جدول مخصص</td>
@@ -555,13 +566,32 @@ relations:
 <tr>
 <td><code>navigation</code></td>
 <td>لا</td>
-<td>محجوز للتوافق المستقبلي؛ ترتيب الروابط الحالي يتبع ترتيب تحميل الموديولات</td>
+<td><code>parent</code> و<code>parent_icon</code> و<code>icon</code> و<code>order</code> للشريط الجانبي بالأيقونات</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
 <p><code>softDeletes: true</code> + صلاحية <code>restore</code> يولّدان زر استعادة ومسار <code>restore</code> في الستاكين البصريين وواجهة API.</p>
 </blockquote>
+<h3 id="71-التنقل-والعناوين">7.1 التنقل والعناوين</h3>
+<p>يجمع <code>navigation.parent</code> عدة موديولات تحت مجموعة قابلة للطي في الشريط الجانبي.
+يمكن استخدام أي اسم نصي للمجموعة، وعند تشارك أكثر من موديول في المجموعة نفسها
+يُستخدم <code>parent_icon</code> الخاص بالموديول الأول. بدون <code>parent</code> يظهر الموديول كرابط
+مستقل. الأيقونات من مجموعة <code>CraftPanel\Support\Icons</code> المدمجة دون أي تبعية
+خارجية (ويعرضها UI Builder)، و<code>order</code> يضبط الترتيب داخل المجموعة.</p>
+<p>تستخدم شاشتا الإضافة والتعديل قيمة <code>label</code> المفردة عند وجودها:</p>
+<pre><code class="language-yaml">label: {en: governorate, ar: محافظة}
+</code></pre>
+<p>فيُولَّد <code>Add governorate</code> / <code>Edit governorate</code> بالإنجليزية،
+و<code>إضافة محافظة</code> / <code>تعديل محافظة</code> بالعربية. بدون <code>label</code> يُشتق الاسم الإنجليزي
+من اسم الموديول.</p>
+<h3 id="72-أدوات-الجدول-المدمجة">7.2 أدوات الجدول المدمجة</h3>
+<p>تتضمن شاشة القائمة أزرار أيقونات لكل صف (عرض، تعديل، حذف، استعادة) وشريط أدوات
+بدون أي إطار عمل: <strong>طباعة</strong>، <strong>تصدير CSV</strong>، <strong>نسخ</strong>، و<strong>إظهار/إخفاء الأعمدة</strong>.
+يعمل الشريط على عناصر الجدول المُولّدة مباشرة، لذلك لا يحتاج DataTables ولا jQuery
+ولا خط ويب ولا CDN، ويستمر التطبيق في العمل دون تثبيت CraftPanel. يصدّر الخياران
+CSV والنسخ الأعمدة والصفوف الظاهرة فقط، وتخفي الطباعة شريط الأدوات وأزرار الصفوف
+والقائمة الجانبية.</p>
 <hr>
 <h2 id="8-أنواع-الحقول">8. أنواع الحقول</h2>
 <table>
@@ -1070,8 +1100,33 @@ $project-&gt;getTranslations('headline');
 <td><code>pivot.fields</code></td>
 <td>أعمدة إضافية في جدول الربط (<code>name</code>/<code>type</code>/<code>default</code>)</td>
 </tr>
+<tr>
+<td><code>quickCreate</code></td>
+<td><code>true</code> على علاقة <code>belongsTo</code> لإضافة نافذة إنشاء سريع (انظر أدناه)</td>
+</tr>
 </tbody>
 </table>
+<h3 id="92-إنشاء-سريع-اختياري">9.2 إنشاء سريع اختياري</h3>
+<p>إضافة <code>quickCreate: true</code> على علاقة <code>belongsTo</code> تسمح بإنشاء السجل المرتبط دون
+مغادرة النموذج:</p>
+<pre><code class="language-yaml">relations:
+  - type: belongsTo
+    related: Client
+    display: name
+    quickCreate: true
+</code></pre>
+<p>القواعد:</p>
+<ul>
+<li>علاقات <code>belongsTo</code> فقط مؤهّلة؛ بقية الأنواع تتجاهل المفتاح.</li>
+<li>يجب أن يكون لدى المستخدم صلاحية <code>&lt;related&gt;.create</code> (مثل <code>client.create</code>)؛
+بدونها تُخفى النافذة ويُمنع الوصول إلى نقطة النهاية.</li>
+<li>تعرض النافذة الحقول القابلة للملء في الموديول المرتبط، وتستخدم رسائل التحقق
+المساحة <code>quick.&lt;column&gt;.&lt;field&gt;</code> حتى لا تتأثر قواعد النموذج العادية.</li>
+<li>بعد النجاح يُحدَّث حقل الاختيار ويُختار السجل الجديد. في Livewire تُستخدم
+<code>wire:submit</code>/<code>wire:model</code>، وفي Blade مسار POST ونافذة مخفية يظهرها
+<code>data-craft-quick-open</code>.</li>
+<li>ستاك <code>api</code> يتجاهل <code>quickCreate</code> لعدم وجود نموذج HTML يُوسَّع.</li>
+</ul>
 <p>قواعد يفرضها <code>craft:validate</code>:</p>
 <ul>
 <li><code>related</code> و<code>through</code> يجب أن يشيرا إلى موديولات معرّفة.</li>
@@ -1366,7 +1421,11 @@ php artisan tinker --execute="App\Models\User::first()-&gt;assignRole('admin')"
 </tr>
 <tr>
 <td><code>craft:rollback {module}</code></td>
-<td>حذف ملفات موديول واحد المولَّدة</td>
+<td>حذف ملفات موديول واحد المولَّدة مع الاحتفاظ بنسخ <code>.bak</code></td>
+</tr>
+<tr>
+<td><code>craft:delete-module {module} [--force] [--keep-table]</code></td>
+<td>حذف كامل للموديول: الـ blueprint، الملفات المولَّدة ونسخها، مسارات Routes، رابط الشريط الجانبي، الصلاحيات، جداول قاعدة البيانات ومراجع <code>craft.yaml</code></td>
 </tr>
 <tr>
 <td><code>craft:ui [--serve] [--host] [--port]</code></td>
@@ -1394,7 +1453,14 @@ php artisan craft:generate Project
 
 # فحص آلي
 php artisan craft:status --json
+
+# حذف موديول وكل مراجعه المولَّدة
+php artisan craft:delete-module Project --force
 </code></pre>
+<p>يحتفظ <code>craft:delete-module</code> بملفات الإطار الثابتة (provider، أصول الثيم المثبَّتة،
+هيكل المصادقة)، ويعيد توليد الملفات العامة للمشروع فقط، لذلك تبقى الموديولات
+المتبقية وتعديلاتها اليدوية دون مساس. احذف <code>--force</code> للحصول على تأكيد تفاعلي،
+أو مرّر <code>--keep-table</code> للاحتفاظ بالبيانات.</p>
 <blockquote>
 <p><code>craft:generate</code> يعيد استخدام تواريخ الميجريشن المسجلة في <code>.craft/manifest.json</code>، فلا تظهر ميجريشنات مكررة عند التوليد في يوم آخر.</p>
 </blockquote>
@@ -1406,8 +1472,8 @@ php artisan craft:ui --serve
 # → http://127.0.0.1:8000/craft-builder
 </code></pre>
 <ul>
-<li>يعرض الموديولات، ينشئ Blueprint جديدًا، ويحرر الحقول والعلاقات (بما فيها pivot) والصلاحيات وإعدادات المشروع.</li>
-<li>معاينة حية لملف YAML النهائي، و<code>Save &amp; generate</code> يشغّل التوليد.</li>
+<li>يعرض الموديولات، ينشئ Blueprint جديدًا، ويحرر الحقول والعلاقات (بما فيها <code>quickCreate</code> وأعمدة pivot) والصلاحيات وأيقونات/مجموعات التنقل والاسم المفرد وإعدادات المشروع.</li>
+<li>معاينة حية لملف YAML النهائي، و<code>Save &amp; generate</code> يشغّل التوليد. وحذف موديول ينفّذ نفس التنظيف الكامل الذي يقوم به <code>craft:delete-module</code>.</li>
 <li><strong>محلي فقط</strong> افتراضيًا (<code>local</code>)، ويُفعَّل/يُعطَّل عبر <code>CRAFT_BUILDER_ENABLED</code>.</li>
 <li>لا يخزّن حالة في مكان آخر: <code>craft/modules/*.yaml</code> هو المصدر الوحيد.</li>
 <li>يحافظ على مفاتيح المشروع غير المعروفة (بما فيها <code>pro</code>) عند الحفظ.</li>

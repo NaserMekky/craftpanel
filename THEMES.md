@@ -83,7 +83,15 @@ pipeline tests, so they are a stable contract.
 | `craft-user-name`, `craft-user-email`, `craft-locale` | sidebar user block / locale badge |
 | `craft-flash`, `craft-flash-success`, `craft-flash-close` | flash message |
 | `craft-icon-button` | icon-only button (mobile menu) |
-| `craft-nav`, `craft-nav-link`, `craft-nav-link-active` | generated navigation; active links also carry `aria-current="page"` |
+| `craft-nav`, `craft-nav-link`, `craft-nav-link-active`, `craft-nav-group`, `craft-nav-group-toggle`, `craft-nav-group-links`, `craft-nav-link-child`, `craft-icon` | generated navigation; active links also carry `aria-current="page"`; groups and inline SVG icons are dependency-free |
+
+### Table tools and modals
+
+| Hook | Element |
+|---|---|
+| `craft-table-tools`, `craft-column-picker`, `craft-column-menu`, `craft-column-option` | built-in print / CSV / copy / column-visibility toolbar |
+| `craft-row-actions`, `craft-icon-btn`, `craft-icon-btn-sm` | icon-only row actions |
+| `craft-modal`, `craft-modal-card`, `craft-modal-head`, `craft-modal-body`, `craft-modal-actions` | opt-in quick-create dialogs |
 
 ### Pages
 

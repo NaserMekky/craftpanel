@@ -306,6 +306,8 @@ final class Resolver
 
                     $belongsTo[] = [
                         'relation' => $relation,
+                        'related' => $relatedKey,
+                        'relatedModule' => $modules[$relatedKey] ?? null,
                         'column' => $relation->foreignKey ?? $relation->field ?? Str::snake($relatedKey).'_id',
                         'display' => $relation->display ?? $this->defaultDisplay($modules[$relatedKey] ?? null),
                         'table' => $relatedTable,

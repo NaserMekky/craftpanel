@@ -3,6 +3,7 @@
 namespace CraftPanel\Stacks\Blade;
 
 use CraftPanel\Codegen\BuildsModuleCode;
+use CraftPanel\Definitions\ModuleDefinition;
 use CraftPanel\Definitions\ProjectConfig;
 use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Plan\FileOperation;
@@ -120,6 +121,13 @@ final class ModuleFileSet
                 classification: FileOperation::HYBRID,
                 module: $module,
             ),
+            ...($this->quickCreateRelations() === [] ? [] : [new FileOperation(
+                path: 'resources/views/craft/'.$plural.'/quick-create.blade.php',
+                stub: 'quick-create-view.stub',
+                data: ['pluralSnake' => $plural],
+                classification: FileOperation::HYBRID,
+                module: $module,
+            )]),
             new FileOperation(
                 path: 'routes/craft/'.$plural.'.php',
                 stub: 'route.stub',
@@ -314,6 +322,10 @@ final class ModuleFileSet
             'mediaUpdateLines' => $this->mediaStoreLines($mediaFields, true),
             'loadLine' => $showEagerNames === [] ? '' : '        $'.$module->variable.'->load(['.$showEagerList."]);\n\n",
             'restoreMethod' => $this->restoreMethod(),
+            'quickData' => $this->quickCreateRelations() === []
+                ? ''
+                : "            'quickRelations' => ".$this->quickRelationsLiteral().",\n",
+            'quickMethods' => $this->bladeQuickMethods(),
         ];
     }
 
@@ -388,6 +400,62 @@ final class ModuleFileSet
             ->with('craft.message', __('craft/%plural%.flash_restored'));
     }
 PHP);
+    }
+
+    /**
+     * HTTP endpoint for opt-in belongsTo quick-create modals. Authorization
+     * is delegated to the related model's generated policy.
+     */
+    protected function bladeQuickMethods(): string
+    {
+        if ($this->quickCreateRelations() === []) {
+            return '';
+        }
+
+        return "\n    /**\n"
+            ."     * @return array<string, array<string, mixed>>|null\n"
+            ."     */\n"
+            ."    protected function quickCreateDefinition(string \$column): ?array\n"
+            ."    {\n"
+            .'        return '.$this->quickRelationsLiteral()."[\$column] ?? null;\n"
+            ."    }\n\n"
+            ."    public function quickStore(Request \$request, string \$column): RedirectResponse\n"
+            ."    {\n"
+            ."        \$definition = \$this->quickCreateDefinition(\$column);\n\n"
+            ."        if (\$definition === null) {\n"
+            ."            abort(404);\n"
+            ."        }\n\n"
+            ."        Gate::authorize('create', \$definition['model']);\n\n"
+            ."        \$rules = match (\$column) {\n"
+            .$this->bladeQuickValidationRules()."\n"
+            ."            default => [],\n"
+            ."        };\n\n"
+            ."        \$validated = \$request->validate(\$rules);\n\n"
+            ."        \$record = \$definition['model']::create(\$validated['quick'][\$column]);\n\n"
+            ."        return redirect()->back()\n"
+            ."            ->withInput()\n"
+            ."            ->with('craft.quick_preselect', [\$column => \$record->id])\n"
+            ."            ->with('craft.message', __('craft/'.\$definition['plural'].'.flash_saved'));\n"
+            ."    }\n";
+    }
+
+    /**
+     * One validation ruleset per quick-create relation, so a request only
+     * validates fields belonging to the relation it targets.
+     */
+    protected function bladeQuickValidationRules(): string
+    {
+        $blocks = [];
+
+        foreach ($this->quickCreateRelations() as $belongsTo) {
+            $column = strval($belongsTo['column']);
+
+            $blocks[] = '            '.var_export($column, true).' => ['."\n"
+                .implode("\n", $this->quickCreateRuleLines($column))."\n"
+                .'            ],';
+        }
+
+        return implode("\n", $blocks);
     }
 
     /**
@@ -549,11 +617,13 @@ PHP);
 
         $actionsCell = $this->renderer->renderSub(
             $this->stubPath.'/table/'.($this->module->softDeletes ? 'action-cell-soft-delete' : 'action-cell').'.stub',
-            [
+            array_merge([
                 'variable' => $this->module->variable,
                 'pluralSnake' => $this->pluralSnake(),
-            ],
+            ], $this->tableToolsData()),
         );
+
+        $tableTools = $this->renderer->renderSub($this->stubPath.'/table/tools.stub', $this->tableToolsData());
 
         $trashedToggle = $this->module->softDeletes
             ? $this->renderer->renderSub($this->stubPath.'/table/trashed-toggle.stub', [])
@@ -567,6 +637,7 @@ PHP);
             'headerCells' => implode("\n", $headerCells),
             'bodyCells' => implode("\n", $bodyCells),
             'actionsCell' => $actionsCell,
+            'tableTools' => $tableTools,
             'trashedToggle' => $trashedToggle,
             'colspan' => (string) (count($cells) + 1),
             'filters' => $filters === [] ? '' : implode("\n", $filters),
@@ -777,7 +848,7 @@ PHP);
     }
 
     /**
-     * @param  array{relation: RelationDefinition, column: string, display: string, table: string, rule: string}  $belongsTo
+     * @param  array{relation: RelationDefinition, related: string, relatedModule: ModuleDefinition|null, column: string, display: string, table: string, rule: string}  $belongsTo
      */
     protected function renderBelongsToSelect(array $belongsTo): string
     {
@@ -792,6 +863,13 @@ PHP);
             'optionVariable' => '$'.Str::camel(Str::singular($relation->related ?? '')),
             'display' => $belongsTo['display'],
             'model' => $this->module->variable,
+            'quickButton' => $relation->quickCreate
+                ? "\n        @can('create', \\App\\Models\\".Str::studly($belongsTo['related'])."::class)\n"
+                    .'            <button type="button" class="craft-btn craft-btn-secondary craft-quick-create mt-2" data-craft-quick-open="'.$belongsTo['column'].'" aria-controls="craft-quick-'.$belongsTo['column'].'">'
+                    ."\n                + {{ __('craft/global.create') }}\n"
+                    ."            </button>\n"
+                    .'        @endcan'
+                : '',
         ]);
     }
 
@@ -956,7 +1034,43 @@ PHP);
             'routeParam' => '{'.$this->module->variable.'}',
             'permission' => $this->permissionPrefix(),
             'restoreRoute' => $restoreRoute,
+            'quickRoutes' => $this->quickCreateRelations() === []
+                ? ''
+                : "\n        Route::post('/quick/{column}', [".$this->module->module."Controller::class, 'quickStore'])\n"
+                    ."            ->name('quick.store');\n",
         ];
+    }
+
+    protected function bladeQuickCreateTest(): string
+    {
+        $blocks = [];
+
+        foreach ($this->quickCreateRelations() as $belongsTo) {
+            $column = $belongsTo['column'];
+            $related = Str::studly(strval($belongsTo['related']));
+            $lines = [];
+
+            foreach ($this->quickCreateFields($belongsTo['relatedModule']) as $field) {
+                $lines[] = '                    '.var_export($field['name'], true).' => '.$this->quickTestValue($field).',';
+            }
+
+            $blocks[] = "\nit('quick-creates a ".Str::snake(Str::singular($related)).' from the '.$this->module->variable." form', function () {\n"
+                ."    \$this->actingAs(CraftTestSupport::user('".$this->permissionPrefix().".create', '".Str::snake($related).".create'))\n"
+                ."        ->post(route('craft.".$this->pluralSnake().".quick.store', ".var_export($column, true)."), [\n"
+                ."            'quick' => [\n"
+                .'                '.var_export($column, true)." => [\n"
+                .implode("\n", $lines)."\n"
+                ."                ],\n"
+                ."            ],\n"
+                ."        ])\n"
+                ."        ->assertRedirect()\n"
+                ."        ->assertSessionHas('craft.quick_preselect');\n\n"
+                .'    expect(\\App\\Models\\'.$related."::count())->toBe(1)\n"
+                ."        ->and(session('craft.quick_preselect.".$column."'))->toBeGreaterThan(0);\n"
+                ."});\n";
+        }
+
+        return implode('', $blocks);
     }
 
     /**
@@ -1068,6 +1182,7 @@ PHP);
             'updateMediaAssertions' => $updateMediaAssertions,
             'updateAssertion' => $updateAssertion,
             'restoreTest' => $restoreTest,
+            'quickCreateTest' => $this->bladeQuickCreateTest(),
         ];
     }
 }

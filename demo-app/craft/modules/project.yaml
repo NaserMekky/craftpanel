@@ -1,5 +1,6 @@
 schema: 1
 module: Project
+label: {en: project, ar: مشروع}
 navigation:
   parent: Work
   parent_icon: briefcase
@@ -98,6 +99,7 @@ relations:
   - type: belongsTo
     related: Client
     display: name
+    quickCreate: true
 
   - type: belongsToMany
     related: Tag

@@ -67,6 +67,159 @@
         });
     });
 
+    // Quick-create modals: Blade renders hidden dialogs, the button reveals
+    // the matching one. Livewire renders its dialog only while it is open.
+    const setModalOpen = (modal, open) => {
+        if (!modal) {
+            return;
+        }
+
+        modal.hidden = !open;
+        modal.classList.toggle('craft-modal-open', open);
+
+        if (open) {
+            modal.querySelector('input, select, textarea')?.focus();
+        }
+    };
+
+    document.querySelectorAll('[data-craft-quick-open]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const modal = document.getElementById(button.getAttribute('aria-controls') || '');
+            setModalOpen(modal, true);
+        });
+    });
+
+    document.querySelectorAll('[data-craft-modal-close]').forEach((button) => {
+        button.addEventListener('click', () => {
+            setModalOpen(button.closest('[data-craft-modal]'), false);
+        });
+    });
+
+    document.querySelectorAll('[data-craft-modal]').forEach((modal) => {
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                setModalOpen(modal, false);
+            }
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            document.querySelectorAll('[data-craft-quick-modal]').forEach((modal) => setModalOpen(modal, false));
+        }
+    });
+
+    // Built-in table tools: print, CSV export, copy and column visibility.
+    // Everything works on the generated DOM — no DataTables, jQuery or CDN.
+    const tableCellText = (cell) => (cell.innerText || cell.textContent || '').trim().replace(/\s+/g, ' ');
+
+    const tableRows = () => {
+        const rows = [];
+
+        document.querySelectorAll('[data-craft-table]').forEach((table) => {
+            const header = Array.from(table.querySelectorAll('thead th'))
+                .filter((cell) => !cell.hidden)
+                .map(tableCellText);
+
+            rows.push(header);
+
+            table.querySelectorAll('tbody tr').forEach((row) => {
+                const cells = Array.from(row.children)
+                    .filter((cell) => !cell.hidden)
+                    .map(tableCellText);
+
+                if (cells.length > 0) {
+                    rows.push(cells);
+                }
+            });
+        });
+
+        return rows;
+    };
+
+    const copyToClipboard = async (text) => {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+
+            return;
+        }
+
+        const input = document.createElement('textarea');
+        input.value = text;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+    };
+
+    document.querySelectorAll('[data-craft-print]').forEach((button) => {
+        button.addEventListener('click', () => window.print());
+    });
+
+    document.querySelectorAll('[data-craft-copy-table]').forEach((button) => {
+        button.addEventListener('click', () => {
+            copyToClipboard(tableRows().map((row) => row.join('\t')).join('\n'));
+        });
+    });
+
+    document.querySelectorAll('[data-craft-export-csv]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const csv = tableRows()
+                .map((row) => row.map((cell) => '"'.concat(cell.replace(/"/g, '""'), '"')).join(','))
+                .join('\r\n');
+            const url = URL.createObjectURL(new Blob(['\uFEFF'.concat(csv)], { type: 'text/csv;charset=utf-8;' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = (document.title || 'craft-table').replace(/[^\w\-]+/g, '-').toLowerCase().concat('.csv');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        });
+    });
+
+    document.querySelectorAll('[data-craft-columns-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const menu = document.querySelector('[data-craft-column-menu]');
+
+            if (!menu) {
+                return;
+            }
+
+            menu.hidden = !menu.hidden;
+            button.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+        });
+    });
+
+    document.querySelectorAll('[data-craft-column-toggle]').forEach((checkbox) => {
+        checkbox.addEventListener('change', () => {
+            const index = Number(checkbox.dataset.craftColumnToggle);
+
+            document.querySelectorAll('[data-craft-table]').forEach((table) => {
+                table.querySelectorAll('thead th, tbody td').forEach((cell) => {
+                    if (cell.cellIndex === index) {
+                        cell.hidden = !checkbox.checked;
+                    }
+                });
+            });
+        });
+    });
+
+    document.addEventListener('click', (event) => {
+        if (event.target.closest('[data-craft-column-picker]')) {
+            return;
+        }
+
+        const menu = document.querySelector('[data-craft-column-menu]');
+
+        if (menu && !menu.hidden) {
+            menu.hidden = true;
+            document.querySelector('[data-craft-columns-toggle]')?.setAttribute('aria-expanded', 'false');
+        }
+    });
+
     document.querySelectorAll('[data-craft-flash]').forEach((flash) => {
         let timer;
 

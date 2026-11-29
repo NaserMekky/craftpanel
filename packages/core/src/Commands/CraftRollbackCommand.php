@@ -12,7 +12,9 @@ final class CraftRollbackCommand extends CraftCommand
 
     public function handle(): int
     {
-        $module = Str::snake(Str::studly($this->argument('module')));
+        // Manifest tags are `strtolower(StudlyName)`, not snake_case, so
+        // multi-word modules such as BlogPost must match "blogpost".
+        $module = Str::lower(Str::studly(strval($this->argument('module'))));
 
         $manifest = $this->manifestStore()->read();
 

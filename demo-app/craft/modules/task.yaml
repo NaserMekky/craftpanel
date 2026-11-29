@@ -1,5 +1,6 @@
 schema: 1
 module: Task
+label: {en: task, ar: مهمة}
 navigation:
   parent: Work
   icon: check

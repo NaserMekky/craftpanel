@@ -356,7 +356,7 @@ it('round-trips quickCreate on a belongsTo relation', function () {
 it('deletes a module blueprint from the dashboard', function () {
     Livewire::test(Modules::class)
         ->call('delete', 'Tag')
-        ->assertSee('Deleted the Tag blueprint');
+        ->assertSee('Deleted Tag and its generated files, sidebar links, permissions and database table');
 
     expect(is_file(base_path('craft/modules/tag.yaml')))->toBeFalse();
 });

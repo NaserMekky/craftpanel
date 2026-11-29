@@ -17,7 +17,7 @@ final class Validator
     /** @var list<string> */
     protected const MODULE_KEYS = [
         'schema', 'module', 'table', 'model', 'softDeletes', 'timestamps',
-        'permissions', 'navigation', 'fields', 'relations',
+        'permissions', 'navigation', 'label', 'fields', 'relations',
     ];
 
     /** @var list<string> */

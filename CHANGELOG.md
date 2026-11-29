@@ -16,7 +16,7 @@ runtime dependency.
   protected regions, manifest store and the generation pipeline.
 - **Commands** — `craft:install`, `craft:make`, `craft:validate`,
   `craft:generate` (`--dry-run`, `--force`), `craft:diff`, `craft:rollback`,
-  `craft:ui`.
+  `craft:delete-module` and `craft:ui`.
 - **Livewire stack** — migrations, models, enums, policies, factories,
   FormRequests, Livewire table/form components, Blade views, routes,
   translations, navigation, permissions seeder and generated Pest tests.
@@ -82,6 +82,29 @@ runtime dependency.
   `craft-nav-link-active` + `aria-current="page"`. See
   [`docs/adr/005-theme-contract-v2.md`](docs/adr/005-theme-contract-v2.md) and
   [`THEMES.md`](THEMES.md).
+- **Icon navigation and parent/child groups** — module `navigation` now accepts
+  `parent` (or legacy `group`), `parent_icon`, `icon` and `order`. Free-text
+  groups render as collapsible sidebar sections, icons come from the
+  dependency-free `CraftPanel\Support\Icons` set, and the UI Builder exposes
+  all four controls.
+- **Built-in table tools** — generated list screens ship icon-only view/edit/
+  delete/restore actions plus a framework-free toolbar: print, CSV export,
+  copy to clipboard and column visibility. No DataTables, jQuery, webfont or
+  CDN is involved, and printed pages hide the toolbar and row actions.
+- **Opt-in quick-create** — `quickCreate: true` on a `belongsTo` relation adds a
+  modal that creates the related record without leaving the form. It requires
+  `<related>.create`, uses the `quick.<column>.<field>` validation namespace,
+  refreshes and preselects the related select, and works on both Livewire and
+  Blade. The API stack ignores it.
+- **Module-specific headings** — a module-level `label: {en: …, ar: …}` gives
+  create/edit screens headings such as `Add governorate` / `Edit governorate`
+  and `إضافة محافظة` / `تعديل محافظة`; the UI Builder edits it per locale.
+- **Full module deletion** — `craft:delete-module {module} [--force]
+  [--keep-table]` removes the blueprint, manifest-tagged files and their
+  `.bak` backups, route files, sidebar links, permission rows and pivot
+  references, `craft.yaml` references and the module's tables/pivots. Fixed
+  framework files survive and only project-level generated files are
+  regenerated. The UI Builder delete buttons use the same cleanup.
 - **Reports Lite** — declare `project.reports` in `craft.yaml` and the
   `livewire`/`blade` stacks generate a shared dashboard: one `ReportController`,
   one Blade view, a `craft/reports` route guarded by `report.view`, EN/AR

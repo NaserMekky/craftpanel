@@ -224,6 +224,47 @@ it('renders grouped icon navigation on the Blade stack', function () {
         ->toContain('<svg class="craft-icon');
 });
 
+it('generates dependency-free table tools and icon-only row actions', function () {
+    $view = blade_file('resources/views/craft/projects/index.blade.php');
+    $actions = blade_file('resources/views/craft/clients/index.blade.php');
+    $globalEn = blade_file('lang/en/craft/global.php');
+
+    expect($view)
+        ->toContain('data-craft-table')
+        ->toContain('data-craft-table-tools')
+        ->toContain('data-craft-print')
+        ->toContain('data-craft-copy-table')
+        ->toContain('data-craft-export-csv')
+        ->toContain('data-craft-column-toggle="0"')
+        ->and($actions)
+        ->toContain('craft-row-actions')
+        ->toContain('craft-icon-btn-sm')
+        ->toContain('aria-label="{{ __(\'craft/global.view\') }}"')
+        ->and($globalEn)
+        ->toContain("'print' => 'Print'")
+        ->toContain("'export_csv' => 'Export CSV'")
+        ->toContain("'copy' => 'Copy'")
+        ->toContain("'columns' => 'Columns'");
+});
+
+it('generates an opt-in quick-create endpoint and modal on the Blade stack', function () {
+    $controller = blade_file('app/Http/Controllers/ProjectController.php');
+    $routes = blade_file('routes/craft/projects.php');
+    $form = blade_file('resources/views/craft/projects/form.blade.php');
+    $modal = blade_file('resources/views/craft/projects/quick-create.blade.php');
+    $test = blade_file('tests/Feature/Craft/ProjectTest.php');
+
+    expect($controller)
+        ->toContain("Gate::authorize('create', \$definition['model'])")
+        ->toContain("'quick.client_id.name'")
+        ->toContain("'craft.quick_preselect', [\$column => \$record->id]")
+        ->and($routes)->toContain("->name('quick.store')")
+        ->and($form)->toContain('data-craft-quick-open="client_id"')
+        ->and($form)->toContain("session('craft.quick_preselect.client_id'")
+        ->and($modal)->toContain('name="quick[{{ $column }}]')
+        ->and($test)->toContain("it('quick-creates a client from the project form'");
+});
+
 it('renders read-only panels for reverse relations on the show page', function () {
     $controller = blade_file('app/Http/Controllers/ProjectController.php');
     $show = blade_file('resources/views/craft/projects/show.blade.php');

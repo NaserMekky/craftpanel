@@ -278,6 +278,12 @@ Each module lives in `craft/modules/{Module}.yaml`; the name is **singular** `St
 ```yaml
 schema: 1
 module: Project                 # required — singular StudlyCase
+label: {en: project, ar: مشروع}  # optional — singular name in "Add …" / "Edit …"
+navigation:                     # optional — icon sidebar placement
+  parent: Work                  # free-text parent group
+  parent_icon: briefcase
+  icon: folder
+  order: 10
 table: projects                 # optional — inferred
 model: App\Models\Project       # optional — inferred
 softDeletes: true
@@ -327,6 +333,7 @@ relations:
 |---|---|---|
 | `schema` | yes | `1` |
 | `module` | yes | Singular StudlyCase; derives table/model/routes/permissions |
+| `label` | no | Singular label per locale; used in `Add …` / `Edit …` headings. Falls back to the humanised module name |
 | `table` | no | Custom table name |
 | `model` | no | Custom model FQCN |
 | `softDeletes` | no | Adds `deleted_at` and enables `restore` |
@@ -334,9 +341,37 @@ relations:
 | `permissions` | no | Defaults to `[view, create, update, delete]`; allowed: `view`, `create`, `update`, `delete`, `restore`, `forceDelete` |
 | `fields` | practically yes | Field list |
 | `relations` | no | All relations are declared here (not as a `type: relation` field) |
-| `navigation` | no | Reserved for forward compatibility; link order currently follows module load order |
+| `navigation` | no | `parent`, `parent_icon`, `icon`, `order` for the icon sidebar |
 
 > `softDeletes: true` plus a `restore` permission generates a restore action and route in both visual stacks and the API.
+
+### 7.1 Navigation and headings
+
+`navigation.parent` groups modules under a collapsible sidebar entry. Any free-text
+group name is accepted; when two modules share a parent, the first module's
+`parent_icon` is used. Without a parent the module is a top-level link. Icons
+come from the built-in, dependency-free `CraftPanel\Support\Icons` set (the UI
+Builder lists the available names), and `order` controls sorting inside the
+group.
+
+Create and edit screens use the module's singular `label` when present:
+
+```yaml
+label: {en: governorate, ar: محافظة}
+```
+
+This generates `Add governorate` / `Edit governorate` in English and
+`إضافة محافظة` / `تعديل محافظة` in Arabic. Without a `label`, the StudlyCase
+module name is humanised in English.
+
+### 7.2 Built-in table tools
+
+Generated list screens include small icon-only row actions (view, edit, delete,
+restore) and a framework-free toolbar with **print**, **CSV export**, **copy to
+clipboard** and **column visibility**. The toolbar operates on the rendered
+table DOM, so it needs no DataTables, jQuery, webfont or CDN, and the generated
+app keeps working without CraftPanel installed. CSV/copy export the visible
+columns and rows. Printed pages hide the toolbar, row actions and navigation.
 
 ---
 
@@ -551,6 +586,32 @@ Keys:
 | `through` | Intermediate module for through relations |
 | `nullable` | Makes a `belongsTo` FK nullable (migration + validation) |
 | `pivot.fields` | Extra pivot columns (`name`/`type`/`default`) |
+| `quickCreate` | `true` on a `belongsTo` relation to add a quick-create modal (see below) |
+
+### 9.2 Opt-in quick-create
+
+Set `quickCreate: true` on a `belongsTo` relation to let users create the related
+record without leaving the form:
+
+```yaml
+relations:
+  - type: belongsTo
+    related: Client
+    display: name
+    quickCreate: true
+```
+
+Rules:
+
+- Only `belongsTo` relations are eligible; other relation types ignore the key.
+- The current user must have `<related>.create` (for example `client.create`);
+  the modal is hidden and the endpoint is denied without it.
+- The modal contains the related module's fillable fields. Validation messages
+  use the `quick.<column>.<field>` namespace, so normal form rules stay intact.
+- On success the related select is refreshed and preselected. Livewire uses
+  `wire:submit`/`wire:model`; Blade uses a POST endpoint and a hidden dialog
+  revealed by `data-craft-quick-open`.
+- The API stack ignores `quickCreate` (there is no HTML form to extend).
 
 `craft:validate` enforces:
 
@@ -773,7 +834,8 @@ php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
 | `craft:diff [module]` | Preview changes without writing |
 | `craft:generate [module]` | Generate or safely regenerate |
 | `craft:status [--json]` | Health: modules, conflicts, orphans, ungenerated changes |
-| `craft:rollback {module}` | Delete one module's generated files |
+| `craft:rollback {module}` | Delete one module's generated files, keeping `.bak` backups |
+| `craft:delete-module {module} [--force] [--keep-table]` | Fully delete a module: blueprint, generated files and backups, route files, sidebar links, permissions, database tables and `craft.yaml` references |
 | `craft:ui [--serve] [--host] [--port]` | Open the local UI Builder |
 | `craft:license [--key=] [--json] [--remove]` | Show, activate or remove a PRO license (PRO only) |
 
@@ -795,7 +857,15 @@ php artisan craft:generate Project
 
 # Machine-readable health check
 php artisan craft:status --json
+
+# Remove a module and every generated reference to it
+php artisan craft:delete-module Project --force
 ```
+
+`craft:delete-module` keeps fixed framework files (service provider, installed
+theme assets, auth scaffold) and regenerates only project-level generated files,
+so remaining modules and their manual edits are untouched. Omit `--force` to
+confirm interactively; pass `--keep-table` to preserve data.
 
 > `craft:generate` reuses migration timestamps recorded in `.craft/manifest.json`, so regenerating on a later day does not create duplicate migrations.
 
@@ -811,8 +881,8 @@ php artisan craft:ui --serve
 # → http://127.0.0.1:8000/craft-builder
 ```
 
-- Lists modules, creates blueprints, edits fields, relations (including pivot columns), permissions and project settings.
-- Live preview of the exact YAML; `Save & generate` runs generation.
+- Lists modules, creates blueprints, edits fields, relations (including `quickCreate` and pivot columns), permissions, navigation icons/groups, singular labels and project settings.
+- Live preview of the exact YAML; `Save & generate` runs generation. Deleting a module runs the same full cleanup as `craft:delete-module`.
 - **Local only** by default (`local`), toggled with `CRAFT_BUILDER_ENABLED`.
 - No hidden state: `craft/modules/*.yaml` remains the only source of truth.
 - Preserves unknown project keys (including `pro`) when saving.

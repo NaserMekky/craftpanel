@@ -11,12 +11,13 @@
         @foreach ({{ optionsVariable }} as {{ optionVariable }})
             <option
                 value="{{ {{ optionVariable }}->id }}"
-                @selected((string) old('{{ name }}', ${{ model }}?->{{ name }}) === (string) {{ optionVariable }}->id)
+                @selected((string) old('{{ name }}', session('craft.quick_preselect.{{ name }}', ${{ model }}?->{{ name }})) === (string) {{ optionVariable }}->id)
             >
                 {{ {{ optionVariable }}->{{ display }} }}
             </option>
         @endforeach
     </select>
+{{ quickButton }}
 {{ help }}
     @error('{{ name }}') <p class="craft-error mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
 </div>

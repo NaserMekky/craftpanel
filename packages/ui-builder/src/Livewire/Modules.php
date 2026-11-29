@@ -51,13 +51,18 @@ class Modules extends Component
     {
         $name = Str::studly($module);
 
-        if (! $repository->deleteModule($name)) {
-            $this->flash = "No blueprint file found for [{$name}].";
+        // Delete the blueprint through the command so the manifest, sidebar,
+        // permissions, database table and craft.yaml references go with it.
+        $exit = Artisan::call('craft:delete-module', [
+            'module' => $name,
+            '--force' => true,
+        ]);
 
-            return;
-        }
+        $output = trim(Artisan::output());
 
-        $this->flash = "Deleted the {$name} blueprint. Generated files (if any) remain — run `php artisan craft:rollback {$name}` to remove them.";
+        $this->flash = $exit === 0
+            ? "Deleted {$name} and its generated files, sidebar links, permissions and database table."
+            : "Deletion of {$name} finished with warnings: ".$output;
     }
 
     public function validateBlueprints(BlueprintRepository $repository): void

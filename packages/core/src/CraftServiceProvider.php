@@ -2,6 +2,7 @@
 
 namespace CraftPanel;
 
+use CraftPanel\Commands\CraftDeleteModuleCommand;
 use CraftPanel\Commands\CraftDiffCommand;
 use CraftPanel\Commands\CraftGenerateCommand;
 use CraftPanel\Commands\CraftInstallCommand;
@@ -34,6 +35,7 @@ class CraftServiceProvider extends ServiceProvider
             CraftMakeCommand::class,
             CraftGenerateCommand::class,
             CraftDiffCommand::class,
+            CraftDeleteModuleCommand::class,
             CraftRollbackCommand::class,
             CraftStatusCommand::class,
         ]);

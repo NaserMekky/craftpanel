@@ -1,5 +1,6 @@
 schema: 1
 module: Client
+label: {en: client, ar: عميل}
 navigation:
   parent: People
   parent_icon: users

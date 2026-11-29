@@ -12,6 +12,7 @@
             <option value="{{ {{ optionVariable }}->id }}">{{ {{ optionVariable }}->{{ display }} }}</option>
         @endforeach
     </select>
+{{ quickButton }}
 {{ help }}
     @error('{{ name }}') <p class="craft-error mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
 </div>

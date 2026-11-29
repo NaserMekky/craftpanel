@@ -1,5 +1,6 @@
 schema: 1
 module: Comment
+label: {en: comment, ar: تعليق}
 navigation:
   icon: book
   order: 4

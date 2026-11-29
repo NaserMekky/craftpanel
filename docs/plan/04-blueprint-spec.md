@@ -51,6 +51,7 @@ project:
 # craft/modules/project.yaml
 schema: 1
 module: Project            # مفرد — يُشتق منه كل الأسماء تلقائيًا
+label: {en: project, ar: مشروع}  # اختياري — المفرد في عناوين إضافة/تعديل
 table: projects            # اختياري — يُستنبط
 model: App\Models\Project  # اختياري — يُستنبط
 softDeletes: true
@@ -58,8 +59,9 @@ timestamps: true
 uuid: false                # أو ulid: true
 permissions: [view, create, update, delete, restore]   # أو all
 navigation:
-  group: Operations
-  icon: heroicon-o-folder-open
+  parent: Operations       # أو group (قديم) — مجموعة شريط جانبي نص حر
+  parent_icon: folder
+  icon: folder             # من مجموعة أيقونات CraftPanel المدمجة
   order: 10
 fields:
   - name: title
@@ -124,6 +126,10 @@ fields:
     default: false
     list: {show: true}
 relations:                # علاقات بدون حقول نموذج (تظهر كألواح قراءة فقط في صفحة العرض)
+  - type: belongsTo
+    related: Client
+    display: name
+    quickCreate: true     # اختياري — نافذة إنشاء سريعة (مع client.create فقط)
   - type: hasMany
     related: Task
     foreignKey: project_id            # يظهر كقائمة مهام داخل صفحة المشروع
@@ -131,6 +137,9 @@ relations:                # علاقات بدون حقول نموذج (تظهر 
     related: Comment
     name: comments
 ```
+
+> `quickCreate` يعمل مع `belongsTo` فقط، ويحترم صلاحية `<related>.create`،
+> وينتج نافذة Livewire/Blade بدون أي مكتبة واجهة. ستاك `api` يتجاهله.
 
 ### Reports Lite (اختياري)
 

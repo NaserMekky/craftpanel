@@ -3,14 +3,14 @@
 namespace App\Livewire\{{ pluralStudly }};
 
 use App\Models\{{ module }};
-{{ mediaImport }}{{ ruleImport }}use Livewire\Attributes\Layout;
+{{ mediaImport }}{{ ruleImport }}{{ gateImport }}use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('craft.layouts.app')]
 class Form extends Component
 {
 {{ mediaTrait }}    public ?{{ module }} ${{ variable }} = null;
-{{ props }}
+{{ props }}{{ quickProps }}
     public function mount(?{{ module }} ${{ variable }} = null): void
     {
         // The container resolves class-typed parameters to a fresh model even
@@ -60,9 +60,10 @@ class Form extends Component
     {
         return view('livewire.{{ pluralSnake }}.form', [
 {{ renderData }}
+            'quickRelations' => {{ quickRelations }},
         ]);
     }
-
+{{ quickMethods }}
     // @craft:custom start
     // Add your own methods here — they survive every regeneration.
     // @craft:custom end

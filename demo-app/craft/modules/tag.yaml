@@ -1,5 +1,6 @@
 schema: 1
 module: Tag
+label: {en: tag, ar: وسم}
 navigation:
   parent: Work
   icon: tag

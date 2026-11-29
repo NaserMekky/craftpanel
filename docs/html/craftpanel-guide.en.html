@@ -454,6 +454,12 @@ project:
 <p>Each module lives in <code>craft/modules/{Module}.yaml</code>; the name is <strong>singular</strong> <code>StudlyCase</code>.</p>
 <pre><code class="language-yaml">schema: 1
 module: Project                 # required — singular StudlyCase
+label: {en: project, ar: مشروع}  # optional — singular name in "Add …" / "Edit …"
+navigation:                     # optional — icon sidebar placement
+  parent: Work                  # free-text parent group
+  parent_icon: briefcase
+  icon: folder
+  order: 10
 table: projects                 # optional — inferred
 model: App\Models\Project       # optional — inferred
 softDeletes: true
@@ -518,6 +524,11 @@ relations:
 <td>Singular StudlyCase; derives table/model/routes/permissions</td>
 </tr>
 <tr>
+<td><code>label</code></td>
+<td>no</td>
+<td>Singular label per locale; used in <code>Add …</code> / <code>Edit …</code> headings. Falls back to the humanised module name</td>
+</tr>
+<tr>
 <td><code>table</code></td>
 <td>no</td>
 <td>Custom table name</td>
@@ -555,13 +566,33 @@ relations:
 <tr>
 <td><code>navigation</code></td>
 <td>no</td>
-<td>Reserved for forward compatibility; link order currently follows module load order</td>
+<td><code>parent</code>, <code>parent_icon</code>, <code>icon</code>, <code>order</code> for the icon sidebar</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
 <p><code>softDeletes: true</code> plus a <code>restore</code> permission generates a restore action and route in both visual stacks and the API.</p>
 </blockquote>
+<h3 id="71-navigation-and-headings">7.1 Navigation and headings</h3>
+<p><code>navigation.parent</code> groups modules under a collapsible sidebar entry. Any free-text
+group name is accepted; when two modules share a parent, the first module's
+<code>parent_icon</code> is used. Without a parent the module is a top-level link. Icons
+come from the built-in, dependency-free <code>CraftPanel\Support\Icons</code> set (the UI
+Builder lists the available names), and <code>order</code> controls sorting inside the
+group.</p>
+<p>Create and edit screens use the module's singular <code>label</code> when present:</p>
+<pre><code class="language-yaml">label: {en: governorate, ar: محافظة}
+</code></pre>
+<p>This generates <code>Add governorate</code> / <code>Edit governorate</code> in English and
+<code>إضافة محافظة</code> / <code>تعديل محافظة</code> in Arabic. Without a <code>label</code>, the StudlyCase
+module name is humanised in English.</p>
+<h3 id="72-built-in-table-tools">7.2 Built-in table tools</h3>
+<p>Generated list screens include small icon-only row actions (view, edit, delete,
+restore) and a framework-free toolbar with <strong>print</strong>, <strong>CSV export</strong>, <strong>copy to
+clipboard</strong> and <strong>column visibility</strong>. The toolbar operates on the rendered
+table DOM, so it needs no DataTables, jQuery, webfont or CDN, and the generated
+app keeps working without CraftPanel installed. CSV/copy export the visible
+columns and rows. Printed pages hide the toolbar, row actions and navigation.</p>
 <hr>
 <h2 id="8-field-types">8. Field types</h2>
 <table>
@@ -1071,8 +1102,33 @@ declared in YAML; edit them in the blueprint file.</p>
 <td><code>pivot.fields</code></td>
 <td>Extra pivot columns (<code>name</code>/<code>type</code>/<code>default</code>)</td>
 </tr>
+<tr>
+<td><code>quickCreate</code></td>
+<td><code>true</code> on a <code>belongsTo</code> relation to add a quick-create modal (see below)</td>
+</tr>
 </tbody>
 </table>
+<h3 id="92-opt-in-quick-create">9.2 Opt-in quick-create</h3>
+<p>Set <code>quickCreate: true</code> on a <code>belongsTo</code> relation to let users create the related
+record without leaving the form:</p>
+<pre><code class="language-yaml">relations:
+  - type: belongsTo
+    related: Client
+    display: name
+    quickCreate: true
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Only <code>belongsTo</code> relations are eligible; other relation types ignore the key.</li>
+<li>The current user must have <code>&lt;related&gt;.create</code> (for example <code>client.create</code>);
+the modal is hidden and the endpoint is denied without it.</li>
+<li>The modal contains the related module's fillable fields. Validation messages
+use the <code>quick.&lt;column&gt;.&lt;field&gt;</code> namespace, so normal form rules stay intact.</li>
+<li>On success the related select is refreshed and preselected. Livewire uses
+<code>wire:submit</code>/<code>wire:model</code>; Blade uses a POST endpoint and a hidden dialog
+revealed by <code>data-craft-quick-open</code>.</li>
+<li>The API stack ignores <code>quickCreate</code> (there is no HTML form to extend).</li>
+</ul>
 <p><code>craft:validate</code> enforces:</p>
 <ul>
 <li><code>related</code> and <code>through</code> must reference defined modules.</li>
@@ -1367,7 +1423,11 @@ php artisan tinker --execute="App\Models\User::first()-&gt;assignRole('admin')"
 </tr>
 <tr>
 <td><code>craft:rollback {module}</code></td>
-<td>Delete one module's generated files</td>
+<td>Delete one module's generated files, keeping <code>.bak</code> backups</td>
+</tr>
+<tr>
+<td><code>craft:delete-module {module} [--force] [--keep-table]</code></td>
+<td>Fully delete a module: blueprint, generated files and backups, route files, sidebar links, permissions, database tables and <code>craft.yaml</code> references</td>
 </tr>
 <tr>
 <td><code>craft:ui [--serve] [--host] [--port]</code></td>
@@ -1395,7 +1455,14 @@ php artisan craft:generate Project
 
 # Machine-readable health check
 php artisan craft:status --json
+
+# Remove a module and every generated reference to it
+php artisan craft:delete-module Project --force
 </code></pre>
+<p><code>craft:delete-module</code> keeps fixed framework files (service provider, installed
+theme assets, auth scaffold) and regenerates only project-level generated files,
+so remaining modules and their manual edits are untouched. Omit <code>--force</code> to
+confirm interactively; pass <code>--keep-table</code> to preserve data.</p>
 <blockquote>
 <p><code>craft:generate</code> reuses migration timestamps recorded in <code>.craft/manifest.json</code>, so regenerating on a later day does not create duplicate migrations.</p>
 </blockquote>
@@ -1407,8 +1474,8 @@ php artisan craft:ui --serve
 # → http://127.0.0.1:8000/craft-builder
 </code></pre>
 <ul>
-<li>Lists modules, creates blueprints, edits fields, relations (including pivot columns), permissions and project settings.</li>
-<li>Live preview of the exact YAML; <code>Save &amp; generate</code> runs generation.</li>
+<li>Lists modules, creates blueprints, edits fields, relations (including <code>quickCreate</code> and pivot columns), permissions, navigation icons/groups, singular labels and project settings.</li>
+<li>Live preview of the exact YAML; <code>Save &amp; generate</code> runs generation. Deleting a module runs the same full cleanup as <code>craft:delete-module</code>.</li>
 <li><strong>Local only</strong> by default (<code>local</code>), toggled with <code>CRAFT_BUILDER_ENABLED</code>.</li>
 <li>No hidden state: <code>craft/modules/*.yaml</code> remains the only source of truth.</li>
 <li>Preserves unknown project keys (including <code>pro</code>) when saving.</li>

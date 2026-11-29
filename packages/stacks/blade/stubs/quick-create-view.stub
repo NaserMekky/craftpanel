@@ -1,0 +1,84 @@
+@foreach ($quickRelations as $column => $relation)
+    <div
+        id="craft-quick-{{ $column }}"
+        class="craft-modal"
+        data-craft-modal
+        data-craft-quick-modal
+        hidden
+    >
+        <div class="craft-modal-card" role="dialog" aria-modal="true" aria-labelledby="craft-quick-title-{{ $column }}">
+            <form method="POST" action="{{ route('craft.{{ pluralSnake }}.quick.store', $column) }}" class="craft-modal-form">
+                @csrf
+
+                <div class="craft-modal-head">
+                    <h2 id="craft-quick-title-{{ $column }}" class="craft-page-title text-lg font-semibold">
+                        {{ __('craft/global.create') }} {{ $relation['label'] }}
+                    </h2>
+                    <button type="button" class="craft-icon-btn" data-craft-modal-close aria-label="{{ __('craft/global.cancel') }}">
+                        <svg class="craft-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="craft-modal-body grid grid-cols-12 gap-4">
+                    @foreach ($relation['fields'] as $field)
+                        <div class="craft-field col-span-12 sm:col-span-6">
+                            <label class="craft-label mb-1 block text-sm font-medium text-gray-700" for="quick-{{ $column }}-{{ $field['name'] }}">
+                                {{ $field['label'] }}
+                            </label>
+
+                            @if ($field['type'] === 'select')
+                                <select
+                                    id="quick-{{ $column }}-{{ $field['name'] }}"
+                                    name="quick[{{ $column }}][{{ $field['name'] }}]"
+                                    class="craft-input w-full rounded-lg border-gray-300 text-sm"
+                                >
+                                    <option value="">—</option>
+                                    @foreach ($field['options'] as $option)
+                                        <option value="{{ $option }}" @selected(old('quick.'.$column.'.'.$field['name']) === (string) $option)>{{ $option }}</option>
+                                    @endforeach
+                                </select>
+                            @elseif ($field['type'] === 'checkbox')
+                                <input
+                                    id="quick-{{ $column }}-{{ $field['name'] }}"
+                                    type="checkbox"
+                                    name="quick[{{ $column }}][{{ $field['name'] }}]"
+                                    value="1"
+                                    @checked(old('quick.'.$column.'.'.$field['name']))
+                                    class="craft-checkbox h-4 w-4 rounded border-gray-300"
+                                >
+                            @elseif ($field['type'] === 'textarea')
+                                <textarea
+                                    id="quick-{{ $column }}-{{ $field['name'] }}"
+                                    name="quick[{{ $column }}][{{ $field['name'] }}]"
+                                    rows="3"
+                                    class="craft-input w-full rounded-lg border-gray-300 text-sm"
+                                >{{ old('quick.'.$column.'.'.$field['name']) }}</textarea>
+                            @else
+                                <input
+                                    id="quick-{{ $column }}-{{ $field['name'] }}"
+                                    type="{{ $field['type'] }}"
+                                    name="quick[{{ $column }}][{{ $field['name'] }}]"
+                                    value="{{ old('quick.'.$column.'.'.$field['name']) }}"
+                                    class="craft-input w-full rounded-lg border-gray-300 text-sm"
+                                >
+                            @endif
+
+                            @error('quick.'.$column.'.'.$field['name'])
+                                <p class="craft-error mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="craft-modal-actions mt-4 flex justify-end gap-3">
+                    <button type="button" class="craft-btn craft-btn-secondary" data-craft-modal-close>
+                        {{ __('craft/global.cancel') }}
+                    </button>
+                    <button type="submit" class="craft-btn craft-btn-primary">
+                        {{ __('craft/global.save') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+@endforeach

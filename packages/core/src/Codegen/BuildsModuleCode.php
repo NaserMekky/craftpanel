@@ -2,9 +2,11 @@
 
 namespace CraftPanel\Codegen;
 
+use CraftPanel\Definitions\ModuleDefinition;
 use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Resolve\ResolvedField;
 use CraftPanel\Resolve\ResolvedModule;
+use CraftPanel\Support\Icons;
 use Illuminate\Support\Str;
 
 /**
@@ -805,6 +807,26 @@ trait BuildsModuleCode
     }
 
     /**
+     * A human-readable singular name used in create/edit headings. Blueprints
+     * may override it per locale with a top-level `label` map; otherwise the
+     * StudlyCase module name is humanised.
+     */
+    protected function moduleSingularLabel(string $locale): string
+    {
+        $labels = $this->module->definition->label ?? [];
+
+        foreach ([$locale, 'en'] as $candidate) {
+            $label = trim(strval($labels[$candidate] ?? ''));
+
+            if ($label !== '') {
+                return $label;
+            }
+        }
+
+        return Str::lower(Str::headline($this->module->module));
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function langData(string $locale): array
@@ -833,8 +855,9 @@ trait BuildsModuleCode
         $saved = $locale === 'ar' ? 'تم الحفظ بنجاح.' : 'Saved successfully.';
         $deleted = $locale === 'ar' ? 'تم الحذف بنجاح.' : 'Deleted successfully.';
         $restored = $locale === 'ar' ? 'تمت الاستعادة بنجاح.' : 'Restored successfully.';
-        $create = $locale === 'ar' ? 'إضافة' : 'Create';
-        $edit = $locale === 'ar' ? 'تعديل' : 'Edit';
+        $singular = $this->moduleSingularLabel($locale);
+        $create = $locale === 'ar' ? 'إضافة '.$singular : 'Add '.$singular;
+        $edit = $locale === 'ar' ? 'تعديل '.$singular : 'Edit '.$singular;
 
         return [
             'title' => $title,
@@ -1123,6 +1146,241 @@ trait BuildsModuleCode
         }
 
         return null;
+    }
+
+    // ── Built-in table tools ──────────────────────────────────────────────
+
+    /**
+     * Data for the framework-free table toolbar: column visibility checkboxes
+     * in the same order as the generated header/body cells.
+     *
+     * @return array<string, string>
+     */
+    protected function tableToolsData(): array
+    {
+        $lines = [];
+        $index = 0;
+
+        foreach ($this->module->fields as $field) {
+            if (! ($field->list['show'] ?? false) || $field->migrationLine === null) {
+                continue;
+            }
+
+            $lines[] = '            <label class="craft-column-option flex items-center gap-2 px-3 py-2 text-sm text-gray-700">'
+                .'<input type="checkbox" data-craft-column-toggle="'.$index.'" checked class="craft-checkbox h-4 w-4 rounded border-gray-300">'
+                .'<span>'.$this->langKey($field->definition->name).'</span>'
+                .'</label>';
+
+            $index++;
+        }
+
+        foreach ($this->module->belongsTo as $belongsTo) {
+            $lines[] = '            <label class="craft-column-option flex items-center gap-2 px-3 py-2 text-sm text-gray-700">'
+                .'<input type="checkbox" data-craft-column-toggle="'.$index.'" checked class="craft-checkbox h-4 w-4 rounded border-gray-300">'
+                .'<span>'.$this->langKey($belongsTo['column']).'</span>'
+                .'</label>';
+
+            $index++;
+        }
+
+        return [
+            'columnToggles' => implode("\n", $lines),
+            'columnsIcon' => Icons::svg('columns', 'craft-icon h-4 w-4 shrink-0'),
+            'copyIcon' => Icons::svg('copy', 'craft-icon h-4 w-4 shrink-0'),
+            'downloadIcon' => Icons::svg('download', 'craft-icon h-4 w-4 shrink-0'),
+            'printIcon' => Icons::svg('print', 'craft-icon h-4 w-4 shrink-0'),
+            'viewIcon' => Icons::svg('eye', 'craft-icon h-4 w-4 shrink-0'),
+            'editIcon' => Icons::svg('edit', 'craft-icon h-4 w-4 shrink-0'),
+            'trashIcon' => Icons::svg('trash', 'craft-icon h-4 w-4 shrink-0'),
+            'restoreIcon' => Icons::svg('check', 'craft-icon h-4 w-4 shrink-0'),
+        ];
+    }
+
+    // ── Quick-create relation modals ──────────────────────────────────────
+
+    /**
+     * belongsTo relations that opted into an inline "+" creator.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function quickCreateRelations(): array
+    {
+        return array_values(array_filter(
+            $this->module->belongsTo,
+            static fn (array $belongsTo): bool => $belongsTo['relation']->quickCreate
+                && $belongsTo['relatedModule'] instanceof ModuleDefinition,
+        ));
+    }
+
+    /**
+     * The simple scalar fields a quick-create modal can edit. Media,
+     * translatable and rich-text fields stay on the related module's own
+     * full create page.
+     *
+     * @return list<array{name: string, label: string, type: string, required: bool, options: list<string>}>
+     */
+    protected function quickCreateFields(ModuleDefinition $related): array
+    {
+        $skip = ['image', 'file', 'rich-editor', 'markdown', 'json', 'tags', 'multiselect', 'relation'];
+
+        $fields = [];
+
+        foreach ($related->fields as $field) {
+            if ($field->translatable || $field->multiple || in_array($field->type, $skip, true)) {
+                continue;
+            }
+
+            $rules = array_values(array_filter(
+                $field->rules,
+                static fn (string $rule): bool => ! in_array($rule, ['unique'], true),
+            ));
+
+            $required = in_array('required', $rules, true);
+
+            if (! $required) {
+                array_unshift($rules, 'nullable');
+            }
+
+            if ($field->type === 'email' && ! in_array('email', $rules, true)) {
+                $rules[] = 'email';
+            }
+
+            $inputType = match ($field->type) {
+                'integer' => 'number',
+                'decimal', 'currency' => 'number',
+                'boolean' => 'checkbox',
+                'date' => 'date',
+                'datetime' => 'datetime-local',
+                'time' => 'time',
+                'email' => 'email',
+                'phone' => 'tel',
+                'url' => 'url',
+                'text', 'textarea' => 'textarea',
+                'enum', 'select' => 'select',
+                default => 'text',
+            };
+
+            $fields[] = [
+                'name' => $field->name,
+                'label' => $field->label['en'] ?? Str::headline($field->name),
+                'type' => $inputType,
+                'required' => $required,
+                'options' => array_map('strval', $field->options),
+            ];
+        }
+
+        return $fields;
+    }
+
+    /**
+     * PHP array literal describing the quick-create relations for a view.
+     */
+    protected function quickRelationsLiteral(): string
+    {
+        $relations = $this->quickCreateRelations();
+
+        if ($relations === []) {
+            return '[]';
+        }
+
+        $blocks = [];
+
+        foreach ($relations as $belongsTo) {
+            $related = Str::studly(strval($belongsTo['related'] ?? $belongsTo['relation']->related));
+            $plural = Str::snake(Str::pluralStudly($related));
+            $fields = $this->quickCreateFields($belongsTo['relatedModule']);
+            $fieldLines = [];
+
+            foreach ($fields as $field) {
+                $options = $field['options'] === []
+                    ? '[]'
+                    : '['.implode(', ', array_map(static fn (string $option): string => var_export($option, true), $field['options'])).']';
+
+                $fieldLines[] = '                ['
+                    ."'name' => ".var_export($field['name'], true).', '
+                    ."'label' => ".var_export($field['label'], true).', '
+                    ."'type' => ".var_export($field['type'], true).', '
+                    ."'required' => ".($field['required'] ? 'true' : 'false').', '
+                    ."'options' => ".$options.','
+                    .'],';
+            }
+
+            $blocks[] = '            '.var_export($belongsTo['column'], true).' => ['."\n"
+                .'                \'model\' => \App\Models\\'.$related.'::class,'."\n"
+                .'                \'related\' => '.var_export($related, true).','."\n"
+                .'                \'plural\' => '.var_export($plural, true).','."\n"
+                .'                \'label\' => '.var_export(Str::headline($related), true).','."\n"
+                .'                \'fields\' => ['."\n"
+                .implode("\n", $fieldLines)."\n"
+                .'                ],'."\n"
+                .'            ],';
+        }
+
+        return "[\n".implode("\n", $blocks)."\n        ]";
+    }
+
+    /**
+     * Validation rules for generated quick-create endpoints, namespaced under
+     * `quick.<column>` so multiple relations never collide.
+     *
+     * @return list<string>
+     */
+    protected function quickCreateRuleLines(?string $column = null): array
+    {
+        $lines = [];
+
+        foreach ($this->quickCreateRelations() as $belongsTo) {
+            if ($column !== null && $belongsTo['column'] !== $column) {
+                continue;
+            }
+
+            $relationColumn = $belongsTo['column'];
+            $fields = $this->quickCreateFields($belongsTo['relatedModule']);
+
+            foreach ($fields as $field) {
+                $rules = $field['required'] ? ['required'] : ['nullable'];
+
+                if ($field['type'] === 'email') {
+                    $rules[] = 'email';
+                }
+
+                // Keep each Laravel rule as a separate array entry — a single
+                // "string|max:255" string is treated as one (unknown) rule.
+                $rules = array_merge($rules, match ($field['type']) {
+                    'number' => ['numeric'],
+                    'checkbox' => ['boolean'],
+                    'date', 'datetime-local', 'time' => ['date'],
+                    'select' => ['in:'.implode(',', $field['options'])],
+                    'textarea' => ['string'],
+                    default => ['string', 'max:255'],
+                });
+
+                $lines[] = '            '.var_export('quick.'.$relationColumn.'.'.$field['name'], true)
+                    .' => ['.implode(', ', array_map(
+                        static fn (string $rule): string => var_export($rule, true),
+                        $rules,
+                    )).'],';
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param  array{name: string, label: string, type: string, required: bool, options: list<string>}  $field
+     */
+    protected function quickTestValue(array $field): string
+    {
+        return match ($field['type']) {
+            'email' => "'quick-".str_replace('_', '-', $field['name'])."@example.com'",
+            'checkbox' => 'true',
+            'number' => '1',
+            'date' => "'2026-01-01'",
+            'datetime-local' => "'2026-01-01T09:00'",
+            'time' => "'09:00'",
+            'select' => var_export($field['options'][0] ?? '', true),
+            default => "'Quick ".Str::headline($field['name'])."'",
+        };
     }
 
     /**
