@@ -1425,7 +1425,11 @@ php artisan tinker --execute="App\Models\User::first()-&gt;assignRole('admin')"
 </tr>
 <tr>
 <td><code>craft:delete-module {module} [--force] [--keep-table]</code></td>
-<td>حذف كامل للموديول: الـ blueprint، الملفات المولَّدة ونسخها، مسارات Routes، رابط الشريط الجانبي، الصلاحيات، جداول قاعدة البيانات ومراجع <code>craft.yaml</code></td>
+<td>حذف كامل للموديول: الـ blueprint، الملفات المولَّدة ونسخها، مسارات Routes، رابط الشريط الجانبي، الصلاحيات، جداول قاعدة البيانات وسجلات الميجريشن ومراجع <code>craft.yaml</code></td>
+</tr>
+<tr>
+<td><code>craft:schema [module] [--all] [--drop-only] [--fresh] [--force] [--dry-run]</code></td>
+<td>إعادة بناء جداول Craft أو حذفها من الـ blueprints (آمن مع قيود Foreign Keys، ويحفظ صفوف الأعمدة المشتركة افتراضيًا)</td>
 </tr>
 <tr>
 <td><code>craft:ui [--serve] [--host] [--port]</code></td>
@@ -1456,13 +1460,27 @@ php artisan craft:status --json
 
 # حذف موديول وكل مراجعه المولَّدة
 php artisan craft:delete-module Project --force
+
+# تطبيق تعديلات الـ blueprint على قاعدة البيانات (مع حفظ صفوف الأعمدة المشتركة)
+php artisan craft:schema --force
+
+# إعادة إنشاء جدول واحد مع الجداول المعتمدة عليه
+php artisan craft:schema Project --force
+
+# إعادة بناء من الصفر، أو حذف الجداول وسجلات الميجريشن فقط
+php artisan craft:schema --fresh --force
+php artisan craft:schema Tag --drop-only --force
 </code></pre>
 <p>يحتفظ <code>craft:delete-module</code> بملفات الإطار الثابتة (provider، أصول الثيم المثبَّتة،
-هيكل المصادقة)، ويعيد توليد الملفات العامة للمشروع فقط، لذلك تبقى الموديولات
-المتبقية وتعديلاتها اليدوية دون مساس. احذف <code>--force</code> للحصول على تأكيد تفاعلي،
-أو مرّر <code>--keep-table</code> للاحتفاظ بالبيانات.</p>
+هيكل المصادقة)، ويعيد توليد الملفات العامة للمشروع والموديولات التي كانت تشير
+إلى الموديول المحذوف فقط، لذلك تبقى الموديولات غير المعنية وتعديلاتها اليدوية
+دون مساس. كذلك يحذف صفوف <code>migrations</code> القديمة، ويمسح كاش المسارات والتهيئة
+والـ views والصلاحيات، ويعطّل قيود Foreign Keys أثناء الحذف، ويُنظّف العلاقات في
+الـ blueprints المتبقية، ثم يعيد بناء الجداول المعتمدة مع حفظ صفوفها المشتركة.
+احذف <code>--force</code> للحصول على تأكيد تفاعلي، أو مرّر <code>--keep-table</code> للاحتفاظ بجداول
+الموديول نفسه مع تنظيف الجداول المعتمدة.</p>
 <blockquote>
-<p><code>craft:generate</code> يعيد استخدام تواريخ الميجريشن المسجلة في <code>.craft/manifest.json</code>، فلا تظهر ميجريشنات مكررة عند التوليد في يوم آخر.</p>
+<p><code>craft:generate</code> يعيد استخدام تواريخ الميجريشن المسجلة في <code>.craft/manifest.json</code>، فلا تظهر ميجريشنات مكررة عند التوليد في يوم آخر. أمّا <code>craft:schema</code> فيحذف سجلات الميجريشن الخاصة بالجداول التي يعيد بناءها ثم يُعيد تشغيل ميجريشناتها فقط.</p>
 </blockquote>
 <hr>
 <h2 id="14-ui-builder">14. UI Builder</h2>
@@ -1473,7 +1491,7 @@ php artisan craft:ui --serve
 </code></pre>
 <ul>
 <li>يعرض الموديولات، ينشئ Blueprint جديدًا، ويحرر الحقول والعلاقات (بما فيها <code>quickCreate</code> وأعمدة pivot) والصلاحيات وأيقونات/مجموعات التنقل والاسم المفرد وإعدادات المشروع.</li>
-<li>معاينة حية لملف YAML النهائي، و<code>Save &amp; generate</code> يشغّل التوليد. وحذف موديول ينفّذ نفس التنظيف الكامل الذي يقوم به <code>craft:delete-module</code>.</li>
+<li>معاينة حية لملف YAML النهائي، و<code>Save &amp; generate</code> يشغّل التوليد، و<code>Sync database</code> يطبّق نفس إعادة البناء التي يقوم بها <code>craft:schema --force</code>. وحذف موديول ينفّذ نفس التنظيف الكامل الذي يقوم به <code>craft:delete-module</code>.</li>
 <li><strong>محلي فقط</strong> افتراضيًا (<code>local</code>)، ويُفعَّل/يُعطَّل عبر <code>CRAFT_BUILDER_ENABLED</code>.</li>
 <li>لا يخزّن حالة في مكان آخر: <code>craft/modules/*.yaml</code> هو المصدر الوحيد.</li>
 <li>يحافظ على مفاتيح المشروع غير المعروفة (بما فيها <code>pro</code>) عند الحفظ.</li>
@@ -1517,12 +1535,13 @@ php artisan craft:ui --serve
 <pre><code class="language-bash">php artisan craft:status          # اعرض التضاربات والتغييرات غير المولَّدة
 php artisan craft:diff            # شوف الفرق قبل أي كتابة
 php artisan craft:generate --force  # انسخ الملف المتضارب إلى .bak ثم اكتب
+php artisan craft:schema --force    # طبّق الميجريشنات المولَّدة على قاعدة البيانات
 php artisan craft:rollback Client   # احذف ملفات موديول (بعد تأكيد الحذف)
 </code></pre>
 <ul>
 <li>تتبّع كل الملفات في <code>.craft/manifest.json</code> (الموديول، التصنيف، المسار).</li>
 <li>إزالة موديول من الـ Blueprint <strong>لا تحذف ملفاته تلقائيًا</strong>: <code>craft:status</code> يعرضها كملفات يتيمة، و<code>craft:rollback Module</code> يحذفها مع نسخة <code>.bak</code>. نفس القاعدة تنطبق على ميزات PRO: إيقاف الميزة يوقف كتابة ملفاتها، لكن الملفات القديمة تبقى حتى تحذفها يدويًا (راجع المسارات في الـ manifest).</li>
-<li>تغيير <strong>نوع</strong> حقل موجود لا يولّد <code>ALTER</code> تلقائيًا لكل قواعد البيانات؛ راجع <code>craft:diff</code> وأضف ميجريشن تعديل عند الحاجة.</li>
+<li>تغيير الحقول أو إضافة علاقات أو تغيير اسم جدول لم يعد يحتاج SQL يدويًا: <code>craft:schema --force</code> يعيد توليد ميجريشنات الإنشاء، ويحذف جداول Craft المعنية مع تعطيل قيود Foreign Keys، ثم يُعيد تشغيل ميجريشناتها فقط ويستعيد الصفوف التي تناسب الأعمدة الجديدة. استخدم <code>--fresh</code> عندما تريد تجاهل البيانات عمدًا، أو <code>--drop-only</code> لحذف الجداول وسجلات الميجريشن دون إعادة إنشائها.</li>
 </ul>
 <hr>
 <h2 id="16-حزمة-pro">16. حزمة PRO</h2>

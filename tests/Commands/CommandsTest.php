@@ -411,6 +411,122 @@ it('deletes a module blueprint, generated files, links, permissions and table', 
         ->and(DB::table('role_has_permissions')->count())->toBe(0);
 });
 
+it('cleans migration records and dependent tables when deleting a module', function () {
+    $this->writeModule(base_path(), 'project.yaml', $this->baseModule('Project', [
+        'fields' => [
+            ['name' => 'name', 'type' => 'string', 'rules' => ['required']],
+            ['name' => 'code', 'type' => 'string', 'nullable' => true],
+        ],
+        'relations' => [
+            ['type' => 'belongsTo', 'related' => 'Tag', 'display' => 'title'],
+        ],
+    ]));
+
+    $this->artisan('craft:generate')->assertExitCode(0);
+    Artisan::call('migrate', ['--force' => true]);
+
+    $tagId = DB::table('tags')->insertGetId(['title' => 'Important']);
+    DB::table('projects')->insert([
+        'name' => 'Keep me',
+        'code' => 'keep',
+        'tag_id' => $tagId,
+    ]);
+
+    expect(DB::table('migrations')->where('migration', 'like', '%create_tags_table')->count())->toBe(1);
+
+    $this->artisan('craft:delete-module', ['module' => 'tag', '--force' => true])
+        ->assertExitCode(0);
+
+    $projectYaml = (string) file_get_contents(base_path('craft/modules/project.yaml'));
+    $model = (string) file_get_contents(base_path('app/Models/Project.php'));
+
+    expect(Schema::hasTable('tags'))->toBeFalse()
+        ->and(Schema::hasColumn('projects', 'tag_id'))->toBeFalse()
+        ->and(DB::table('projects')->pluck('name')->all())->toBe(['Keep me'])
+        ->and(DB::table('migrations')->where('migration', 'like', '%create_tags_table')->count())->toBe(0)
+        ->and(DB::table('migrations')->where('migration', 'like', '%create_projects_table')->count())->toBe(1)
+        ->and($projectYaml)->not->toContain('related: Tag')
+        ->and($model)->not->toContain('function tag(');
+});
+
+it('rebuilds tables from edited blueprints while preserving common rows', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+    Artisan::call('migrate', ['--force' => true]);
+
+    $id = DB::table('projects')->insertGetId([
+        'name' => 'Existing project',
+        'code' => 'old',
+        'status' => 'draft',
+    ]);
+
+    $this->writeModule(base_path(), 'project.yaml', $this->baseModule('Project', [
+        'fields' => [
+            ['name' => 'name', 'type' => 'string', 'rules' => ['required', 'max:120']],
+            ['name' => 'code', 'type' => 'string', 'nullable' => true, 'rules' => ['max:30']],
+            ['name' => 'status', 'type' => 'enum', 'options' => ['draft', 'done'], 'rules' => ['required']],
+            ['name' => 'priority', 'type' => 'integer', 'nullable' => true],
+        ],
+    ]));
+
+    $this->artisan('craft:schema', ['--force' => true])
+        ->assertExitCode(0)
+        ->expectsOutputToContain('cleared caches')
+        ->expectsOutputToContain('Craft schema is in sync with the blueprints.');
+
+    expect(Schema::hasColumn('projects', 'priority'))->toBeTrue()
+        ->and(DB::table('projects')->where('id', $id)->value('name'))->toBe('Existing project')
+        ->and(DB::table('migrations')->where('migration', 'like', '%create_projects_table')->count())->toBe(1);
+});
+
+it('drops orphan migrations when a table is renamed in the blueprint', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+    Artisan::call('migrate', ['--force' => true]);
+
+    $oldMigration = null;
+
+    foreach (glob(base_path('database/migrations/*_create_projects_table.php')) ?: [] as $file) {
+        $oldMigration = basename($file);
+    }
+
+    expect($oldMigration)->not->toBeNull();
+
+    $this->writeModule(base_path(), 'project.yaml', $this->baseModule('Project', [
+        'table' => 'projects_v2',
+        'fields' => [
+            ['name' => 'name', 'type' => 'string', 'rules' => ['required']],
+            ['name' => 'code', 'type' => 'string', 'nullable' => true],
+            ['name' => 'status', 'type' => 'enum', 'options' => ['draft', 'done'], 'rules' => ['required']],
+        ],
+    ]));
+
+    $this->artisan('craft:schema', ['--force' => true])->assertExitCode(0);
+
+    $manifest = json_decode((string) file_get_contents(base_path('.craft/manifest.json')), true);
+
+    expect(Schema::hasTable('projects'))->toBeFalse()
+        ->and(Schema::hasTable('projects_v2'))->toBeTrue()
+        ->and(is_file(base_path('database/migrations/'.$oldMigration)))->toBeFalse()
+        ->and(array_keys($manifest['files']))->not->toContain('database/migrations/'.$oldMigration)
+        ->and(DB::table('migrations')->where('migration', $oldMigration)->count())->toBe(0);
+});
+
+it('drops craft tables and their migration records on demand', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+    Artisan::call('migrate', ['--force' => true]);
+
+    expect(Schema::hasTable('tags'))->toBeTrue()
+        ->and(DB::table('migrations')->where('migration', 'like', '%create_tags_table')->count())->toBe(1);
+
+    $this->artisan('craft:schema', ['module' => 'tag', '--drop-only' => true, '--force' => true])
+        ->assertExitCode(0)
+        ->expectsOutputToContain('Craft tables dropped.');
+
+    expect(Schema::hasTable('tags'))->toBeFalse()
+        ->and(Schema::hasTable('projects'))->toBeTrue()
+        ->and(DB::table('migrations')->where('migration', 'like', '%create_tags_table')->count())->toBe(0)
+        ->and(is_file(base_path('app/Models/Tag.php')))->toBeTrue();
+});
+
 it('installs the theme, provider and registration into the skeleton', function () {
     unlink(base_path('craft.yaml'));
     File::deleteDirectory(base_path('craft'));

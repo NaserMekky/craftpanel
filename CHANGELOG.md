@@ -16,7 +16,7 @@ runtime dependency.
   protected regions, manifest store and the generation pipeline.
 - **Commands** — `craft:install`, `craft:make`, `craft:validate`,
   `craft:generate` (`--dry-run`, `--force`), `craft:diff`, `craft:rollback`,
-  `craft:delete-module` and `craft:ui`.
+  `craft:delete-module`, `craft:schema` and `craft:ui`.
 - **Livewire stack** — migrations, models, enums, policies, factories,
   FormRequests, Livewire table/form components, Blade views, routes,
   translations, navigation, permissions seeder and generated Pest tests.
@@ -103,8 +103,18 @@ runtime dependency.
   [--keep-table]` removes the blueprint, manifest-tagged files and their
   `.bak` backups, route files, sidebar links, permission rows and pivot
   references, `craft.yaml` references and the module's tables/pivots. Fixed
-  framework files survive and only project-level generated files are
-  regenerated. The UI Builder delete buttons use the same cleanup.
+  framework files survive; project files and modules that pointed at the
+  deleted one are regenerated, their stale relations are pruned and their
+  tables are rebuilt with common rows preserved. Stale `migrations` records
+  are removed and route/config/view/permission caches are cleared. Foreign
+  keys are disabled during drops, and `--keep-table` still cleans dependent
+  tables. The UI Builder delete buttons use the same cleanup.
+- **`craft:schema`** — apply blueprint edits to the database without manual
+  SQL: regenerate the create migrations, drop the affected Craft tables with
+  foreign keys disabled, replay only those migrations and restore rows into
+  columns that still exist. `--fresh` discards data, `--drop-only` removes
+  tables and migration records, `--dry-run` previews the plan, and an optional
+  module limits the rebuild to that module and its dependents.
 - **Hardened quick-create** — a module may enable `quickCreate` on several
   `belongsTo` relations at once: Livewire generates one method/ruleset per
   column and Blade selects the matching ruleset with `match ($column)`. The

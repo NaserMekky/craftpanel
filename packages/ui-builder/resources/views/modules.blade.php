@@ -15,6 +15,15 @@
             <button type="button" class="btn btn-primary" wire:click="generate" wire:loading.attr="disabled">
                 Generate panel
             </button>
+            <button
+                type="button"
+                class="btn"
+                wire:click="syncDatabase"
+                wire:confirm="Rebuild Craft tables from the blueprints? Common rows are preserved."
+                wire:loading.attr="disabled"
+            >
+                Sync database
+            </button>
         </div>
     </div>
 

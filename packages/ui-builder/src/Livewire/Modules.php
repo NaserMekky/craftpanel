@@ -100,8 +100,23 @@ class Modules extends Component
         $this->output = trim(Artisan::output());
         $this->generated = $exit === 0;
         $this->flash = $exit === 0
-            ? 'Panel generated. Run `php artisan migrate` if you added tables.'
+            ? 'Panel generated. Sync the database to apply schema changes.'
             : 'Generation finished with conflicts — see the output below.';
+    }
+
+    public function syncDatabase(): void
+    {
+        $this->output = '';
+        $this->generated = null;
+
+        $exit = Artisan::call('craft:schema', ['--force' => true]);
+
+        $this->output = trim(Artisan::output());
+        $this->generated = $exit === 0;
+
+        $this->flash = $exit === 0
+            ? 'Database schema synced with the blueprints.'
+            : 'Schema sync finished with errors — see the output below.';
     }
 
     public function render(BlueprintRepository $repository): View

@@ -8,6 +8,7 @@ use CraftPanel\Commands\CraftGenerateCommand;
 use CraftPanel\Commands\CraftInstallCommand;
 use CraftPanel\Commands\CraftMakeCommand;
 use CraftPanel\Commands\CraftRollbackCommand;
+use CraftPanel\Commands\CraftSchemaCommand;
 use CraftPanel\Commands\CraftStatusCommand;
 use CraftPanel\Commands\CraftValidateCommand;
 use CraftPanel\Fields\FieldRegistry;
@@ -37,6 +38,7 @@ class CraftServiceProvider extends ServiceProvider
             CraftDiffCommand::class,
             CraftDeleteModuleCommand::class,
             CraftRollbackCommand::class,
+            CraftSchemaCommand::class,
             CraftStatusCommand::class,
         ]);
 

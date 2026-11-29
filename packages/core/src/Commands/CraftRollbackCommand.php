@@ -49,7 +49,7 @@ final class CraftRollbackCommand extends CraftCommand
             $manifest['files'],
         );
 
-        $this->info("✔ Rolled back {$removed} files. Drop the tables manually if needed (php artisan migrate:rollback).");
+        $this->info("✔ Rolled back {$removed} files. Use craft:schema --drop-only to drop its tables, or craft:delete-module for a full cleanup.");
 
         return self::SUCCESS;
     }

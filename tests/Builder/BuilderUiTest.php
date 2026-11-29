@@ -4,6 +4,7 @@ use CraftPanel\Builder\Livewire\ModuleEditor;
 use CraftPanel\Builder\Livewire\Modules;
 use CraftPanel\Builder\Livewire\ProjectSettings;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Symfony\Component\Yaml\Yaml;
 
@@ -426,6 +427,16 @@ it('generates the panel from the dashboard', function () {
 
     expect(is_file(base_path('app/Models/Project.php')))->toBeTrue()
         ->and(is_file(base_path('routes/craft/projects.php')))->toBeTrue();
+});
+
+it('syncs the database from the dashboard', function () {
+    Livewire::test(Modules::class)
+        ->call('syncDatabase')
+        ->assertSet('generated', true)
+        ->assertSee('Database schema synced with the blueprints.');
+
+    expect(Schema::hasTable('projects'))->toBeTrue()
+        ->and(Schema::hasTable('tags'))->toBeTrue();
 });
 
 it('prints the builder URL from craft:ui', function () {

@@ -1427,7 +1427,11 @@ php artisan tinker --execute="App\Models\User::first()-&gt;assignRole('admin')"
 </tr>
 <tr>
 <td><code>craft:delete-module {module} [--force] [--keep-table]</code></td>
-<td>Fully delete a module: blueprint, generated files and backups, route files, sidebar links, permissions, database tables and <code>craft.yaml</code> references</td>
+<td>Fully delete a module: blueprint, generated files and backups, route files, sidebar links, permissions, database tables, migration records and <code>craft.yaml</code> references</td>
+</tr>
+<tr>
+<td><code>craft:schema [module] [--all] [--drop-only] [--fresh] [--force] [--dry-run]</code></td>
+<td>Rebuild or drop Craft-owned tables from the blueprints (FK-safe, preserves common rows by default)</td>
 </tr>
 <tr>
 <td><code>craft:ui [--serve] [--host] [--port]</code></td>
@@ -1458,13 +1462,27 @@ php artisan craft:status --json
 
 # Remove a module and every generated reference to it
 php artisan craft:delete-module Project --force
+
+# Apply blueprint edits to the database (keeps common columns' rows)
+php artisan craft:schema --force
+
+# Recreate just one table and its dependents
+php artisan craft:schema Project --force
+
+# Rebuild from scratch or drop tables + migration records only
+php artisan craft:schema --fresh --force
+php artisan craft:schema Tag --drop-only --force
 </code></pre>
 <p><code>craft:delete-module</code> keeps fixed framework files (service provider, installed
-theme assets, auth scaffold) and regenerates only project-level generated files,
-so remaining modules and their manual edits are untouched. Omit <code>--force</code> to
-confirm interactively; pass <code>--keep-table</code> to preserve data.</p>
+theme assets, auth scaffold) and regenerates only project-level generated files
+plus modules that pointed at the deleted one, so unrelated modules and their
+manual edits are untouched. It also removes stale <code>migrations</code> rows, clears
+route/config/view/permission caches, disables foreign keys while dropping,
+prunes relations in the remaining blueprints and rebuilds dependent tables with
+their common rows preserved. Omit <code>--force</code> to confirm interactively; pass
+<code>--keep-table</code> to keep the module's own tables while still cleaning dependents.</p>
 <blockquote>
-<p><code>craft:generate</code> reuses migration timestamps recorded in <code>.craft/manifest.json</code>, so regenerating on a later day does not create duplicate migrations.</p>
+<p><code>craft:generate</code> reuses migration timestamps recorded in <code>.craft/manifest.json</code>, so regenerating on a later day does not create duplicate migrations. <code>craft:schema</code> forgets and replays only the Craft migrations it rebuilds.</p>
 </blockquote>
 <hr>
 <h2 id="14-ui-builder">14. UI Builder</h2>
@@ -1475,7 +1493,7 @@ php artisan craft:ui --serve
 </code></pre>
 <ul>
 <li>Lists modules, creates blueprints, edits fields, relations (including <code>quickCreate</code> and pivot columns), permissions, navigation icons/groups, singular labels and project settings.</li>
-<li>Live preview of the exact YAML; <code>Save &amp; generate</code> runs generation. Deleting a module runs the same full cleanup as <code>craft:delete-module</code>.</li>
+<li>Live preview of the exact YAML; <code>Save &amp; generate</code> runs generation and <code>Sync database</code> applies the same rebuild as <code>craft:schema --force</code>. Deleting a module runs the same full cleanup as <code>craft:delete-module</code>.</li>
 <li><strong>Local only</strong> by default (<code>local</code>), toggled with <code>CRAFT_BUILDER_ENABLED</code>.</li>
 <li>No hidden state: <code>craft/modules/*.yaml</code> remains the only source of truth.</li>
 <li>Preserves unknown project keys (including <code>pro</code>) when saving.</li>
@@ -1519,12 +1537,13 @@ php artisan craft:ui --serve
 <pre><code class="language-bash">php artisan craft:status            # show conflicts, pending changes and orphans
 php artisan craft:diff              # inspect the diff before writing
 php artisan craft:generate --force  # back each conflicting file up to .bak, then write
+php artisan craft:schema --force    # apply the regenerated migrations to the database
 php artisan craft:rollback Client   # delete a module's generated files
 </code></pre>
 <ul>
 <li>All files are tracked in <code>.craft/manifest.json</code> (module, classification, path).</li>
 <li>Removing a module from the blueprint <strong>does not delete its files</strong>: <code>craft:status</code> reports them as orphans and <code>craft:rollback Module</code> removes them with <code>.bak</code> backups. The same applies to PRO features: disabling one stops future writes, but existing files remain until you delete them (check the manifest paths).</li>
-<li>Changing a field's <strong>type</strong> does not auto-generate an <code>ALTER</code> for every database; review <code>craft:diff</code> and add a migration when needed.</li>
+<li>Changing fields, adding relations or renaming a table no longer needs hand-written SQL: <code>craft:schema --force</code> regenerates the create migrations, drops the affected Craft tables with foreign keys disabled, replays only those migrations and restores the rows that fit the new columns. Use <code>--fresh</code> when you intentionally want to discard data, or <code>--drop-only</code> to remove tables and migration records without recreating them.</li>
 </ul>
 <hr>
 <h2 id="16-the-pro-package">16. The PRO package</h2>
