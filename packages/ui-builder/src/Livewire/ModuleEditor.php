@@ -6,12 +6,15 @@ use CraftPanel\Audit\AuditLog;
 use CraftPanel\Builder\Blueprint\BlueprintRepository;
 use CraftPanel\Builder\Blueprint\ModuleDraft;
 use CraftPanel\Builder\Blueprint\YamlWriter;
+use CraftPanel\Builder\Support\BuilderIcons;
+use CraftPanel\Builder\Support\FontAwesomeCatalog;
 use CraftPanel\Definitions\RelationDefinition;
 use CraftPanel\Fields\FieldRegistry;
 use CraftPanel\Support\Icons;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Throwable;
 
@@ -63,6 +66,49 @@ class ModuleEditor extends Component
 
         $this->module['navigation']['parent'] = $parent;
         $this->newParent = '';
+    }
+
+    /**
+     * Called by the local Font Awesome picker with a class such as
+     * `fa-solid fa-horse`. The builder can display any bundled glyph; when the
+     * glyph also has an inline SVG twin, we keep that twin in the blueprint so
+     * the generated panel stays dependency-free.
+     */
+    #[On('craft-icon-chosen')]
+    public function chooseIcon(string $field, string $icon): void
+    {
+        if (! in_array($field, ['icon', 'parent_icon'], true)) {
+            return;
+        }
+
+        $class = BuilderIcons::normalize($icon);
+
+        if ($class === '') {
+            return;
+        }
+
+        $faKey = $field === 'icon' ? 'fa_icon' : 'parent_fa_icon';
+        $this->module['navigation'][$faKey] = $class;
+
+        $core = BuilderIcons::coreFor($class);
+
+        if ($core !== null) {
+            $this->module['navigation'][$field] = $core;
+            $this->flash = 'Icon selected — the generated panel uses its bundled SVG twin.';
+        } else {
+            $this->flash = 'Icon selected for the builder only — the generated panel keeps its SVG icon.';
+        }
+    }
+
+    public function clearIcon(string $field): void
+    {
+        if (! in_array($field, ['icon', 'parent_icon'], true)) {
+            return;
+        }
+
+        $faKey = $field === 'icon' ? 'fa_icon' : 'parent_fa_icon';
+
+        unset($this->module['navigation'][$field], $this->module['navigation'][$faKey]);
     }
 
     public function addField(): void
@@ -225,6 +271,8 @@ class ModuleEditor extends Component
             'locales' => $locales,
             'types' => $types,
             'icons' => Icons::names(),
+            'iconGroups' => (new FontAwesomeCatalog)->grouped(),
+            'mappedIcons' => BuilderIcons::mappedClasses(),
             'parents' => $parents,
             'permissions' => ModuleDraft::PERMISSIONS,
             'relationTypes' => RelationDefinition::TYPES,

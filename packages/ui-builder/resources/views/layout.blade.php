@@ -386,6 +386,111 @@
             box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
         }
 
+        /* Local Font Awesome icon picker (builder only). */
+        .icon-choice {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--field-bg);
+            color: var(--text);
+            font: inherit;
+            text-align: start;
+            cursor: pointer;
+        }
+        .icon-choice:hover { border-color: var(--accent); }
+        .icon-choice > i:first-child { color: var(--accent); width: 20px; text-align: center; }
+        .icon-choice > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .icon-choice-caret { color: var(--muted); font-size: 11px; }
+
+        body.icon-modal-open { overflow: hidden; }
+        .icon-modal[hidden] { display: none !important; }
+        .icon-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 16px;
+        }
+        .icon-modal-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .62); }
+        .icon-modal-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: min(760px, 100%);
+            max-height: min(78vh, 720px);
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+            overflow: hidden;
+        }
+        .icon-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .icon-modal-head h2 { margin: 0; font-size: 16px; }
+        .icon-modal-tools { padding: 12px 16px 6px; display: grid; gap: 10px; }
+        .icon-modal-tools .hint { margin: 0; }
+        .icon-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+        .icon-tab {
+            border: 1px solid var(--border);
+            background: var(--field-bg);
+            color: var(--muted);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .icon-tab.is-active { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+        .icon-tab span { opacity: .7; }
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+            gap: 6px;
+            padding: 10px 16px 18px;
+            overflow-y: auto;
+        }
+        .icon-tile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            min-width: 0;
+            padding: 10px 4px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            background: var(--field-bg-soft);
+            color: var(--text);
+            font: inherit;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .icon-tile:hover, .icon-tile:focus { border-color: var(--accent); background: var(--accent-soft); }
+        .icon-tile[hidden] { display: none !important; }
+        .icon-tile > i { font-size: 19px; color: var(--accent); }
+        .icon-tile > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .icon-tile[data-mapped="1"] > i::after {
+            content: "";
+            display: inline-block;
+            width: 5px;
+            height: 5px;
+            margin-inline-start: 3px;
+            border-radius: 50%;
+            background: var(--ok);
+            vertical-align: top;
+        }
+
         @media print {
             @page { margin: 14mm; }
 
@@ -404,7 +509,7 @@
             }
 
             body { background: #ffffff !important; color: #111111 !important; font-size: 11pt; }
-            .topbar, .toolbar, .btn, .actions, .flash, .theme-toggle, .key-chip, .builder-toast { display: none !important; }
+            .topbar, .toolbar, .btn, .actions, .flash, .theme-toggle, .key-chip, .builder-toast, .icon-modal { display: none !important; }
             .shell { max-width: none; margin: 0; padding: 0; }
             .page-head { margin-bottom: 10px; }
             .grid, .grid-2, .template-grid { display: block; }

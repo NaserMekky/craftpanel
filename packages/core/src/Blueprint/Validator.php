@@ -54,7 +54,7 @@ final class Validator
     ];
 
     /** @var list<string> */
-    protected const NAVIGATION_KEYS = ['parent', 'group', 'icon', 'parent_icon', 'order'];
+    protected const NAVIGATION_KEYS = ['parent', 'group', 'icon', 'parent_icon', 'fa_icon', 'parent_fa_icon', 'order'];
 
     protected const PERMISSIONS = ['view', 'create', 'update', 'delete', 'restore', 'forceDelete'];
 
@@ -198,6 +198,20 @@ final class Validator
                     $file,
                     LineFinder::find($file, "{$key}:"),
                     "navigation {$key} [{$icon}] in module [{$module->module}] is unknown; use: ".implode(', ', Icons::names()).'.',
+                );
+            }
+        }
+
+        // The builder's local Font Awesome picker stores a class here for its
+        // own chrome only. Generated panels still use the SVG icon registry.
+        foreach (['fa_icon', 'parent_fa_icon'] as $key) {
+            $class = trim(strval($navigation[$key] ?? ''));
+
+            if ($class !== '' && preg_match('/^fa-(?:solid|regular|brands)\s+fa-[a-z][a-z0-9-]*$/', $class) !== 1) {
+                $errors[] = new ValidationError(
+                    $file,
+                    LineFinder::find($file, "{$key}:"),
+                    "navigation {$key} [{$class}] in module [{$module->module}] must look like [fa-solid fa-house].",
                 );
             }
         }

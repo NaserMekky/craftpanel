@@ -115,8 +115,127 @@
         });
     }
 
+    // ── Local Font Awesome icon picker ──────────────────────────────────────
+    var ICON_TARGET = null;
+    var ICON_TILES = [];
+    var ICON_SEARCH = null;
+    var ICON_TAB = 'solid';
+
+    function filterIcons() {
+        var query = ICON_SEARCH ? ICON_SEARCH.value.trim().toLowerCase() : '';
+
+        ICON_TILES.forEach(function (tile) {
+            var haystack = (tile.getAttribute('data-icon-name') || '') + ' ' + (tile.getAttribute('data-icon-class') || '');
+            var matchesText = query === '' || haystack.indexOf(query) !== -1;
+            var matchesTab = query !== '' || tile.getAttribute('data-icon-style') === ICON_TAB;
+
+            tile.hidden = !(matchesText && matchesTab);
+        });
+    }
+
+    function closeIconPicker() {
+        var modal = document.querySelector('[data-icon-modal]');
+
+        if (modal) {
+            modal.hidden = true;
+        }
+
+        document.body.classList.remove('icon-modal-open');
+        ICON_TARGET = null;
+    }
+
+    function openIconPicker(field, button) {
+        var modal = document.querySelector('[data-icon-modal]');
+
+        if (!modal) {
+            return;
+        }
+
+        ICON_TARGET = field;
+        ICON_TILES = Array.prototype.slice.call(modal.querySelectorAll('[data-icon-tile]'));
+        ICON_SEARCH = modal.querySelector('[data-icon-search]');
+        ICON_TAB = 'solid';
+
+        modal.querySelectorAll('[data-icon-tab]').forEach(function (tab) {
+            tab.classList.toggle('is-active', tab.getAttribute('data-icon-tab') === ICON_TAB);
+        });
+
+        if (ICON_SEARCH) {
+            ICON_SEARCH.value = '';
+        }
+
+        filterIcons();
+        modal.hidden = false;
+        document.body.classList.add('icon-modal-open');
+
+        if (ICON_SEARCH) {
+            ICON_SEARCH.focus();
+        }
+
+        if (button) {
+            button.blur();
+        }
+    }
+
+    function onIconPickerClick(event) {
+        var opener = event.target.closest ? event.target.closest('[data-icon-open]') : null;
+
+        if (opener) {
+            openIconPicker(opener.getAttribute('data-icon-open'), opener);
+
+            return;
+        }
+
+        var closer = event.target.closest ? event.target.closest('[data-icon-close]') : null;
+
+        if (closer) {
+            closeIconPicker();
+
+            return;
+        }
+
+        var tab = event.target.closest ? event.target.closest('[data-icon-tab]') : null;
+
+        if (tab) {
+            ICON_TAB = tab.getAttribute('data-icon-tab');
+
+            document.querySelectorAll('[data-icon-tab]').forEach(function (item) {
+                item.classList.toggle('is-active', item === tab);
+            });
+
+            filterIcons();
+
+            return;
+        }
+
+        var tile = event.target.closest ? event.target.closest('[data-icon-tile]') : null;
+
+        if (tile && ICON_TARGET && window.Livewire) {
+            window.Livewire.dispatch('craft-icon-chosen', {
+                field: ICON_TARGET,
+                icon: tile.getAttribute('data-icon-class') || ''
+            });
+            closeIconPicker();
+        }
+    }
+
+    function onIconPickerInput(event) {
+        if (event.target.matches && event.target.matches('[data-icon-search]')) {
+            filterIcons();
+        }
+    }
+
+    function onIconPickerKey(event) {
+        if (event.key === 'Escape' && !document.querySelector('[data-icon-modal][hidden]')) {
+            closeIconPicker();
+        }
+    }
+
     function init() {
         document.addEventListener('click', onClick);
+        document.addEventListener('click', onIconPickerClick);
+        document.addEventListener('input', onIconPickerInput);
+        document.addEventListener('keydown', onIconPickerKey);
         document.addEventListener('livewire:navigated', syncThemeButton);
         document.addEventListener('livewire:load', syncThemeButton);
         syncThemeButton();

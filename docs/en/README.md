@@ -1865,6 +1865,12 @@ to run `npm install && npm run build`. Every fix writes an audit entry and
 reloads the report immediately. Destructive buttons are guarded by
 `wire:confirm`, and printing needs no library.
 
+### 23.6 Local Font Awesome icon picker
+
+- The module editor opens a searchable grid of the **Font Awesome Free** icons bundled in the package (Solid / Regular / Brands), with instant filtering and style tabs. The CSS and webfonts are served by the builder's own assets route — no CDN, no network call.
+- When a chosen glyph has an inline-SVG twin in `Icons`, the name is stored in `navigation.icon` (used by the generated panel) and the Font Awesome class in `navigation.fa_icon` (builder chrome only). Glyphs without an SVG twin are builder-only and leave the generated icon unchanged; a green dot in the grid marks icons supported by generated panels.
+- The new `fa_icon` and `parent_fa_icon` keys are accepted by `craft:validate` with class-format checks such as `fa-solid fa-house`, and add no dependency to the generated app, which keeps rendering bundled inline SVGs.
+
 ---
 
 > **Alpha note:** the blueprint format and commands are reasonably stable but may change before `1.0`. Check `CHANGELOG.md` before upgrading and pin package versions in your projects.

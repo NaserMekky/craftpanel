@@ -163,35 +163,36 @@
                             </div>
                         @endif
 
+                        @php
+                            $moduleFa = (string) ($module['navigation']['fa_icon'] ?? '');
+                            $parentFa = (string) ($module['navigation']['parent_fa_icon'] ?? '');
+                        @endphp
+
                         <div class="field">
                             <label>Module icon</label>
-                            <select class="select" wire:model="module.navigation.icon">
-                                <option value="">Default (folder)</option>
-                                @foreach ($icons as $icon)
-                                    <option value="{{ $icon }}">{{ $icon }}</option>
-                                @endforeach
-                            </select>
-                            @if (($module['navigation']['icon'] ?? '') !== '')
-                                <span class="muted">
-                                    <i class="{{ CraftPanel\Builder\Support\BuilderIcons::classes($module['navigation']['icon']) }}"></i>
-                                    {{ $module['navigation']['icon'] }}
-                                </span>
+                            <button type="button" class="icon-choice" data-icon-open="icon">
+                                <i class="{{ CraftPanel\Builder\Support\BuilderIcons::classes((string) ($module['navigation']['icon'] ?? ''), $moduleFa !== '' ? $moduleFa : null) }}"></i>
+                                <span>{{ $moduleFa !== '' ? $moduleFa : (($module['navigation']['icon'] ?? '') !== '' ? $module['navigation']['icon'] : 'Default (folder)') }}</span>
+                                <i class="fa-solid fa-chevron-down icon-choice-caret"></i>
+                            </button>
+                            @if ($moduleFa !== '' || ($module['navigation']['icon'] ?? '') !== '')
+                                <button type="button" class="btn btn-sm" wire:click="clearIcon('icon')">
+                                    <i class="fa-solid fa-xmark"></i> Clear
+                                </button>
                             @endif
                         </div>
 
                         <div class="field">
                             <label>Parent icon</label>
-                            <select class="select" wire:model="module.navigation.parent_icon">
-                                <option value="">Default (folder)</option>
-                                @foreach ($icons as $icon)
-                                    <option value="{{ $icon }}">{{ $icon }}</option>
-                                @endforeach
-                            </select>
-                            @if (($module['navigation']['parent_icon'] ?? '') !== '')
-                                <span class="muted">
-                                    <i class="{{ CraftPanel\Builder\Support\BuilderIcons::classes($module['navigation']['parent_icon']) }}"></i>
-                                    {{ $module['navigation']['parent_icon'] }}
-                                </span>
+                            <button type="button" class="icon-choice" data-icon-open="parent_icon">
+                                <i class="{{ CraftPanel\Builder\Support\BuilderIcons::classes((string) ($module['navigation']['parent_icon'] ?? ''), $parentFa !== '' ? $parentFa : null) }}"></i>
+                                <span>{{ $parentFa !== '' ? $parentFa : (($module['navigation']['parent_icon'] ?? '') !== '' ? $module['navigation']['parent_icon'] : 'Default (folder)') }}</span>
+                                <i class="fa-solid fa-chevron-down icon-choice-caret"></i>
+                            </button>
+                            @if ($parentFa !== '' || ($module['navigation']['parent_icon'] ?? '') !== '')
+                                <button type="button" class="btn btn-sm" wire:click="clearIcon('parent_icon')">
+                                    <i class="fa-solid fa-xmark"></i> Clear
+                                </button>
                             @endif
                         </div>
 
@@ -568,4 +569,6 @@ php artisan migrate</pre>
             </section>
         </div>
     </div>
+
+    @include('craft-builder::partials.icon-picker')
 </div>

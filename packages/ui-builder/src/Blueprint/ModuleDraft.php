@@ -409,7 +409,7 @@ final class ModuleDraft
     }
 
     /**
-     * @return array{parent: string, icon: string, parent_icon: string, order: string}
+     * @return array{parent: string, icon: string, parent_icon: string, fa_icon: string, parent_fa_icon: string, order: string}
      */
     private static function navigationToState(mixed $raw): array
     {
@@ -419,6 +419,8 @@ final class ModuleDraft
             'parent' => strval($navigation['parent'] ?? $navigation['group'] ?? ''),
             'icon' => strval($navigation['icon'] ?? ''),
             'parent_icon' => strval($navigation['parent_icon'] ?? ''),
+            'fa_icon' => strval($navigation['fa_icon'] ?? ''),
+            'parent_fa_icon' => strval($navigation['parent_fa_icon'] ?? ''),
             'order' => isset($navigation['order']) ? strval($navigation['order']) : '',
         ];
     }
@@ -435,7 +437,7 @@ final class ModuleDraft
         $state = self::navigationToState($raw);
         $normalized = [];
 
-        foreach (['parent', 'icon', 'parent_icon'] as $key) {
+        foreach (['parent', 'icon', 'parent_icon', 'fa_icon', 'parent_fa_icon'] as $key) {
             $value = trim($state[$key]);
 
             if ($value !== '') {

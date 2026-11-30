@@ -2486,6 +2486,12 @@ php artisan craft:schema-diff --apply
 </code></pre>
 <h3 id="235-إصلاحات-status-الذكية">23.5 إصلاحات Status الذكية</h3>
 <p>شاشة Status في Builder أصبحت تنفّذ إجراءاتها الخاصة بدل الاكتفاء برسائل التوصية: إعادة نشر الثيم، توليد اللوحة (بغير <code>--force</code> افتراضيًا)، <code>storage:link</code>، وإعادة تثبيت ستاك Vite مع تذكير بتشغيل <code>npm install &amp;&amp; npm run build</code>. كل إجراء يسجَّل في سجل التدقيق ويعيد تحليل التقرير فورًا. الأزرار الخطرة محمية بـ <code>wire:confirm</code>، وهناك زر طباعة مستقل عن أي مكتبة.</p>
+<h3 id="236-منتقي-أيقونات-font-awesome-محلي">23.6 منتقي أيقونات Font Awesome محلي</h3>
+<ul>
+<li>⁧محرر الموديول يفتح منتقيًا قابلًا للبحث يعرض أيقونات <strong>Font Awesome Free</strong> المضمّنة في الحزمة (Solid / Regular / Brands) مرتبة في شبكة، مع بحث فوري وتبويبات. الـ CSS والخطوط تُقدَّم من مسار Builder نفسه؛ لا CDN ولا اتصال شبكي.⁩</li>
+<li>⁧عند اختيار أيقونة لها نظير SVG في <code>⁦Icons⁩</code> يُحفظ الاسم في <code>⁦navigation.icon⁩</code> (تستخدمه اللوحة المولَّدة) ويُحفظ صنف Font Awesome في <code>⁦navigation.fa_icon⁩</code> (يستخدمه Builder فقط). الأيقونة التي ليس لها نظير SVG تُستخدم داخل Builder فقط وتبقى اللوحة المولَّدة على أيقونتها السابقة؛ النقطة الخضراء في الشبكة تميّز الأيقونات المدعومة في اللوحة.⁩</li>
+<li>⁧المفتاحان الجديدان <code>⁦fa_icon⁩</code> و<code>⁦parent_fa_icon⁩</code> مقبولان من <code>⁦craft:validate⁩</code> مع التحقق من صيغة الصنف مثل <code>⁦fa-solid fa-house⁩</code>، ولا يضيفان أي اعتماد إلى التطبيق المولَّد الذي يظل يرسم الأيقونات كـ SVG مضمّن.⁩</li>
+</ul>
 <hr>
 <blockquote>
 <p><strong>ملاحظة ألفا:</strong> واجهات الـ Blueprint والأوامر مستقرة نسبيًا لكنها قد تتغير قبل <code>1.0</code>. راجع <code>CHANGELOG.md</code> قبل الترقية، وثبّت إصدار الحزم في مشاريعك.</p>

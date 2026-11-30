@@ -2541,6 +2541,12 @@ by default), run <code>storage:link</code>, and reinstall the Vite stack with a 
 to run <code>npm install &amp;&amp; npm run build</code>. Every fix writes an audit entry and
 reloads the report immediately. Destructive buttons are guarded by
 <code>wire:confirm</code>, and printing needs no library.</p>
+<h3 id="236-local-font-awesome-icon-picker">23.6 Local Font Awesome icon picker</h3>
+<ul>
+<li>The module editor opens a searchable grid of the <strong>Font Awesome Free</strong> icons bundled in the package (Solid / Regular / Brands), with instant filtering and style tabs. The CSS and webfonts are served by the builder's own assets route — no CDN, no network call.</li>
+<li>When a chosen glyph has an inline-SVG twin in <code>Icons</code>, the name is stored in <code>navigation.icon</code> (used by the generated panel) and the Font Awesome class in <code>navigation.fa_icon</code> (builder chrome only). Glyphs without an SVG twin are builder-only and leave the generated icon unchanged; a green dot in the grid marks icons supported by generated panels.</li>
+<li>The new <code>fa_icon</code> and <code>parent_fa_icon</code> keys are accepted by <code>craft:validate</code> with class-format checks such as <code>fa-solid fa-house</code>, and add no dependency to the generated app, which keeps rendering bundled inline SVGs.</li>
+</ul>
 <hr>
 <blockquote>
 <p><strong>Alpha note:</strong> the blueprint format and commands are reasonably stable but may change before <code>1.0</code>. Check <code>CHANGELOG.md</code> before upgrading and pin package versions in your projects.</p>

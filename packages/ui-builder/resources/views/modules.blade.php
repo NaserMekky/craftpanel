@@ -51,7 +51,14 @@
                 @forelse ($modules as $key => $module)
                     <div class="module-row" wire:key="module-{{ $key }}">
                         <div>
+                            @php
+                                $navIcon = (string) ($module['navigation']['icon'] ?? '');
+                                $navFa = (string) ($module['navigation']['fa_icon'] ?? '');
+                            @endphp
                             <a class="module-name" href="{{ route('craft-builder.modules.edit', \Illuminate\Support\Str::snake($key)) }}">
+                                @if ($navIcon !== '' || $navFa !== '')
+                                    <i class="{{ CraftPanel\Builder\Support\BuilderIcons::classes($navIcon, $navFa !== '' ? $navFa : null) }}" style="margin-inline-end:6px;color:var(--accent)"></i>
+                                @endif
                                 {{ $module['module'] ?? $key }}
                             </a>
                             <div class="muted">

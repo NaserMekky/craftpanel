@@ -253,6 +253,10 @@ runtime dependency.
   loads across Livewire, Blade and API. Validation rejects misplaced or
   malformed keys while keeping all 11 relation types and legacy `foreignKey`
   compatible.
+- **Local Font Awesome icon picker** — the builder parses its bundled Font
+  Awesome stylesheet into a searchable Solid/Regular/Brands catalogue. Chosen
+  classes are stored in `fa_icon`/`parent_fa_icon` for builder chrome, while
+  glyphs with an SVG twin keep the generated panel dependency-free.
 
 ### PRO package (proprietary, `craftpanel/pro` 0.1.0-alpha.1)
 
