@@ -37,7 +37,20 @@ final class Validator
     /** @var list<string> */
     protected const RELATION_KEYS = [
         'type', 'related', 'field', 'foreignKey', 'display', 'name', 'pivot', 'onDelete', 'nullable',
-        'quickCreate',
+        'quickCreate', 'through',
+        'foreign_key', 'local_key', 'owner_key', 'first_key', 'second_key',
+        'pivot_table', 'morph_type', 'with',
+    ];
+
+    /** @var array<string, list<string>> */
+    protected const RELATION_TYPE_KEYS = [
+        'foreign_key' => ['belongsTo', 'hasOne', 'hasMany'],
+        'local_key' => ['belongsTo', 'hasOne', 'hasMany'],
+        'owner_key' => ['belongsTo', 'hasOne', 'hasMany'],
+        'first_key' => ['hasOneThrough', 'hasManyThrough'],
+        'second_key' => ['hasOneThrough', 'hasManyThrough'],
+        'pivot_table' => ['belongsToMany', 'morphToMany', 'morphedByMany'],
+        'morph_type' => ['morphTo', 'morphOne', 'morphMany'],
     ];
 
     /** @var list<string> */
@@ -424,6 +437,8 @@ final class Validator
 
         $key = $relation->name ?? $relation->field ?? ($relation->type.' '.strval($relation->related));
 
+        $this->validateRelationKeys($relation, $module->module, $file, $key, $errors);
+
         if (in_array($key, $seenRelations, true)) {
             $errors[] = new ValidationError(
                 $file,
@@ -561,6 +576,102 @@ final class Validator
                 $location('pivot:'),
                 "pivot is only allowed on belongsToMany, morphToMany and morphedByMany relations (relation [{$key}]).",
             );
+        }
+    }
+
+    /**
+     * Validate keys that control generated relation columns, pivot tables and
+     * nested eager loading.
+     *
+     * @param  list<ValidationError>  $errors
+     */
+    protected function validateRelationKeys(
+        RelationDefinition $relation,
+        string $moduleName,
+        string $file,
+        string $relationKey,
+        array &$errors,
+    ): void {
+        $fail = static function (string $needle, string $message) use ($file, &$errors): void {
+            $errors[] = new ValidationError($file, LineFinder::find($file, $needle), $message);
+        };
+
+        foreach ($relation->keys as $key) {
+            if (! in_array($key, self::RELATION_KEYS, true)) {
+                $fail(
+                    "{$key}:",
+                    "unknown key [{$key}] in relation [{$relationKey}] in module [{$moduleName}].",
+                );
+            }
+        }
+
+        foreach (self::RELATION_TYPE_KEYS as $key => $types) {
+            if (! array_key_exists($key, $relation->raw) || in_array($relation->type, $types, true)) {
+                continue;
+            }
+
+            $fail(
+                "{$key}:",
+                "key [{$key}] is not supported on a {$relation->type} relation (relation [{$relationKey}] in module [{$moduleName}]).",
+            );
+        }
+
+        foreach (['foreignKey', 'foreign_key', 'local_key', 'owner_key', 'first_key', 'second_key', 'pivot_table', 'morph_type'] as $key) {
+            if (! array_key_exists($key, $relation->raw)) {
+                continue;
+            }
+
+            $value = $relation->raw[$key];
+
+            if ($value === null && $key === 'morph_type') {
+                continue;
+            }
+
+            // Empty legacy FK values are treated as "not declared".
+            if ($value === '' && $key === 'foreignKey') {
+                continue;
+            }
+
+            if (! is_string($value) || $value === '') {
+                $fail(
+                    "{$key}:",
+                    "key [{$key}] on relation [{$relationKey}] in module [{$moduleName}] must be a non-empty string.",
+                );
+
+                continue;
+            }
+
+            if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $value) !== 1) {
+                $fail(
+                    "{$key}:",
+                    "key [{$key}] on relation [{$relationKey}] in module [{$moduleName}] must be a valid column name, got [{$value}].",
+                );
+            }
+        }
+
+        if (! array_key_exists('with', $relation->raw)) {
+            return;
+        }
+
+        $with = $relation->raw['with'];
+        $paths = is_string($with) ? [$with] : (is_array($with) ? $with : []);
+
+        if (! is_string($with) && ! (is_array($with) && array_is_list($with))) {
+            $fail(
+                'with:',
+                "key [with] on relation [{$relationKey}] in module [{$moduleName}] must be a string or a list of dot-notation paths.",
+            );
+
+            return;
+        }
+
+        foreach ($paths as $path) {
+            if (! is_string($path) || preg_match('/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/', $path) !== 1) {
+                $fail(
+                    'with:',
+                    'eager-load path ['.(is_scalar($path) ? strval($path) : gettype($path))."] on relation [{$relationKey}] in module [{$moduleName}] must use dot notation, e.g. 'project.owner'.",
+                );
+            }
         }
     }
 

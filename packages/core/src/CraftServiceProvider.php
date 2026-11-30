@@ -2,13 +2,17 @@
 
 namespace CraftPanel;
 
+use CraftPanel\Audit\AuditLog;
 use CraftPanel\Commands\CraftDeleteModuleCommand;
 use CraftPanel\Commands\CraftDiffCommand;
 use CraftPanel\Commands\CraftGenerateCommand;
 use CraftPanel\Commands\CraftInstallCommand;
 use CraftPanel\Commands\CraftMakeCommand;
+use CraftPanel\Commands\CraftQualityCommand;
 use CraftPanel\Commands\CraftRollbackCommand;
 use CraftPanel\Commands\CraftSchemaCommand;
+use CraftPanel\Commands\CraftSchemaDiffCommand;
+use CraftPanel\Commands\CraftSchemaJsonCommand;
 use CraftPanel\Commands\CraftStatusCommand;
 use CraftPanel\Commands\CraftValidateCommand;
 use CraftPanel\Diagnostics\ProjectInspector;
@@ -28,6 +32,7 @@ class CraftServiceProvider extends ServiceProvider
         $this->app->singleton(StackRegistry::class);
         $this->app->singleton(DataTableExtension::class);
         $this->app->singleton(ProjectInspector::class);
+        $this->app->singleton(AuditLog::class);
         $this->app->singleton(ManifestStore::class, static fn ($app): ManifestStore => new ManifestStore(
             base_path(strval($app['config']->get('craft.paths.manifest', '.craft/manifest.json'))),
         ));
@@ -48,6 +53,9 @@ class CraftServiceProvider extends ServiceProvider
             CraftDeleteModuleCommand::class,
             CraftRollbackCommand::class,
             CraftSchemaCommand::class,
+            CraftSchemaDiffCommand::class,
+            CraftSchemaJsonCommand::class,
+            CraftQualityCommand::class,
             CraftStatusCommand::class,
         ]);
 

@@ -21,6 +21,15 @@ beforeEach(function () {
     $this->viteBackup = is_file(base_path('vite.config.js'))
         ? file_get_contents(base_path('vite.config.js'))
         : null;
+    $this->packageBackup = is_file(base_path('package.json'))
+        ? file_get_contents(base_path('package.json'))
+        : null;
+    $this->appCssBackup = is_file(base_path('resources/css/app.css'))
+        ? file_get_contents(base_path('resources/css/app.css'))
+        : null;
+    $this->postcssBackup = is_file(base_path('postcss.config.js'))
+        ? file_get_contents(base_path('postcss.config.js'))
+        : null;
 
     // A fresh blueprint to generate from.
     $this->writeProjectConfig(base_path(), ['name' => 'Command App']);
@@ -95,6 +104,24 @@ afterEach(function () {
         file_put_contents(base_path('vite.config.js'), $this->viteBackup);
     } elseif (is_file(base_path('vite.config.js'))) {
         @unlink(base_path('vite.config.js'));
+    }
+
+    if ($this->packageBackup !== null) {
+        file_put_contents(base_path('package.json'), $this->packageBackup);
+    } elseif (is_file(base_path('package.json'))) {
+        @unlink(base_path('package.json'));
+    }
+
+    if ($this->appCssBackup !== null) {
+        file_put_contents(base_path('resources/css/app.css'), $this->appCssBackup);
+    } elseif (is_file(base_path('resources/css/app.css'))) {
+        @unlink(base_path('resources/css/app.css'));
+    }
+
+    if ($this->postcssBackup !== null) {
+        file_put_contents(base_path('postcss.config.js'), $this->postcssBackup);
+    } elseif (is_file(base_path('postcss.config.js'))) {
+        @unlink(base_path('postcss.config.js'));
     }
 
     @rmdir(base_path('app/Models'));
@@ -648,6 +675,83 @@ JS);
         ->toContain("'resources/css/app.css'")
         ->toContain("'resources/css/craft.css'")
         ->toContain("'resources/js/craft.js'");
+});
+
+it('patches the Tailwind v4 Vite plugin and package versions during install', function () {
+    unlink(base_path('craft.yaml'));
+
+    file_put_contents(base_path('package.json'), json_encode([
+        'private' => true,
+        'type' => 'module',
+        'devDependencies' => [
+            'laravel-vite-plugin' => '^3.1',
+            'tailwindcss' => '^3.1.0',
+            '@tailwindcss/vite' => '^4.0.0',
+            'vite' => '^8.0.0',
+        ],
+    ]));
+
+    file_put_contents(base_path('vite.config.js'), <<<'JS'
+import { defineConfig } from 'vite';
+import laravel from 'laravel-vite-plugin';
+
+export default defineConfig({
+    plugins: [laravel({ input: ['resources/css/app.css'], refresh: true })],
+});
+JS);
+
+    file_put_contents(base_path('postcss.config.js'), <<<'JS'
+export default {
+    plugins: {
+        tailwindcss: {},
+        autoprefixer: {},
+    },
+};
+JS);
+
+    file_put_contents(base_path('resources/css/app.css'), <<<'CSS'
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.brand { color: red; }
+CSS);
+
+    $this->artisan('craft:install')
+        ->expectsOutputToContain('tailwindcss@^4')
+        ->expectsOutputToContain('Tailwind CSS v4 Vite plugin')
+        ->expectsOutputToContain('Removed the duplicate Tailwind PostCSS plugin')
+        ->expectsOutputToContain('Migrated resources/css/app.css')
+        ->assertExitCode(0);
+
+    $package = json_decode((string) file_get_contents(base_path('package.json')), true);
+
+    expect($package['devDependencies']['tailwindcss'])->toBe('^4.0.0')
+        ->and($package['devDependencies']['@tailwindcss/vite'])->toBe('^4.0.0')
+        ->and($package['private'])->toBeTrue();
+
+    $vite = (string) file_get_contents(base_path('vite.config.js'));
+
+    expect($vite)
+        ->toContain("import tailwindcss from '@tailwindcss/vite';")
+        ->toContain('tailwindcss(),')
+        ->toContain("'resources/css/craft.css'");
+
+    $postcss = (string) file_get_contents(base_path('postcss.config.js'));
+    $appCss = (string) file_get_contents(base_path('resources/css/app.css'));
+
+    expect($postcss)
+        ->not->toContain('tailwindcss:')
+        ->toContain('autoprefixer')
+        ->and($appCss)
+        ->toContain('@import "tailwindcss";')
+        ->not->toContain('@tailwind base;')
+        ->toContain('.brand { color: red; }');
+
+    // Idempotency: a second install must not duplicate the plugin.
+    $this->artisan('craft:install')->assertExitCode(0);
+
+    expect(substr_count((string) file_get_contents(base_path('vite.config.js')), 'tailwindcss(),'))->toBe(1);
 });
 
 it('publishes the adminlte4 theme with its bootstrap assets', function () {

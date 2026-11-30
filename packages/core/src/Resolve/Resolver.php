@@ -46,8 +46,10 @@ final class Resolver
             $fields[] = $this->resolveField($field, $module, $table);
         }
 
+        $relationMeta = $this->relationMeta($modules);
+
         [$belongsTo, $belongsToMany, $hasMany, $morphMany, $morphTo, $pivotMigrations, $morphedBy, $through, $morphToMany, $morphedByMany]
-            = $this->resolveRelations($module, $modules);
+            = $this->resolveRelations($module, $modules, $relationMeta);
 
         $relatedDisplays = [];
 
@@ -79,6 +81,7 @@ final class Resolver
             morphToMany: $morphToMany,
             morphedByMany: $morphedByMany,
             relatedDisplays: $relatedDisplays,
+            relationMeta: $relationMeta,
         );
     }
 
@@ -280,10 +283,102 @@ final class Resolver
     }
 
     /**
+     * Resolve the effective keys for every declared relation. Values declared
+     * on the inverse side of a morph or polymorphic many-to-many relation are
+     * shared with its counterpart so both generated sides agree.
+     *
      * @param  array<string, ModuleDefinition>  $modules
+     * @return array<int, array{foreignKey: string|null, ownerKey: string|null, localKey: string|null, firstKey: string|null, secondKey: string|null, pivotTable: string|null, morphType: string|null}>
+     */
+    protected function relationMeta(array $modules): array
+    {
+        $meta = [];
+
+        foreach ($modules as $module) {
+            foreach ($module->relations as $relation) {
+                $meta[spl_object_id($relation)] = [
+                    'foreignKey' => $relation->foreignKeyColumn
+                        ?? ($relation->foreignKey !== null && $relation->foreignKey !== '' ? $relation->foreignKey : null)
+                        // `local_key` doubles as the FK alias on belongsTo,
+                        // where Eloquent has no separate local key argument.
+                        ?? ($relation->type === 'belongsTo' ? $relation->localKey : null)
+                        ?? ($relation->type === 'belongsTo' && $relation->field !== null && $relation->field !== '' ? $relation->field : null),
+                    'ownerKey' => $relation->ownerKey,
+                    'localKey' => $relation->localKey,
+                    'firstKey' => $relation->firstKey,
+                    'secondKey' => $relation->secondKey,
+                    'pivotTable' => $relation->pivotTable,
+                    'morphType' => $relation->morphType,
+                ];
+            }
+        }
+
+        foreach ($modules as $module) {
+            foreach ($module->relations as $relation) {
+                $id = spl_object_id($relation);
+
+                if ($relation->type === 'morphTo' && $meta[$id]['morphType'] === null) {
+                    foreach ($modules as $other) {
+                        foreach ($other->relations as $candidate) {
+                            if (in_array($candidate->type, ['morphOne', 'morphMany'], true)
+                                && $candidate->name === $relation->name
+                                && Str::studly($candidate->related ?? '') === Str::studly($module->module)
+                                && $meta[spl_object_id($candidate)]['morphType'] !== null) {
+                                $meta[$id]['morphType'] = $meta[spl_object_id($candidate)]['morphType'];
+
+                                break 3;
+                            }
+                        }
+                    }
+                }
+
+                if (in_array($relation->type, ['morphOne', 'morphMany'], true) && $meta[$id]['morphType'] === null) {
+                    foreach ($modules as $other) {
+                        if (Str::studly($other->module) !== Str::studly($relation->related ?? '')) {
+                            continue;
+                        }
+
+                        foreach ($other->relations as $candidate) {
+                            if ($candidate->type === 'morphTo'
+                                && $candidate->name === $relation->name
+                                && $meta[spl_object_id($candidate)]['morphType'] !== null) {
+                                $meta[$id]['morphType'] = $meta[spl_object_id($candidate)]['morphType'];
+
+                                break 3;
+                            }
+                        }
+                    }
+                }
+
+                if (in_array($relation->type, ['morphToMany', 'morphedByMany'], true) && $meta[$id]['pivotTable'] === null) {
+                    foreach ($modules as $other) {
+                        foreach ($other->relations as $candidate) {
+                            $inverse = ($relation->type === 'morphToMany' && $candidate->type === 'morphedByMany')
+                                || ($relation->type === 'morphedByMany' && $candidate->type === 'morphToMany');
+
+                            if ($inverse
+                                && $candidate->name === $relation->name
+                                && Str::studly($candidate->related ?? '') === Str::studly($module->module)
+                                && $meta[spl_object_id($candidate)]['pivotTable'] !== null) {
+                                $meta[$id]['pivotTable'] = $meta[spl_object_id($candidate)]['pivotTable'];
+
+                                break 3;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return $meta;
+    }
+
+    /**
+     * @param  array<string, ModuleDefinition>  $modules
+     * @param  array<int, array{foreignKey: string|null, ownerKey: string|null, localKey: string|null, firstKey: string|null, secondKey: string|null, pivotTable: string|null, morphType: string|null}>  $relationMeta
      * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>, 2: list<RelationDefinition>, 3: list<RelationDefinition>, 4: list<RelationDefinition>, 5: list<array<string, mixed>>, 6: list<array{name: string, module: string}>, 7: list<RelationDefinition>, 8: list<array<string, mixed>>, 9: list<array<string, mixed>>}
      */
-    protected function resolveRelations(ModuleDefinition $module, array $modules): array
+    protected function resolveRelations(ModuleDefinition $module, array $modules, array $relationMeta): array
     {
         $belongsTo = [];
         $belongsToMany = [];
@@ -298,20 +393,25 @@ final class Resolver
 
         foreach ($module->relations as $relation) {
             $relatedKey = $relation->related !== null ? Str::studly($relation->related) : null;
+            $meta = $relationMeta[spl_object_id($relation)] ?? [];
 
             switch ($relation->type) {
                 case 'belongsTo':
                     $relatedTable = $modules[$relatedKey]->table
                         ?? Str::snake(Str::pluralStudly($relatedKey));
 
+                    $ownerKey = $meta['ownerKey'] ?? 'id';
+
                     $belongsTo[] = [
                         'relation' => $relation,
                         'related' => $relatedKey,
                         'relatedModule' => $modules[$relatedKey] ?? null,
-                        'column' => $relation->foreignKey ?? $relation->field ?? Str::snake($relatedKey).'_id',
+                        'column' => $meta['foreignKey'] ?? Str::snake($relatedKey).'_id',
+                        'foreignKey' => $meta['foreignKey'] ?? null,
+                        'ownerKey' => $meta['ownerKey'] ?? null,
                         'display' => $relation->display ?? $this->defaultDisplay($modules[$relatedKey] ?? null),
                         'table' => $relatedTable,
-                        'rule' => 'exists:'.$relatedTable.',id',
+                        'rule' => 'exists:'.$relatedTable.','.$ownerKey,
                     ];
                     break;
 
@@ -325,7 +425,7 @@ final class Resolver
 
                     $singular = [$thisTable, $thatTable];
                     sort($singular);
-                    $pivotTable = implode('_', $singular);
+                    $pivotTable = $meta['pivotTable'] ?? implode('_', $singular);
 
                     $pivot = $this->pivotFields((array) ($relation->pivot['fields'] ?? []));
 
@@ -340,6 +440,7 @@ final class Resolver
                     $belongsToMany[] = [
                         'relation' => $relation,
                         'table' => $pivotTable,
+                        'pivotTable' => $meta['pivotTable'] ?? null,
                         'relatedTable' => $relatedTable,
                         'pivotColumns' => $lines,
                         'withPivot' => $pivot['withPivot'],
@@ -352,7 +453,7 @@ final class Resolver
                         ?? Str::snake(Str::pluralStudly($relatedKey));
 
                     $morphName = strval($relation->name);
-                    $pivotTable = Str::plural($morphName);
+                    $pivotTable = $meta['pivotTable'] ?? Str::plural($morphName);
                     $thatTable = Str::snake(Str::singular($relatedTable));
 
                     $pivot = $this->pivotFields((array) ($relation->pivot['fields'] ?? []));
@@ -368,6 +469,7 @@ final class Resolver
                     $morphToMany[] = [
                         'relation' => $relation,
                         'table' => $pivotTable,
+                        'pivotTable' => $meta['pivotTable'] ?? null,
                         'relatedTable' => $relatedTable,
                         'withPivot' => $pivot['withPivot'],
                         'morphName' => $morphName,
@@ -381,22 +483,26 @@ final class Resolver
 
                     $morphName = strval($relation->name);
 
+                    $pivotTable = $meta['pivotTable'] ?? Str::plural($morphName);
+
                     // The owning morphToMany side writes the pivot migration.
                     // Only emit one here when no module declares the inverse.
                     $ownsPivot = true;
 
                     foreach ($modules as $other) {
                         foreach ($other->relations as $candidate) {
+                            $candidateMeta = $relationMeta[spl_object_id($candidate)] ?? [];
+
                             if ($candidate->type === 'morphToMany'
                                 && $candidate->name === $morphName
-                                && Str::studly($candidate->related ?? '') === $module->module) {
+                                && Str::studly($candidate->related ?? '') === $module->module
+                                && ($candidateMeta['pivotTable'] ?? Str::plural($morphName)) === $pivotTable) {
                                 $ownsPivot = false;
                             }
                         }
                     }
 
                     if ($ownsPivot) {
-                        $pivotTable = Str::plural($morphName);
                         $thatTable = Str::snake(Str::singular($relatedTable));
                         $pivot = $this->pivotFields((array) ($relation->pivot['fields'] ?? []));
 
@@ -411,7 +517,8 @@ final class Resolver
 
                     $morphedByMany[] = [
                         'relation' => $relation,
-                        'table' => Str::plural($morphName),
+                        'table' => $pivotTable,
+                        'pivotTable' => $meta['pivotTable'] ?? null,
                         'relatedTable' => $relatedTable,
                         'withPivot' => [],
                         'morphName' => $morphName,

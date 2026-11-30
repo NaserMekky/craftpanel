@@ -1,0 +1,37 @@
+# Local builder template: crud
+# Generic record module. Keys match the builder editor and the core Validator.
+schema: 1
+module: Crud
+table: crud_items
+permissions: [view, create, update, delete]
+navigation:
+  parent: Workspace
+  icon: folder
+  order: 10
+fields:
+  - name: name
+    type: string
+    rules: [required, 'max:120']
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6, placeholder: 'e.g. Sample record'}
+    label: {en: Name}
+  - name: status
+    type: enum
+    options: [draft, active, archived]
+    default: draft
+    rules: [required]
+    list: {show: true, badge: true, filter: true}
+    form: {colSpan: 6}
+    label: {en: Status}
+  - name: quantity
+    type: integer
+    default: 0
+    list: {show: true, sortable: true}
+    form: {colSpan: 4}
+    label: {en: Quantity}
+  - name: notes
+    type: text
+    nullable: true
+    list: {show: false}
+    form: {colSpan: 12, rows: 5}
+    label: {en: Notes}

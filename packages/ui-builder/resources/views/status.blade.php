@@ -1,4 +1,14 @@
-<div>
+<div class="status-report">
+    <style media="print">
+        .topbar, .toolbar, .status-actions, .status-actions-note { display: none !important; }
+        .shell { max-width: none; margin: 0; padding: 0; }
+        body { background: #fff; font-size: 11px; }
+        .card { break-inside: avoid; page-break-inside: avoid; box-shadow: none; margin-bottom: 12px; }
+        .grid-2 { grid-template-columns: 1fr 1fr; }
+        .status-report a { color: inherit; text-decoration: none; }
+        .status-report pre { white-space: pre-wrap; word-break: break-word; }
+    </style>
+
     @php
         $settings = (array) ($report['settings'] ?? []);
         $environment = (array) ($report['environment'] ?? []);
@@ -23,6 +33,9 @@
             <button type="button" class="btn" wire:click="refresh" wire:loading.attr="disabled">
                 <i class="fa-solid fa-rotate"></i> Refresh
             </button>
+            <button type="button" class="btn" onclick="window.print()">
+                <i class="fa-solid fa-print"></i> Print / Save PDF
+            </button>
             <a class="btn" href="{{ route('craft-builder.settings') }}">
                 <i class="fa-solid fa-gear"></i> Project settings
             </a>
@@ -34,6 +47,68 @@
 
     @if ($error !== '')
         <div class="flash flash-error">{{ $error }}</div>
+    @endif
+
+    @if ($flash !== '')
+        <div class="flash">{{ $flash }}</div>
+    @endif
+
+    <section class="card status-actions">
+        <div class="card-head">
+            <h2><i class="fa-solid fa-wrench"></i> Smart fixes</h2>
+            <span class="muted">Runs the same commands as the terminal</span>
+        </div>
+        <div class="card-body">
+            <div class="actions">
+                <button
+                    type="button"
+                    class="btn"
+                    wire:click="fixTheme"
+                    wire:confirm="Republish theme files with --force? Existing published theme files will be overwritten."
+                    wire:loading.attr="disabled"
+                >
+                    <i class="fa-solid fa-palette"></i> Republish theme
+                </button>
+                <button type="button" class="btn btn-primary" wire:click="fixGenerate" wire:loading.attr="disabled">
+                    <i class="fa-solid fa-bolt"></i> Generate panel
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-danger"
+                    wire:click="fixGenerate(true)"
+                    wire:confirm="Regenerate with --force? Conflicting generated files will be overwritten (.bak backups are kept)."
+                    wire:loading.attr="disabled"
+                >
+                    <i class="fa-solid fa-rotate"></i> Force regenerate
+                </button>
+                <button type="button" class="btn" wire:click="fixStorage" wire:loading.attr="disabled">
+                    <i class="fa-solid fa-link"></i> Create storage link
+                </button>
+                <button
+                    type="button"
+                    class="btn"
+                    wire:click="fixVite"
+                    wire:confirm="Reinstall the configured stack with --force? Published stack files will be overwritten."
+                    wire:loading.attr="disabled"
+                >
+                    <i class="fa-solid fa-screwdriver-wrench"></i> Repair Vite / stack
+                </button>
+            </div>
+            <p class="hint status-actions-note">
+                After a Vite repair, run <code>npm install &amp;&amp; npm run build</code> in the terminal.
+            </p>
+        </div>
+    </section>
+
+    @if ($output !== '')
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fa-solid fa-terminal"></i> Last fix output</h2>
+            </div>
+            <div class="card-body">
+                <pre class="code">{{ $output }}</pre>
+            </div>
+        </section>
     @endif
 
     <div class="grid grid-2">

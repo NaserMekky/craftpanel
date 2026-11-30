@@ -9,7 +9,7 @@ final class ResolvedModule
 {
     /**
      * @param  list<ResolvedField>  $fields
-     * @param  list<array{relation: RelationDefinition, related: string, relatedModule: ModuleDefinition|null, column: string, display: string, table: string, rule: string}>  $belongsTo
+     * @param  list<array{relation: RelationDefinition, related: string, relatedModule: ModuleDefinition|null, column: string, foreignKey: string|null, ownerKey: string|null, display: string, table: string, rule: string}>  $belongsTo
      * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, pivotColumns: list<string>, withPivot: list<string>, pivotSchema: list<array{name: string, type: string}>}>  $belongsToMany
      * @param  list<RelationDefinition>  $hasMany
      * @param  list<RelationDefinition>  $morphMany
@@ -20,6 +20,7 @@ final class ResolvedModule
      * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, withPivot: list<string>, morphName: string, pivotSchema: list<array{name: string, type: string}>}>  $morphToMany
      * @param  list<array{relation: RelationDefinition, table: string, relatedTable: string, withPivot: list<string>, morphName: string}>  $morphedByMany
      * @param  array<string, string>  $relatedDisplays  default display column per related module
+     * @param  array<int, array{foreignKey: string|null, ownerKey: string|null, localKey: string|null, firstKey: string|null, secondKey: string|null, pivotTable: string|null, morphType: string|null}>  $relationMeta  effective key overrides by relation object id
      * @param  list<string>  $permissions
      * @param  array<string, mixed>|null  $navigation
      */
@@ -47,7 +48,26 @@ final class ResolvedModule
         public readonly array $morphToMany = [],
         public readonly array $morphedByMany = [],
         public readonly array $relatedDisplays = [],
+        public readonly array $relationMeta = [],
     ) {}
+
+    /**
+     * Effective key override for one relation declaration.
+     *
+     * @return array{foreignKey: string|null, ownerKey: string|null, localKey: string|null, firstKey: string|null, secondKey: string|null, pivotTable: string|null, morphType: string|null}
+     */
+    public function relationMeta(RelationDefinition $relation): array
+    {
+        return $this->relationMeta[spl_object_id($relation)] ?? [
+            'foreignKey' => null,
+            'ownerKey' => null,
+            'localKey' => null,
+            'firstKey' => null,
+            'secondKey' => null,
+            'pivotTable' => null,
+            'morphType' => null,
+        ];
+    }
 
     public function field(string $name): ?ResolvedField
     {

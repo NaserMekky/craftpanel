@@ -2,6 +2,7 @@
 
 namespace CraftPanel\Builder\Livewire;
 
+use CraftPanel\Audit\AuditLog;
 use CraftPanel\Builder\Blueprint\BlueprintRepository;
 use CraftPanel\Builder\Blueprint\ModuleDraft;
 use CraftPanel\Builder\Blueprint\YamlWriter;
@@ -12,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Throwable;
 
 #[Layout('craft-builder::layout')]
 class ModuleEditor extends Component
@@ -156,6 +158,8 @@ class ModuleEditor extends Component
         $this->flash = $exit === 0
             ? 'Saved and generated. Run `php artisan migrate` if the table is new.'
             : 'Saved, but generation reported conflicts — see the output below.';
+
+        $this->audit('module.generate', strval($this->original), ['exit' => $exit]);
     }
 
     public function reload(BlueprintRepository $repository): void
@@ -181,8 +185,12 @@ class ModuleEditor extends Component
         if ($exit !== 0) {
             $this->flash = 'Deletion finished with warnings: '.trim(Artisan::output());
 
+            $this->audit('module.delete', $name, ['exit' => $exit]);
+
             return;
         }
+
+        $this->audit('module.delete', $name, ['exit' => $exit]);
 
         session()->flash('craft-builder.flash', "Deleted {$name} and all generated files, permissions and table data.");
         $this->redirectRoute('craft-builder.modules');
@@ -239,12 +247,26 @@ class ModuleEditor extends Component
             $this->blueprintErrors = array_map(static fn ($error): string => strval($error), $errors);
             $this->flash = 'Nothing was written — fix the errors below.';
 
+            $this->audit('blueprint.validate', strval($raw['module']), [
+                'errors' => count($errors),
+            ]);
+
             return false;
         }
 
-        $file = $repository->saveModule($raw, $this->original);
+        $original = $this->original;
+        $name = strval($raw['module']);
+        $file = $repository->saveModule($raw, $original);
 
-        $this->original = strval($raw['module']);
+        if ($original !== null && $original !== '' && $original !== $name) {
+            $this->audit('module.rename', $name, ['from' => $original]);
+        }
+
+        $this->audit('module.save', $name, [
+            'file' => str_replace(base_path().DIRECTORY_SEPARATOR, '', $file),
+        ]);
+
+        $this->original = $name;
         $this->module = ModuleDraft::toEditorState($raw, $repository->locales());
         $this->flash = 'Saved '.str_replace(base_path().DIRECTORY_SEPARATOR, '', $file).'.';
 
@@ -263,5 +285,21 @@ class ModuleEditor extends Component
         [$items[$index], $items[$target]] = [$items[$target], $items[$index]];
 
         $this->module[$key] = array_values($items);
+    }
+
+    /**
+     * @param  array<string, mixed>  $details
+     */
+    private function audit(string $action, string $target, array $details = []): void
+    {
+        if (! class_exists(AuditLog::class)) {
+            return;
+        }
+
+        try {
+            (new AuditLog)->record($action, $target, $details);
+        } catch (Throwable) {
+            // Auditing is best-effort; it never changes the editor's result.
+        }
     }
 }

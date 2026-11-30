@@ -2,11 +2,13 @@
 
 namespace CraftPanel\Builder\Livewire;
 
+use CraftPanel\Audit\AuditLog;
 use CraftPanel\Builder\Blueprint\BlueprintRepository;
 use CraftPanel\Support\StackRegistry;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Throwable;
 
 #[Layout('craft-builder::layout')]
 class ProjectSettings extends Component
@@ -98,6 +100,12 @@ class ProjectSettings extends Component
 
         $this->project['locales'] = implode(', ', $locales);
         $this->flash = 'Project settings saved to craft.yaml.';
+
+        $this->audit('settings.save', 'craft.yaml', [
+            'name' => $name,
+            'stack' => $stack,
+            'theme' => $theme,
+        ]);
     }
 
     public function render(StackRegistry $stacks): View
@@ -105,5 +113,21 @@ class ProjectSettings extends Component
         return view('craft-builder::settings', [
             'stacks' => $stacks->names(),
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $details
+     */
+    private function audit(string $action, string $target, array $details = []): void
+    {
+        if (! class_exists(AuditLog::class)) {
+            return;
+        }
+
+        try {
+            (new AuditLog)->record($action, $target, $details);
+        } catch (Throwable) {
+            // Auditing is best-effort; it never changes the save outcome.
+        }
     }
 }

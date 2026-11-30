@@ -113,6 +113,7 @@ footer p{margin:.4rem 0}
 <li><a href="#20-الأسئلة-الشائعة">الأسئلة الشائعة</a></li>
 <li><a href="#21-الترخيص-والتسعير">الترخيص والتسعير</a></li>
 <li><a href="#22-خريطة-التوثيق">خريطة التوثيق</a></li>
+<li><a href="#23-أدوات-محلية-إضافية-cli-وbuilder">أدوات محلية إضافية (CLI وBuilder)</a></li>
 </ol>
 <hr>
 <h2 id="1-نظرة-عامة">1. نظرة عامة</h2>
@@ -1107,8 +1108,32 @@ $project-&gt;getTranslations('headline');
 <td>عمود العرض في القوائم المنسدلة</td>
 </tr>
 <tr>
-<td><code>foreignKey</code> أو <code>field</code></td>
-<td>اسم عمود المفتاح الأجنبي</td>
+<td><code>foreign_key</code> (أو <code>foreignKey</code> القديم)</td>
+<td>اسم عمود المفتاح الأجنبي لـ <code>belongsTo</code>/<code>hasOne</code>/<code>hasMany</code></td>
+</tr>
+<tr>
+<td><code>local_key</code></td>
+<td>المفتاح المحلي لـ <code>hasOne</code>/<code>hasMany</code>؛ وعلى <code>belongsTo</code> يعمل كاسم FK إذا لم يُحدَّد <code>foreign_key</code></td>
+</tr>
+<tr>
+<td><code>owner_key</code></td>
+<td>مفتاح المالك في <code>belongsTo</code> (يُستخدم في <code>constrained()</code> وقاعدة <code>exists</code>)</td>
+</tr>
+<tr>
+<td><code>first_key</code> / <code>second_key</code></td>
+<td>مفاتيح through في <code>hasOneThrough</code>/<code>hasManyThrough</code></td>
+</tr>
+<tr>
+<td><code>pivot_table</code></td>
+<td>اسم جدول الربط في <code>belongsToMany</code>/<code>morphToMany</code>/<code>morphedByMany</code></td>
+</tr>
+<tr>
+<td><code>morph_type</code></td>
+<td>اسم عمود نوع الـ morph (اختياري؛ الافتراضي هو الاسم التقليدي)</td>
+</tr>
+<tr>
+<td><code>with</code></td>
+<td>مسار أو قائمة مسارات لتحميل العلاقات المتداخلة (<code>project.owner</code>)</td>
 </tr>
 <tr>
 <td><code>through</code></td>
@@ -1156,6 +1181,42 @@ $project-&gt;getTranslations('headline');
 <li><code>pivot</code> مسموح فقط لـ <code>belongsToMany</code>/<code>morphToMany</code>/<code>morphedByMany</code> ويجب أن يحتوي <code>fields</code>.</li>
 <li>العلاقات العكسية تُعرض <strong>للقراءة فقط</strong> في اللوحة، مع روابط للسجلات المرتبطة.</li>
 <li>جدول pivot متعدد الأشكال يُولَّد مرة واحدة فقط.</li>
+</ul>
+<h3 id="93-تحكّم-دقيق-في-المفاتيح-والتحميل-المتداخل">9.3 تحكّم دقيق في المفاتيح والتحميل المتداخل</h3>
+<p>عندما لا تكفي أسماء الأعمدة الافتراضية، يمكنك تحديد مفاتيح Eloquent صراحةً؛ فيُكتب المعامل الثالث والرابع في دالة العلاقة، ويظهر العمود في الميجريشن وقواعد التحقق:</p>
+<pre><code class="language-yaml">relations:
+  - type: belongsTo
+    related: Client
+    foreign_key: client_uuid
+    owner_key: uuid
+    with: [country.clients]
+
+  - type: hasMany
+    related: Project
+    foreign_key: client_uuid
+    local_key: code
+
+  - type: hasManyThrough
+    related: Task
+    through: Project
+    first_key: client_uuid
+    second_key: project_uuid
+
+  - type: belongsToMany
+    related: Tag
+    pivot_table: project_tags_v2
+    with: tags.media
+
+  - type: morphMany
+    related: Comment
+    name: commentable
+    morph_type: owner_type
+</code></pre>
+<ul>
+<li><code>with</code> يقبل نصًا أو قائمة، ويُدمج ويُكرَّر تلقائيًا في استعلامات القائمة والعرض وواجهة API وLivewire. المسارات النقطية مثل <code>country.clients</code> تعمل كما في Eloquent.</li>
+<li><code>morph_type</code> هو <strong>اسم عمود النوع</strong> في قاعدة البيانات؛ عند تحديده يُولَّد عمودا <code>owner_type</code>/<code>owner_id</code> مع فهرس بدل <code>nullableMorphs()</code>، ويُمرَّر صراحةً إلى <code>morphTo</code>/<code>morphOne</code>/<code>morphMany</code> /<code>morphToMany</code>. تركه <code>null</code> يحافظ على الإخراج القديم.</li>
+<li><code>pivot_table</code> يُنتقل إلى الجانب العكسي لأزواج morph، فلا ينشأ جدول pivot مزدوج.</li>
+<li>يتحقق <code>craft:validate</code> من موضع كل مفتاح وشكل اسم العمود والمسار النقطي، ويرفض المفاتيح غير المعروفة. الأنواع الإحدى عشر موجودة كما هي.</li>
 </ul>
 <hr>
 <h2 id="10-الميزات-المجانية-الاختيارية">10. الميزات المجانية الاختيارية</h2>
@@ -1452,6 +1513,18 @@ php artisan tinker --execute="App\Models\User::first()-&gt;assignRole('admin')"
 <tr>
 <td><code>craft:schema [module] [--all] [--drop-only] [--fresh] [--force] [--dry-run]</code></td>
 <td>إعادة بناء جداول Craft أو حذفها من الـ blueprints (آمن مع قيود Foreign Keys، ويحفظ صفوف الأعمدة المشتركة افتراضيًا)</td>
+</tr>
+<tr>
+<td><code>craft:schema-diff [module] [--all] [--json] [--apply] [--allow-destructive]</code></td>
+<td>مقارنة مخطط قاعدة البيانات بالـ blueprints؛ إضافة آمنة افتراضيًا والحذف صريح</td>
+</tr>
+<tr>
+<td><code>craft:schema-json [--output=]</code></td>
+<td>توليد JSON Schema للـ blueprints</td>
+</tr>
+<tr>
+<td><code>craft:quality [--pint] [--analyse] [--tests] [--timeout=] [--json]</code></td>
+<td>تشغيل أدوات الجودة المحلية للمشروع</td>
 </tr>
 <tr>
 <td><code>craft:ui [--serve] [--host] [--port]</code></td>
@@ -2360,6 +2433,59 @@ php artisan craft:schema --force
 </tr>
 </tbody>
 </table>
+<hr>
+<h2 id="23-أدوات-محلية-إضافية-cli-وbuilder">23. أدوات محلية إضافية (CLI وBuilder)</h2>
+<p>هذه المجموعة تُكمل أدوات التشخيص دون أن تضيف أي اعتماد وقت التشغيل على التطبيق المولَّد. كلها تعمل محليًا: لا CDS، لا اتصال شبكي، ولا حزم Composer جديدة.</p>
+<h3 id="231-توافق-tailwind-v4-مع-vite">23.1 توافق Tailwind v4 مع Vite</h3>
+<p>ثيم <strong>Asil</strong> يستخدم Tailwind v4 (<code>@import "tailwindcss"</code> و<code>@source</code>). لذلك يحتاج إلى إضافة <code>@tailwindcss/vite</code> إلى <code>plugins</code> في <code>vite.config.js</code>، وإزالة إعدادات Tailwind القديمة من PostCSS، وترحيل <code>resources/css/app.css</code> من <code>@tailwind base/components/utilities</code> إلى <code>@import "tailwindcss";</code>.</p>
+<p><code>craft:install</code> يفعل ذلك تلقائيًا عند نشر ثيم v4، ويطبع ملخصًا لما عدّله. إذا كنت تصلح تطبيقًا موجودًا يدويًا:</p>
+<pre><code class="language-bash">php artisan craft:install --force
+npm install
+npm run build
+</code></pre>
+<p>ومع ذلك يبقى فحص <code>tailwind-vite-plugin</code> ظاهرًا في <code>craft:status --json</code> تحت <code>diagnostics.checks</code> ليخبرك بالضبط إن كانت الحزمة أو الـ plugin مفقودين.</p>
+<blockquote>
+<p>الخطأ المعروف: <code>Unknown word "use strict"</code> أو «You're trying to use tailwindcss directly as a PostCSS plugin» يعني أن PostCSS يحاول قراءة <code>tailwindcss/lib/index.js</code> كملف CSS. السبب دائمًا إعداد v3 قديم مع Tailwind v4.</p>
+</blockquote>
+<h3 id="232-ui-builder-قوالب-نسخ-احتياطي-ثيم-داكن-طباعة">23.2 UI Builder: قوالب، نسخ احتياطي، ثيم داكن، طباعة</h3>
+<ul>
+<li><strong>معرض قوالب محلي:</strong> ثلاثة Blueprints جاهزة (<code>crud</code>, <code>blog</code>, <code>inventory</code>) داخل الحزمة. زر «Templates» ينشئ نسخة في <code>craft/modules/</code> برعاية <code>BlueprintRepository</code>، ويرفض الكتابة فوق موديول موجود.</li>
+<li><strong>شاشة Backups:</strong> تعرض ملفات <code>.bak</code> المسجَّلة في الـ manifest فقط، مع معاينة diff محلية (LCS) قبل الاستعادة. الاستعادة تحل محل الملف وتحذف <code>.bak</code> وتسجّل حدثًا في سجل التدقيق. التحقق من <code>realpath</code> يمنع الخروج من جذر المشروع أو اتباع symlinks.</li>
+<li><strong>ثيم Builder فاتح/داكن:</strong> يُحفظ في <code>localStorage</code>، ويحترم تفضيل النظام عند أول زيارة، ويعمل بدون أي مكتبة JavaScript خارجية.</li>
+<li><strong>طباعة/حفظ PDF:</strong> زر <code>window.print()</code> مع تنسيق <code>@media print</code> يخفي أشرطة الأدوات ويطبع المحتوى فقط.</li>
+<li><strong>مرجع مفاتيح YAML:</strong> لوحة صغيرة في Project settings ومحرر الموديول تعرض المفاتيح الشائعة وتنسخها بنقرة واحدة، مع تذكير بأن التحقق يعمل عند الحفظ.</li>
+</ul>
+<h3 id="233-سجل-التدقيق-المحلي">23.3 سجل التدقيق المحلي</h3>
+<p><code>CraftPanel\Audit\AuditLog</code> يكتب سجل JSONL في <code>.craft/audit.log</code> (بصلاحية <code>0600</code>) عند كل إجراء مؤثر في Builder: إنشاء/حفظ/حذف/توليد موديول، مزامنة قاعدة البيانات، حفظ الإعدادات، وأزرار الإصلاح في Status. القيم الحساسة (<code>token</code>, <code>license</code>, <code>password</code>, <code>secret</code>, <code>key</code>) تُستبدل بـ <code>[redacted]</code>. السجل للاستخدام المحلي ولا يُرسل لأي مكان.</p>
+<h3 id="234-أوامر-الجودة-وjson-schema">23.4 أوامر الجودة وJSON Schema</h3>
+<table>
+<thead>
+<tr>
+<th>الأمر</th>
+<th>الوصف</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>craft:schema-json [--output=...]</code></td>
+<td>يولّد JSON Schema (draft 2020-12) لـ <code>craft.yaml</code> وللموديولات (تحت <code>#/$defs/module</code>) من الـ Validator وFieldRegistry الفعليين. الافتراضي <code>.craft/craft.schema.json</code> عند تحديد <code>--output</code>، وإلا يُطبع على stdout.</td>
+</tr>
+<tr>
+<td><code>craft:quality [--pint] [--analyse] [--tests] [--timeout=120] [--json]</code></td>
+<td>يشغّل أدوات المشروع المحلية: <code>pint --test</code>، <code>phpstan analyse</code> (إذا وُجد إعداد له)، و<code>pest</code>/<code>phpunit</code>. الأدوات الغائبة تُعرض <code>skipped</code> ولا تُفشل الأمر. بإضافة <code>--json</code> تحصل على نتيجة قابلة للاستهلاك برمجيًا.</td>
+</tr>
+<tr>
+<td><code>craft:schema-diff [module] [--all] [--json] [--apply] [--allow-destructive]</code></td>
+<td>يقارن مخطط قاعدة البيانات الحقيقي بالجداول المطلوبة من الـ Blueprints. يقترح فقط إضافات آمنة (إنشاء جدول، إضافة عمود، تخفيف <code>NOT NULL</code>، إضافة فهرس) بشكل افتراضي. الحذف لا يظهر إلا مع <code>--allow-destructive</code> ولا يُنفَّذ إلا مع <code>--apply --allow-destructive</code>. لا يضيف <code>doctrine/dbal</code>، ولا يحذف بيانات صامتًا.</td>
+</tr>
+</tbody>
+</table>
+<p>مثال مراجعة آمنة قبل تطبيق أي تغيير:</p>
+<pre><code class="language-bash">php artisan craft:schema-diff --json
+php artisan craft:schema-diff --apply
+</code></pre>
+<h3 id="235-إصلاحات-status-الذكية">23.5 إصلاحات Status الذكية</h3>
+<p>شاشة Status في Builder أصبحت تنفّذ إجراءاتها الخاصة بدل الاكتفاء برسائل التوصية: إعادة نشر الثيم، توليد اللوحة (بغير <code>--force</code> افتراضيًا)، <code>storage:link</code>، وإعادة تثبيت ستاك Vite مع تذكير بتشغيل <code>npm install &amp;&amp; npm run build</code>. كل إجراء يسجَّل في سجل التدقيق ويعيد تحليل التقرير فورًا. الأزرار الخطرة محمية بـ <code>wire:confirm</code>، وهناك زر طباعة مستقل عن أي مكتبة.</p>
 <hr>
 <blockquote>
 <p><strong>ملاحظة ألفا:</strong> واجهات الـ Blueprint والأوامر مستقرة نسبيًا لكنها قد تتغير قبل <code>1.0</code>. راجع <code>CHANGELOG.md</code> قبل الترقية، وثبّت إصدار الحزم في مشاريعك.</p>

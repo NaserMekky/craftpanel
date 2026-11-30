@@ -117,6 +117,7 @@ final class ProjectInspector
         return [
             'theme' => $this->theme($config->theme),
             'vite' => $this->vite($visual),
+            'tailwind' => $this->tailwind($visual),
             'visual_stack' => $visual,
             'assets' => [
                 'adminlte4' => is_dir(public_path('vendor/craft/adminlte4')),
@@ -288,6 +289,49 @@ final class ProjectInspector
     }
 
     /**
+     * Tailwind v4 themes need the local @tailwindcss/vite plugin. Without it
+     * postcss-import parses tailwindcss/lib/index.js as CSS and the build
+     * fails with `Unknown word "use strict"`.
+     *
+     * @return array<string, mixed>
+     */
+    private function tailwind(bool $visual): array
+    {
+        $cssPath = resource_path('css/craft.css');
+        $css = is_file($cssPath) ? (string) file_get_contents($cssPath) : '';
+        $v4 = str_contains($css, '@import "tailwindcss"') || str_contains($css, "@import 'tailwindcss'");
+
+        $viteConfig = null;
+
+        foreach (['vite.config.js', 'vite.config.ts', 'vite.config.mjs', 'vite.config.mts'] as $candidate) {
+            if (is_file(base_path($candidate))) {
+                $viteConfig = base_path($candidate);
+                break;
+            }
+        }
+
+        $viteContents = $viteConfig !== null ? (string) file_get_contents($viteConfig) : '';
+
+        $package = base_path('package.json');
+        $decoded = is_file($package) ? json_decode((string) file_get_contents($package), true) : [];
+        $dev = is_array($decoded) && is_array($decoded['devDependencies'] ?? null)
+            ? $decoded['devDependencies']
+            : [];
+        $tailwindVersion = strval($dev['tailwindcss'] ?? '');
+
+        return [
+            'v4_css' => $v4,
+            'vite_plugin' => (bool) preg_match('/\btailwindcss\s*\(/', $viteContents),
+            'package_v4' => $tailwindVersion === ''
+                ? false
+                : (bool) preg_match('/(?:^|[\s|,>=~^]*)(?:v)?4(?:\.|$)/', $tailwindVersion),
+            'package_plugin' => isset($dev['@tailwindcss/vite']),
+            'tailwind_version' => $tailwindVersion === '' ? 'not installed' : $tailwindVersion,
+            'required' => $visual && $v4,
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $manifestState
      * @param  array<string, mixed>  $statusReport
      * @param  array<string, mixed>  $environment
@@ -377,6 +421,29 @@ final class ProjectInspector
                 'php artisan craft:install --stack='.$config->stack.' --force',
                 'terminal',
             );
+
+            /** @var array<string, mixed> $tailwind */
+            $tailwind = $published['tailwind'];
+
+            if (($tailwind['required'] ?? false) === true) {
+                $tailwindOk = ($tailwind['vite_plugin'] ?? false)
+                    && ($tailwind['package_v4'] ?? false)
+                    && ($tailwind['package_plugin'] ?? false);
+                $this->check(
+                    $checks,
+                    'tailwind-vite-plugin',
+                    'Tailwind v4 build toolchain',
+                    'tailwindcss v4 + @tailwindcss/vite in plugins',
+                    'css '.($tailwind['v4_css'] ?? false ? 'v4' : 'other')
+                        .' · package '.strval($tailwind['tailwind_version'] ?? 'missing')
+                        .' · plugin '.($tailwind['vite_plugin'] ?? false ? 'ok' : 'missing'),
+                    $tailwindOk,
+                    $tailwindOk ? 'ok' : 'error',
+                    'php artisan craft:install --force && npm install && npm run build',
+                    'terminal',
+                    'Without the plugin, postcss-import parses tailwindcss/lib/index.js as CSS and the build fails.',
+                );
+            }
         }
 
         $providerOk = $environment['provider_file'] === true && $environment['provider_registered'] === true;

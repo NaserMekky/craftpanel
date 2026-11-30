@@ -42,13 +42,19 @@ final class ManifestStore
             ];
         }
 
-        return $decoded + [
+        $files = $decoded['files'] ?? [];
+
+        return array_merge([
             'schema' => self::SCHEMA,
             'stack' => '',
             'theme' => '',
             'generated_at' => '',
             'files' => [],
-        ];
+        ], $decoded, [
+            // A corrupt manifest may contain `files: "oops"`. Normalising it
+            // here keeps the documented shape true for every consumer.
+            'files' => is_array($files) ? $files : [],
+        ]);
     }
 
     /**

@@ -105,9 +105,15 @@
                             @enderror
                         </div>
                         <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Create</button>
+                        @if (\Illuminate\Support\Facades\Route::has('craft-builder.templates'))
+                            <a class="btn" href="{{ route('craft-builder.templates') }}">
+                                <i class="fa-solid fa-file-lines"></i> Templates
+                            </a>
+                        @endif
                     </form>
                     <p class="hint">
                         Creates <code>craft/modules/{module}.yaml</code> with one starter field, then opens the editor.
+                        Or start from a bundled local template — imports never overwrite existing modules.
                     </p>
                 </div>
             </section>

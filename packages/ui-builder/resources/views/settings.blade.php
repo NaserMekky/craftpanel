@@ -70,6 +70,64 @@
         </div>
     </section>
 
+    @php
+        $keySnippets = [
+            'module: Project',
+            'table: projects',
+            'softDeletes: true',
+            'permissions: [view, create, update, delete]',
+            'navigation: {parent: Work, icon: folder, order: 10}',
+            'fields:',
+            '  - name: name',
+            '    type: string',
+            '    rules: [required, max:120]',
+            '    list: {show: true, searchable: true, sortable: true}',
+            '    form: {colSpan: 6, placeholder: Name}',
+            'relations:',
+            '  - type: belongsTo',
+            '    related: Client',
+            '    display: name',
+        ];
+
+        $keyOptions = [
+            'module', 'table', 'model', 'softDeletes', 'timestamps', 'permissions',
+            'navigation', 'label', 'fields', 'relations', 'name', 'type', 'rules',
+            'options', 'default', 'nullable', 'unique', 'translatable', 'list',
+            'form', 'show', 'searchable', 'sortable', 'badge', 'filter', 'colSpan',
+        ];
+    @endphp
+
+    <section class="card">
+        <div class="card-head">
+            <h2><i class="fa-solid fa-book"></i> Blueprint key reference</h2>
+            <span class="muted">local · click to copy</span>
+        </div>
+        <div class="card-body">
+            <div class="key-reference">
+                <p>Common keys and values for <code>craft/modules/*.yaml</code>. Click a chip to copy it.</p>
+                <div class="key-chips">
+                    @foreach ($keySnippets as $snippet)
+                        <button
+                            type="button"
+                            class="key-chip"
+                            data-copy="{{ $snippet }}"
+                            title="Copy {{ trim($snippet) }}"
+                        ><i class="fa-solid fa-copy"></i><code>{{ $snippet }}</code></button>
+                    @endforeach
+                </div>
+                <datalist id="craft-blueprint-keys">
+                    @foreach ($keyOptions as $option)
+                        <option value="{{ $option }}"></option>
+                    @endforeach
+                </datalist>
+            </div>
+            <p class="hint">
+                Validation runs on save in the module editor — unknown keys, field types and relation targets are
+                reported before the file is written.
+            </p>
+        </div>
+    </section>
+
     <p class="hint">
         Changing the stack or theme affects future generation and installs — run
         <code>php artisan craft:install --stack=… --theme=… --force</code> to publish a new theme.

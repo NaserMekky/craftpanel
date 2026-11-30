@@ -4,10 +4,12 @@ namespace CraftPanel\Builder;
 
 use CraftPanel\Builder\Blueprint\BlueprintRepository;
 use CraftPanel\Builder\Commands\CraftUiCommand;
+use CraftPanel\Builder\Livewire\Backups;
 use CraftPanel\Builder\Livewire\ModuleEditor;
 use CraftPanel\Builder\Livewire\Modules;
 use CraftPanel\Builder\Livewire\ProjectSettings;
 use CraftPanel\Builder\Livewire\Status;
+use CraftPanel\Builder\Livewire\Templates;
 use CraftPanel\Fields\FieldRegistry;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -39,6 +41,8 @@ class BuilderServiceProvider extends ServiceProvider
         Livewire::component('craft-builder.module-editor', ModuleEditor::class);
         Livewire::component('craft-builder.settings', ProjectSettings::class);
         Livewire::component('craft-builder.status', Status::class);
+        Livewire::component('craft-builder.backups', Backups::class);
+        Livewire::component('craft-builder.templates', Templates::class);
 
         $this->registerRoutes();
 

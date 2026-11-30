@@ -32,6 +32,7 @@
 20. [الأسئلة الشائعة](#20-الأسئلة-الشائعة)
 21. [الترخيص والتسعير](#21-الترخيص-والتسعير)
 22. [خريطة التوثيق](#22-خريطة-التوثيق)
+23. [أدوات محلية إضافية (CLI وBuilder)](#23-أدوات-محلية-إضافية-cli-وbuilder)
 
 ---
 
@@ -608,7 +609,13 @@ relations:
 | `related` | اسم الموديول المرتبط (StudlyCase) |
 | `name` | اسم الـ morph (إلزامي لعلاقات morph) |
 | `display` | عمود العرض في القوائم المنسدلة |
-| `foreignKey` أو `field` | اسم عمود المفتاح الأجنبي |
+| `foreign_key` (أو `foreignKey` القديم) | اسم عمود المفتاح الأجنبي لـ `belongsTo`/`hasOne`/`hasMany` |
+| `local_key` | المفتاح المحلي لـ `hasOne`/`hasMany`؛ وعلى `belongsTo` يعمل كاسم FK إذا لم يُحدَّد `foreign_key` |
+| `owner_key` | مفتاح المالك في `belongsTo` (يُستخدم في `constrained()` وقاعدة `exists`) |
+| `first_key` / `second_key` | مفاتيح through في `hasOneThrough`/`hasManyThrough` |
+| `pivot_table` | اسم جدول الربط في `belongsToMany`/`morphToMany`/`morphedByMany` |
+| `morph_type` | اسم عمود نوع الـ morph (اختياري؛ الافتراضي هو الاسم التقليدي) |
+| `with` | مسار أو قائمة مسارات لتحميل العلاقات المتداخلة (`project.owner`) |
 | `through` | الموديول الوسيط في علاقات through |
 | `nullable` | يجعل مفتاح `belongsTo` الأجنبي قابلًا لـ NULL (في الترحيل والتحقق) |
 | `pivot.fields` | أعمدة إضافية في جدول الربط (`name`/`type`/`default`) |
@@ -646,6 +653,45 @@ relations:
 - `pivot` مسموح فقط لـ `belongsToMany`/`morphToMany`/`morphedByMany` ويجب أن يحتوي `fields`.
 - العلاقات العكسية تُعرض **للقراءة فقط** في اللوحة، مع روابط للسجلات المرتبطة.
 - جدول pivot متعدد الأشكال يُولَّد مرة واحدة فقط.
+
+### 9.3 تحكّم دقيق في المفاتيح والتحميل المتداخل
+
+عندما لا تكفي أسماء الأعمدة الافتراضية، يمكنك تحديد مفاتيح Eloquent صراحةً؛ فيُكتب المعامل الثالث والرابع في دالة العلاقة، ويظهر العمود في الميجريشن وقواعد التحقق:
+
+```yaml
+relations:
+  - type: belongsTo
+    related: Client
+    foreign_key: client_uuid
+    owner_key: uuid
+    with: [country.clients]
+
+  - type: hasMany
+    related: Project
+    foreign_key: client_uuid
+    local_key: code
+
+  - type: hasManyThrough
+    related: Task
+    through: Project
+    first_key: client_uuid
+    second_key: project_uuid
+
+  - type: belongsToMany
+    related: Tag
+    pivot_table: project_tags_v2
+    with: tags.media
+
+  - type: morphMany
+    related: Comment
+    name: commentable
+    morph_type: owner_type
+```
+
+- `with` يقبل نصًا أو قائمة، ويُدمج ويُكرَّر تلقائيًا في استعلامات القائمة والعرض وواجهة API وLivewire. المسارات النقطية مثل `country.clients` تعمل كما في Eloquent.
+- `morph_type` هو **اسم عمود النوع** في قاعدة البيانات؛ عند تحديده يُولَّد عمودا `owner_type`/`owner_id` مع فهرس بدل `nullableMorphs()`، ويُمرَّر صراحةً إلى `morphTo`/`morphOne`/`morphMany` /`morphToMany`. تركه `null` يحافظ على الإخراج القديم.
+- `pivot_table` يُنتقل إلى الجانب العكسي لأزواج morph، فلا ينشأ جدول pivot مزدوج.
+- يتحقق `craft:validate` من موضع كل مفتاح وشكل اسم العمود والمسار النقطي، ويرفض المفاتيح غير المعروفة. الأنواع الإحدى عشر موجودة كما هي.
 
 ---
 
@@ -863,6 +909,9 @@ php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
 | `craft:rollback {module}` | حذف ملفات موديول واحد المولَّدة مع الاحتفاظ بنسخ `.bak` |
 | `craft:delete-module {module} [--force] [--keep-table]` | حذف كامل للموديول: الـ blueprint، الملفات المولَّدة ونسخها، مسارات Routes، رابط الشريط الجانبي، الصلاحيات، جداول قاعدة البيانات وسجلات الميجريشن ومراجع `craft.yaml` |
 | `craft:schema [module] [--all] [--drop-only] [--fresh] [--force] [--dry-run]` | إعادة بناء جداول Craft أو حذفها من الـ blueprints (آمن مع قيود Foreign Keys، ويحفظ صفوف الأعمدة المشتركة افتراضيًا) |
+| `craft:schema-diff [module] [--all] [--json] [--apply] [--allow-destructive]` | مقارنة مخطط قاعدة البيانات بالـ blueprints؛ إضافة آمنة افتراضيًا والحذف صريح |
+| `craft:schema-json [--output=]` | توليد JSON Schema للـ blueprints |
+| `craft:quality [--pint] [--analyse] [--tests] [--timeout=] [--json]` | تشغيل أدوات الجودة المحلية للمشروع |
 | `craft:ui [--serve] [--host] [--port]` | فتح UI Builder المحلي |
 | `craft:license [--key=] [--json] [--remove]` | عرض/تفعيل/حذف مفتاح PRO (PRO فقط) |
 
@@ -1707,6 +1756,59 @@ composer remove craftpanel/core craftpanel/stack-blade craftpanel/themes
 | [`docs/pro/pricing-licensing.md`](../pro/pricing-licensing.md) | التسعير والترخيص |
 | [`demo-app/`](../../demo-app/) | Blueprint كل الميزات المجانية |
 | [`demo-app-pro/`](../../demo-app-pro/) | Blueprint كل الميزات + PRO |
+
+---
+
+## 23. أدوات محلية إضافية (CLI وBuilder)
+
+هذه المجموعة تُكمل أدوات التشخيص دون أن تضيف أي اعتماد وقت التشغيل على التطبيق المولَّد. كلها تعمل محليًا: لا CDS، لا اتصال شبكي، ولا حزم Composer جديدة.
+
+### 23.1 توافق Tailwind v4 مع Vite
+
+ثيم **Asil** يستخدم Tailwind v4 (`@import "tailwindcss"` و`@source`). لذلك يحتاج إلى إضافة `@tailwindcss/vite` إلى `plugins` في `vite.config.js`، وإزالة إعدادات Tailwind القديمة من PostCSS، وترحيل `resources/css/app.css` من `@tailwind base/components/utilities` إلى `@import "tailwindcss";`.
+
+`craft:install` يفعل ذلك تلقائيًا عند نشر ثيم v4، ويطبع ملخصًا لما عدّله. إذا كنت تصلح تطبيقًا موجودًا يدويًا:
+
+```bash
+php artisan craft:install --force
+npm install
+npm run build
+```
+
+ومع ذلك يبقى فحص `tailwind-vite-plugin` ظاهرًا في `craft:status --json` تحت `diagnostics.checks` ليخبرك بالضبط إن كانت الحزمة أو الـ plugin مفقودين.
+
+> الخطأ المعروف: `Unknown word "use strict"` أو «You're trying to use tailwindcss directly as a PostCSS plugin» يعني أن PostCSS يحاول قراءة `tailwindcss/lib/index.js` كملف CSS. السبب دائمًا إعداد v3 قديم مع Tailwind v4.
+
+### 23.2 UI Builder: قوالب، نسخ احتياطي، ثيم داكن، طباعة
+
+- **معرض قوالب محلي:** ثلاثة Blueprints جاهزة (`crud`, `blog`, `inventory`) داخل الحزمة. زر «Templates» ينشئ نسخة في `craft/modules/` برعاية `BlueprintRepository`، ويرفض الكتابة فوق موديول موجود.
+- **شاشة Backups:** تعرض ملفات `.bak` المسجَّلة في الـ manifest فقط، مع معاينة diff محلية (LCS) قبل الاستعادة. الاستعادة تحل محل الملف وتحذف `.bak` وتسجّل حدثًا في سجل التدقيق. التحقق من `realpath` يمنع الخروج من جذر المشروع أو اتباع symlinks.
+- **ثيم Builder فاتح/داكن:** يُحفظ في `localStorage`، ويحترم تفضيل النظام عند أول زيارة، ويعمل بدون أي مكتبة JavaScript خارجية.
+- **طباعة/حفظ PDF:** زر `window.print()` مع تنسيق `@media print` يخفي أشرطة الأدوات ويطبع المحتوى فقط.
+- **مرجع مفاتيح YAML:** لوحة صغيرة في Project settings ومحرر الموديول تعرض المفاتيح الشائعة وتنسخها بنقرة واحدة، مع تذكير بأن التحقق يعمل عند الحفظ.
+
+### 23.3 سجل التدقيق المحلي
+
+`CraftPanel\Audit\AuditLog` يكتب سجل JSONL في `.craft/audit.log` (بصلاحية `0600`) عند كل إجراء مؤثر في Builder: إنشاء/حفظ/حذف/توليد موديول، مزامنة قاعدة البيانات، حفظ الإعدادات، وأزرار الإصلاح في Status. القيم الحساسة (`token`, `license`, `password`, `secret`, `key`) تُستبدل بـ `[redacted]`. السجل للاستخدام المحلي ولا يُرسل لأي مكان.
+
+### 23.4 أوامر الجودة وJSON Schema
+
+| الأمر | الوصف |
+|---|---|
+| `craft:schema-json [--output=...]` | يولّد JSON Schema (draft 2020-12) لـ `craft.yaml` وللموديولات (تحت `#/$defs/module`) من الـ Validator وFieldRegistry الفعليين. الافتراضي `.craft/craft.schema.json` عند تحديد `--output`، وإلا يُطبع على stdout. |
+| `craft:quality [--pint] [--analyse] [--tests] [--timeout=120] [--json]` | يشغّل أدوات المشروع المحلية: `pint --test`، `phpstan analyse` (إذا وُجد إعداد له)، و`pest`/`phpunit`. الأدوات الغائبة تُعرض `skipped` ولا تُفشل الأمر. بإضافة `--json` تحصل على نتيجة قابلة للاستهلاك برمجيًا. |
+| `craft:schema-diff [module] [--all] [--json] [--apply] [--allow-destructive]` | يقارن مخطط قاعدة البيانات الحقيقي بالجداول المطلوبة من الـ Blueprints. يقترح فقط إضافات آمنة (إنشاء جدول، إضافة عمود، تخفيف `NOT NULL`، إضافة فهرس) بشكل افتراضي. الحذف لا يظهر إلا مع `--allow-destructive` ولا يُنفَّذ إلا مع `--apply --allow-destructive`. لا يضيف `doctrine/dbal`، ولا يحذف بيانات صامتًا. |
+
+مثال مراجعة آمنة قبل تطبيق أي تغيير:
+
+```bash
+php artisan craft:schema-diff --json
+php artisan craft:schema-diff --apply
+```
+
+### 23.5 إصلاحات Status الذكية
+
+شاشة Status في Builder أصبحت تنفّذ إجراءاتها الخاصة بدل الاكتفاء برسائل التوصية: إعادة نشر الثيم، توليد اللوحة (بغير `--force` افتراضيًا)، `storage:link`، وإعادة تثبيت ستاك Vite مع تذكير بتشغيل `npm install && npm run build`. كل إجراء يسجَّل في سجل التدقيق ويعيد تحليل التقرير فورًا. الأزرار الخطرة محمية بـ `wire:confirm`، وهناك زر طباعة مستقل عن أي مكتبة.
 
 ---
 

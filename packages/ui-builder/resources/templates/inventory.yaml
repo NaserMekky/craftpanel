@@ -1,0 +1,53 @@
+# Local builder template: inventory
+# Stock module with soft deletes, numeric columns and a select category.
+schema: 1
+module: Inventory
+table: inventory_items
+softDeletes: true
+permissions: [view, create, update, delete, restore]
+navigation:
+  parent: Operations
+  icon: briefcase
+  order: 30
+fields:
+  - name: sku
+    type: string
+    unique: true
+    rules: [required, 'max:64']
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6, placeholder: 'SKU-0001'}
+    label: {en: SKU}
+  - name: name
+    type: string
+    rules: [required, 'max:120']
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Name}
+  - name: category
+    type: select
+    options: [parts, tools, supplies]
+    default: parts
+    rules: [required]
+    list: {show: true, filter: true}
+    form: {colSpan: 4}
+    label: {en: Category}
+  - name: stock
+    type: integer
+    default: 0
+    list: {show: true, sortable: true, badge: true}
+    form: {colSpan: 4}
+    label: {en: Stock}
+  - name: unit_cost
+    type: decimal
+    precision: 10
+    scale: 2
+    default: 0
+    list: {show: true, sortable: true}
+    form: {colSpan: 4}
+    label: {en: Unit cost}
+  - name: archived
+    type: boolean
+    default: false
+    list: {show: true, filter: true}
+    form: {colSpan: 4}
+    label: {en: Archived}

@@ -242,15 +242,11 @@ final class ModuleFileSet
             $sortable[] = $belongsTo['column'];
         }
 
-        $eagerLoads = array_merge(
-            array_map(
-                static fn (array $belongsTo): string => "'".Str::camel(Str::singular($belongsTo['relation']->related ?? ''))."'",
-                $module->belongsTo,
-            ),
-            array_map(
-                static fn (array $belongsToMany): string => "'".($belongsToMany['relation']->field ?? Str::camel(Str::pluralStudly($belongsToMany['relation']->related ?? '')))."'",
-                $module->belongsToMany,
-            ),
+        // Shared with the API and Blade controllers so nested `with` paths are
+        // eager-loaded consistently on every stack.
+        $eagerLoads = array_map(
+            static fn (string $name): string => var_export($name, true),
+            $this->eagerLoadNames(),
         );
 
         $pagination = '            \''.Str::camel($module->pluralVariable).'\' => $this->query()->paginate(10),';

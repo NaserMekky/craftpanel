@@ -224,6 +224,35 @@ runtime dependency.
 - **CI** — Pint, Larastan/PHPStan static analysis at level 6, engine tests on
   PHP 8.3/8.4/8.5, ≥70% coverage gate and the kitchen-sink scenario for
   `livewire`, `blade` and `api`.
+- **Tailwind v4 toolchain repair** — `craft:install` now detects a published
+  v4 theme and patches `package.json`, the Vite config, the PostCSS config and
+  `resources/css/app.css`. This removes the “Unknown word `use strict`” and
+  “use tailwindcss directly as a PostCSS plugin” build failures. A
+  `tailwind-vite-plugin` diagnostic check reports any missing piece in
+  `craft:status --json`.
+- **Builder templates and backups** — a local gallery of `crud`, `blog` and
+  `inventory` module blueprints, plus a Backups screen that previews a
+  dependency-free unified diff before restoring a manifest-tracked `.bak`.
+  Path traversal and symlink escapes are refused. The Builder also gained a
+  persisted light/dark theme, print/PDF styles and a copy-on-click YAML key
+  reference.
+- **Local audit log** — `CraftPanel\Audit\AuditLog` appends redacted JSONL
+  records for mutating Builder actions and Status fixes to `.craft/audit.log`.
+- **Status fix actions** — republish the theme, generate (non-destructive by
+  default), `storage:link`, and reinstall the Vite stack from the Status screen;
+  each fix re-runs diagnostics and is audited.
+- **Developer commands** — `craft:schema-json` emits a draft 2020-12 schema for
+  both blueprint kinds, `craft:quality` runs the project's local Pint/PHPStan/
+  Pest tools with graceful skips, and `craft:schema-diff` compares the real
+  database schema with the blueprints. Diff changes are additive by default;
+  drops require both `--allow-destructive` and `--apply`. No new runtime or
+  Composer dependency is introduced.
+- **Deeper relation control** — relations accept `foreign_key`, `local_key`,
+  `owner_key`, `first_key`, `second_key`, `pivot_table`, `morph_type` and `with`.
+  They drive Eloquent arguments, migration columns/constraints and nested eager
+  loads across Livewire, Blade and API. Validation rejects misplaced or
+  malformed keys while keeping all 11 relation types and legacy `foreignKey`
+  compatible.
 
 ### PRO package (proprietary, `craftpanel/pro` 0.1.0-alpha.1)
 

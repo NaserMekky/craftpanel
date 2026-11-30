@@ -32,6 +32,7 @@ This guide covers every package, installation, the full blueprint format, the fr
 20. [FAQ](#20-faq)
 21. [Pricing and licensing](#21-pricing-and-licensing)
 22. [Documentation map](#22-documentation-map)
+23. [Additional local tools (CLI and Builder)](#23-additional-local-tools-cli-and-builder)
 
 ---
 
@@ -613,7 +614,13 @@ Keys:
 | `related` | Related module (StudlyCase) |
 | `name` | Morph name (required for morph relations) |
 | `display` | Label column in selects |
-| `foreignKey` or `field` | Foreign-key column name |
+| `foreign_key` (legacy `foreignKey`) | FK column for `belongsTo`/`hasOne`/`hasMany` |
+| `local_key` | Local key for `hasOne`/`hasMany`; on `belongsTo` it acts as the FK name when `foreign_key` is absent |
+| `owner_key` | Owner key for `belongsTo` (used in `constrained()` and the `exists` rule) |
+| `first_key` / `second_key` | Through keys for `hasOneThrough`/`hasManyThrough` |
+| `pivot_table` | Pivot table name for `belongsToMany`/`morphToMany`/`morphedByMany` |
+| `morph_type` | Morph type **column** name (optional; default keeps legacy output) |
+| `with` | One path or a list of nested relation paths (`project.owner`) to eager load |
 | `through` | Intermediate module for through relations |
 | `nullable` | Makes a `belongsTo` FK nullable (migration + validation) |
 | `pivot.fields` | Extra pivot columns (`name`/`type`/`default`) |
@@ -651,6 +658,54 @@ Rules:
 - `pivot` is only allowed on `belongsToMany`/`morphToMany`/`morphedByMany`, and must contain `fields`.
 - Reverse relations are **read-only** in the panel, with links to related records.
 - A polymorphic pivot table is generated once.
+
+### 9.3 Fine-grained keys and nested eager loading
+
+When default column names are not enough, set Eloquent's keys explicitly. They
+are passed to the relation call, emitted in migrations and used in validation
+rules:
+
+```yaml
+relations:
+  - type: belongsTo
+    related: Client
+    foreign_key: client_uuid
+    owner_key: uuid
+    with: [country.clients]
+
+  - type: hasMany
+    related: Project
+    foreign_key: client_uuid
+    local_key: code
+
+  - type: hasManyThrough
+    related: Task
+    through: Project
+    first_key: client_uuid
+    second_key: project_uuid
+
+  - type: belongsToMany
+    related: Tag
+    pivot_table: project_tags_v2
+    with: tags.media
+
+  - type: morphMany
+    related: Comment
+    name: commentable
+    morph_type: owner_type
+```
+
+- `with` accepts a string or a list. Paths are merged, deduplicated and
+  eager-loaded on list/show screens, Livewire tables and API controllers. Dot
+  paths such as `country.clients` behave exactly like Eloquent.
+- `morph_type` is the database **type column**. When set, the migration emits
+  explicit nullable type/id columns plus an index instead of
+  `nullableMorphs()`, and passes it to `morphTo`/`morphOne`/`morphMany`.
+  Leaving it `null` preserves the previous output.
+- `pivot_table` is propagated to the inverse morph side, so no duplicate pivot
+  table is created.
+- `craft:validate` checks where each key is allowed, validates column names and
+  dot paths, and rejects unknown keys. All 11 relation types remain supported.
 
 ---
 
@@ -868,6 +923,9 @@ php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
 | `craft:rollback {module}` | Delete one module's generated files, keeping `.bak` backups |
 | `craft:delete-module {module} [--force] [--keep-table]` | Fully delete a module: blueprint, generated files and backups, route files, sidebar links, permissions, database tables, migration records and `craft.yaml` references |
 | `craft:schema [module] [--all] [--drop-only] [--fresh] [--force] [--dry-run]` | Rebuild or drop Craft-owned tables from the blueprints (FK-safe, preserves common rows by default) |
+| `craft:schema-diff [module] [--all] [--json] [--apply] [--allow-destructive]` | Compare the database schema with the blueprints; additive by default, drops are explicit |
+| `craft:schema-json [--output=]` | Generate a JSON Schema for the blueprints |
+| `craft:quality [--pint] [--analyse] [--tests] [--timeout=] [--json]` | Run the project's local quality tools |
 | `craft:ui [--serve] [--host] [--port]` | Open the local UI Builder |
 | `craft:license [--key=] [--json] [--remove]` | Show, activate or remove a PRO license (PRO only) |
 
@@ -1726,6 +1784,86 @@ Yes. PRO's multi-tenancy isolates data per tenant inside one app. For full isola
 | [`docs/pro/pricing-licensing.md`](../pro/pricing-licensing.md) | Pricing and licensing |
 | [`demo-app/`](../../demo-app/) | All free features blueprint |
 | [`demo-app-pro/`](../../demo-app-pro/) | Free features + PRO blueprint |
+
+---
+
+## 23. Additional local tools (CLI and Builder)
+
+These complete the diagnostics story without adding any runtime dependency to
+the generated app. Everything stays local: no CDN, no network call, and no new
+Composer package in the generated panel.
+
+### 23.1 Tailwind v4 and Vite compatibility
+
+The **Asil** theme uses Tailwind v4 (`@import "tailwindcss"` and `@source`), so
+it needs `@tailwindcss/vite` registered in `vite.config.js`, the legacy
+Tailwind PostCSS plugin removed, and `resources/css/app.css` migrated from
+`@tailwind base/components/utilities` to `@import "tailwindcss";`.
+
+`craft:install` applies all three automatically when it publishes a v4 theme
+and prints a short summary. To repair an existing app:
+
+```bash
+php artisan craft:install --force
+npm install
+npm run build
+```
+
+A `tailwind-vite-plugin` check remains visible in `craft:status --json` under
+`diagnostics.checks`, so a missing package or plugin is reported precisely.
+
+> Known symptoms: `Unknown word "use strict"` or “You're trying to use
+> tailwindcss directly as a PostCSS plugin” mean PostCSS is parsing
+> `tailwindcss/lib/index.js` as CSS — a v3 configuration paired with v4.
+
+### 23.2 Builder: templates, backups, dark mode and printing
+
+- **Local template gallery:** three bundled blueprints (`crud`, `blog`,
+  `inventory`). The Templates screen writes a copy into `craft/modules/` via
+  `BlueprintRepository` and refuses to overwrite an existing module.
+- **Backups screen:** lists only `.bak` files still tracked in the manifest,
+  with a dependency-free unified diff preview (LCS). Restoring replaces the
+  file, deletes the backup and records an audit event. `realpath` containment
+  blocks traversal and symlink escapes.
+- **Light/dark Builder theme:** persisted in `localStorage`, honoring the
+  system preference on first visit, with no external JavaScript.
+- **Print / Save PDF:** a `window.print()` button with `@media print` rules
+  that hide the chrome and print only the content.
+- **YAML key reference:** a compact panel on Project settings and the module
+  editor shows common keys with copy-on-click chips and a reminder that
+  validation runs on save.
+
+### 23.3 Local audit log
+
+`CraftPanel\Audit\AuditLog` appends JSONL records to `.craft/audit.log`
+(mode `0600`) for mutating Builder actions: module create/save/delete/generate,
+database sync, settings save and Status fix buttons. Sensitive keys (`token`,
+`license`, `password`, `secret`, `key`) are replaced with `[redacted]`. The log
+never leaves the machine.
+
+### 23.4 Quality command and JSON Schema
+
+| Command | Description |
+|---|---|
+| `craft:schema-json [--output=...]` | Generates a draft 2020-12 JSON Schema for `craft.yaml` and module blueprints (under `#/$defs/module`) from the real Validator and FieldRegistry. Prints to stdout unless `--output` is given (then defaults to `.craft/craft.schema.json`). |
+| `craft:quality [--pint] [--analyse] [--tests] [--timeout=120] [--json]` | Runs the project's local tools: `pint --test`, `phpstan analyse` (when configured), and `pest`/`phpunit`. Missing binaries are reported as `skipped` and do not fail the command. `--json` produces machine-readable output. |
+| `craft:schema-diff [module] [--all] [--json] [--apply] [--allow-destructive]` | Compares the real database schema with the tables required by the blueprints. By default it proposes only safe additive changes (create table, add column, relax `NOT NULL`, add index). Drops appear only with `--allow-destructive` and execute only with `--apply --allow-destructive`. No `doctrine/dbal`, no silent data loss. |
+
+Review before applying anything:
+
+```bash
+php artisan craft:schema-diff --json
+php artisan craft:schema-diff --apply
+```
+
+### 23.5 Smart fixes on Status
+
+The Builder Status screen can now perform its own recommendations instead of
+only describing them: republish the theme, generate the panel (non-destructive
+by default), run `storage:link`, and reinstall the Vite stack with a reminder
+to run `npm install && npm run build`. Every fix writes an audit entry and
+reloads the report immediately. Destructive buttons are guarded by
+`wire:confirm`, and printing needs no library.
 
 ---
 

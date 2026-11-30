@@ -1,0 +1,50 @@
+# Local builder template: blog
+# A post blueprint with an enum status and a publish date.
+schema: 1
+module: Blog
+table: blog_posts
+permissions: [view, create, update, delete]
+navigation:
+  parent: Content
+  icon: book
+  order: 20
+fields:
+  - name: title
+    type: string
+    rules: [required, 'max:180']
+    list: {show: true, searchable: true, sortable: true}
+    form: {colSpan: 12, placeholder: 'Post title'}
+    label: {en: Title}
+  - name: slug
+    type: string
+    unique: true
+    rules: [required, 'max:180']
+    list: {show: true, searchable: true}
+    form: {colSpan: 6, help: 'Used in the public URL.'}
+    label: {en: Slug}
+  - name: excerpt
+    type: text
+    nullable: true
+    list: {show: false}
+    form: {colSpan: 12, rows: 3}
+    label: {en: Excerpt}
+  - name: body
+    type: rich-editor
+    rules: [required]
+    list: {show: false}
+    form: {colSpan: 12, rows: 12}
+    label: {en: Body}
+  - name: status
+    type: enum
+    options: [draft, published]
+    default: draft
+    rules: [required]
+    list: {show: true, badge: true, filter: true}
+    form: {colSpan: 6}
+    label: {en: Status}
+  - name: published_at
+    type: datetime
+    nullable: true
+    list: {show: true, sortable: true}
+    form: {colSpan: 6}
+    label: {en: Published at}

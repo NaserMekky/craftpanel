@@ -2,6 +2,7 @@
 
 namespace CraftPanel\Commands;
 
+use CraftPanel\Support\FrontendConfigurator;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
@@ -80,8 +81,14 @@ final class CraftInstallCommand extends CraftCommand
             // app never needs Livewire installed.
             $this->writeStackPartials($stack);
 
-            // 3. Vite input patch ----------------------------------------------
+            // 3. Vite input + Tailwind toolchain patch -------------------------
             $this->patchViteConfig();
+
+            foreach ((new FrontendConfigurator(base_path()))->ensureTailwindV4() as $message) {
+                str_starts_with($message, 'warn:')
+                    ? $this->components->warn(substr($message, 5))
+                    : $this->line($message);
+            }
         }
 
         // 4. Route provider ----------------------------------------------------

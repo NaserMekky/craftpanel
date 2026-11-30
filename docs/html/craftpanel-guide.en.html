@@ -113,6 +113,7 @@ footer p{margin:.4rem 0}
 <li><a href="#20-faq">FAQ</a></li>
 <li><a href="#21-pricing-and-licensing">Pricing and licensing</a></li>
 <li><a href="#22-documentation-map">Documentation map</a></li>
+<li><a href="#23-additional-local-tools-cli-and-builder">Additional local tools (CLI and Builder)</a></li>
 </ol>
 <hr>
 <h2 id="1-overview">1. Overview</h2>
@@ -1112,8 +1113,32 @@ declared in YAML; edit them in the blueprint file.</p>
 <td>Label column in selects</td>
 </tr>
 <tr>
-<td><code>foreignKey</code> or <code>field</code></td>
-<td>Foreign-key column name</td>
+<td><code>foreign_key</code> (legacy <code>foreignKey</code>)</td>
+<td>FK column for <code>belongsTo</code>/<code>hasOne</code>/<code>hasMany</code></td>
+</tr>
+<tr>
+<td><code>local_key</code></td>
+<td>Local key for <code>hasOne</code>/<code>hasMany</code>; on <code>belongsTo</code> it acts as the FK name when <code>foreign_key</code> is absent</td>
+</tr>
+<tr>
+<td><code>owner_key</code></td>
+<td>Owner key for <code>belongsTo</code> (used in <code>constrained()</code> and the <code>exists</code> rule)</td>
+</tr>
+<tr>
+<td><code>first_key</code> / <code>second_key</code></td>
+<td>Through keys for <code>hasOneThrough</code>/<code>hasManyThrough</code></td>
+</tr>
+<tr>
+<td><code>pivot_table</code></td>
+<td>Pivot table name for <code>belongsToMany</code>/<code>morphToMany</code>/<code>morphedByMany</code></td>
+</tr>
+<tr>
+<td><code>morph_type</code></td>
+<td>Morph type <strong>column</strong> name (optional; default keeps legacy output)</td>
+</tr>
+<tr>
+<td><code>with</code></td>
+<td>One path or a list of nested relation paths (<code>project.owner</code>) to eager load</td>
 </tr>
 <tr>
 <td><code>through</code></td>
@@ -1161,6 +1186,51 @@ revealed by <code>data-craft-quick-open</code>.</li>
 <li><code>pivot</code> is only allowed on <code>belongsToMany</code>/<code>morphToMany</code>/<code>morphedByMany</code>, and must contain <code>fields</code>.</li>
 <li>Reverse relations are <strong>read-only</strong> in the panel, with links to related records.</li>
 <li>A polymorphic pivot table is generated once.</li>
+</ul>
+<h3 id="93-fine-grained-keys-and-nested-eager-loading">9.3 Fine-grained keys and nested eager loading</h3>
+<p>When default column names are not enough, set Eloquent's keys explicitly. They
+are passed to the relation call, emitted in migrations and used in validation
+rules:</p>
+<pre><code class="language-yaml">relations:
+  - type: belongsTo
+    related: Client
+    foreign_key: client_uuid
+    owner_key: uuid
+    with: [country.clients]
+
+  - type: hasMany
+    related: Project
+    foreign_key: client_uuid
+    local_key: code
+
+  - type: hasManyThrough
+    related: Task
+    through: Project
+    first_key: client_uuid
+    second_key: project_uuid
+
+  - type: belongsToMany
+    related: Tag
+    pivot_table: project_tags_v2
+    with: tags.media
+
+  - type: morphMany
+    related: Comment
+    name: commentable
+    morph_type: owner_type
+</code></pre>
+<ul>
+<li><code>with</code> accepts a string or a list. Paths are merged, deduplicated and
+eager-loaded on list/show screens, Livewire tables and API controllers. Dot
+paths such as <code>country.clients</code> behave exactly like Eloquent.</li>
+<li><code>morph_type</code> is the database <strong>type column</strong>. When set, the migration emits
+explicit nullable type/id columns plus an index instead of
+<code>nullableMorphs()</code>, and passes it to <code>morphTo</code>/<code>morphOne</code>/<code>morphMany</code>.
+Leaving it <code>null</code> preserves the previous output.</li>
+<li><code>pivot_table</code> is propagated to the inverse morph side, so no duplicate pivot
+table is created.</li>
+<li><code>craft:validate</code> checks where each key is allowed, validates column names and
+dot paths, and rejects unknown keys. All 11 relation types remain supported.</li>
 </ul>
 <hr>
 <h2 id="10-optional-free-features">10. Optional free features</h2>
@@ -1457,6 +1527,18 @@ php artisan tinker --execute="App\Models\User::first()-&gt;assignRole('admin')"
 <tr>
 <td><code>craft:schema [module] [--all] [--drop-only] [--fresh] [--force] [--dry-run]</code></td>
 <td>Rebuild or drop Craft-owned tables from the blueprints (FK-safe, preserves common rows by default)</td>
+</tr>
+<tr>
+<td><code>craft:schema-diff [module] [--all] [--json] [--apply] [--allow-destructive]</code></td>
+<td>Compare the database schema with the blueprints; additive by default, drops are explicit</td>
+</tr>
+<tr>
+<td><code>craft:schema-json [--output=]</code></td>
+<td>Generate a JSON Schema for the blueprints</td>
+</tr>
+<tr>
+<td><code>craft:quality [--pint] [--analyse] [--tests] [--timeout=] [--json]</code></td>
+<td>Run the project's local quality tools</td>
 </tr>
 <tr>
 <td><code>craft:ui [--serve] [--host] [--port]</code></td>
@@ -2379,6 +2461,86 @@ Yes. PRO's multi-tenancy isolates data per tenant inside one app. For full isola
 </tr>
 </tbody>
 </table>
+<hr>
+<h2 id="23-additional-local-tools-cli-and-builder">23. Additional local tools (CLI and Builder)</h2>
+<p>These complete the diagnostics story without adding any runtime dependency to
+the generated app. Everything stays local: no CDN, no network call, and no new
+Composer package in the generated panel.</p>
+<h3 id="231-tailwind-v4-and-vite-compatibility">23.1 Tailwind v4 and Vite compatibility</h3>
+<p>The <strong>Asil</strong> theme uses Tailwind v4 (<code>@import "tailwindcss"</code> and <code>@source</code>), so
+it needs <code>@tailwindcss/vite</code> registered in <code>vite.config.js</code>, the legacy
+Tailwind PostCSS plugin removed, and <code>resources/css/app.css</code> migrated from
+<code>@tailwind base/components/utilities</code> to <code>@import "tailwindcss";</code>.</p>
+<p><code>craft:install</code> applies all three automatically when it publishes a v4 theme
+and prints a short summary. To repair an existing app:</p>
+<pre><code class="language-bash">php artisan craft:install --force
+npm install
+npm run build
+</code></pre>
+<p>A <code>tailwind-vite-plugin</code> check remains visible in <code>craft:status --json</code> under
+<code>diagnostics.checks</code>, so a missing package or plugin is reported precisely.</p>
+<blockquote>
+<p>Known symptoms: <code>Unknown word "use strict"</code> or “You're trying to use
+tailwindcss directly as a PostCSS plugin” mean PostCSS is parsing
+<code>tailwindcss/lib/index.js</code> as CSS — a v3 configuration paired with v4.</p>
+</blockquote>
+<h3 id="232-builder-templates-backups-dark-mode-and-printing">23.2 Builder: templates, backups, dark mode and printing</h3>
+<ul>
+<li><strong>Local template gallery:</strong> three bundled blueprints (<code>crud</code>, <code>blog</code>,
+<code>inventory</code>). The Templates screen writes a copy into <code>craft/modules/</code> via
+<code>BlueprintRepository</code> and refuses to overwrite an existing module.</li>
+<li><strong>Backups screen:</strong> lists only <code>.bak</code> files still tracked in the manifest,
+with a dependency-free unified diff preview (LCS). Restoring replaces the
+file, deletes the backup and records an audit event. <code>realpath</code> containment
+blocks traversal and symlink escapes.</li>
+<li><strong>Light/dark Builder theme:</strong> persisted in <code>localStorage</code>, honoring the
+system preference on first visit, with no external JavaScript.</li>
+<li><strong>Print / Save PDF:</strong> a <code>window.print()</code> button with <code>@media print</code> rules
+that hide the chrome and print only the content.</li>
+<li><strong>YAML key reference:</strong> a compact panel on Project settings and the module
+editor shows common keys with copy-on-click chips and a reminder that
+validation runs on save.</li>
+</ul>
+<h3 id="233-local-audit-log">23.3 Local audit log</h3>
+<p><code>CraftPanel\Audit\AuditLog</code> appends JSONL records to <code>.craft/audit.log</code>
+(mode <code>0600</code>) for mutating Builder actions: module create/save/delete/generate,
+database sync, settings save and Status fix buttons. Sensitive keys (<code>token</code>,
+<code>license</code>, <code>password</code>, <code>secret</code>, <code>key</code>) are replaced with <code>[redacted]</code>. The log
+never leaves the machine.</p>
+<h3 id="234-quality-command-and-json-schema">23.4 Quality command and JSON Schema</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>craft:schema-json [--output=...]</code></td>
+<td>Generates a draft 2020-12 JSON Schema for <code>craft.yaml</code> and module blueprints (under <code>#/$defs/module</code>) from the real Validator and FieldRegistry. Prints to stdout unless <code>--output</code> is given (then defaults to <code>.craft/craft.schema.json</code>).</td>
+</tr>
+<tr>
+<td><code>craft:quality [--pint] [--analyse] [--tests] [--timeout=120] [--json]</code></td>
+<td>Runs the project's local tools: <code>pint --test</code>, <code>phpstan analyse</code> (when configured), and <code>pest</code>/<code>phpunit</code>. Missing binaries are reported as <code>skipped</code> and do not fail the command. <code>--json</code> produces machine-readable output.</td>
+</tr>
+<tr>
+<td><code>craft:schema-diff [module] [--all] [--json] [--apply] [--allow-destructive]</code></td>
+<td>Compares the real database schema with the tables required by the blueprints. By default it proposes only safe additive changes (create table, add column, relax <code>NOT NULL</code>, add index). Drops appear only with <code>--allow-destructive</code> and execute only with <code>--apply --allow-destructive</code>. No <code>doctrine/dbal</code>, no silent data loss.</td>
+</tr>
+</tbody>
+</table>
+<p>Review before applying anything:</p>
+<pre><code class="language-bash">php artisan craft:schema-diff --json
+php artisan craft:schema-diff --apply
+</code></pre>
+<h3 id="235-smart-fixes-on-status">23.5 Smart fixes on Status</h3>
+<p>The Builder Status screen can now perform its own recommendations instead of
+only describing them: republish the theme, generate the panel (non-destructive
+by default), run <code>storage:link</code>, and reinstall the Vite stack with a reminder
+to run <code>npm install &amp;&amp; npm run build</code>. Every fix writes an audit entry and
+reloads the report immediately. Destructive buttons are guarded by
+<code>wire:confirm</code>, and printing needs no library.</p>
 <hr>
 <blockquote>
 <p><strong>Alpha note:</strong> the blueprint format and commands are reasonably stable but may change before <code>1.0</code>. Check <code>CHANGELOG.md</code> before upgrading and pin package versions in your projects.</p>

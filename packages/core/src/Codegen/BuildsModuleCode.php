@@ -83,7 +83,10 @@ trait BuildsModuleCode
                 $line .= '->nullOnDelete()';
             }
 
-            $line .= "->constrained('".$belongsTo['table']."')";
+            $ownerKey = $belongsTo['ownerKey'] ?? null;
+            $line .= $ownerKey !== null && $ownerKey !== 'id'
+                ? "->constrained('".$belongsTo['table']."', ".var_export($ownerKey, true).')'
+                : "->constrained('".$belongsTo['table']."')";
 
             if ($relation->nullable ?? false) {
                 $line = str_replace('->constrained', '->nullable()->constrained', $line);
@@ -93,7 +96,20 @@ trait BuildsModuleCode
         }
 
         foreach ($this->module->morphTo as $relation) {
-            $lines[] = '            $table->nullableMorphs(\''.$relation->name.'\');';
+            $morphType = $this->relationKey($relation, 'morphType');
+            $morphName = strval($relation->name);
+
+            if ($morphType === null) {
+                $lines[] = '            $table->nullableMorphs('.var_export($morphName, true).');';
+
+                continue;
+            }
+
+            $idColumn = $morphName.'_id';
+
+            $lines[] = '            $table->string('.var_export($morphType, true).')->nullable();';
+            $lines[] = '            $table->unsignedBigInteger('.var_export($idColumn, true).')->nullable();';
+            $lines[] = '            $table->index(['.var_export($morphType, true).', '.var_export($idColumn, true).']);';
         }
 
         if ($this->module->timestamps) {
@@ -282,6 +298,16 @@ trait BuildsModuleCode
     }
 
     /**
+     * Effective key override for a relation, resolved once by the Resolver.
+     *
+     * @param  'foreignKey'|'ownerKey'|'localKey'|'firstKey'|'secondKey'|'pivotTable'|'morphType'  $key
+     */
+    protected function relationKey(RelationDefinition $relation, string $key): ?string
+    {
+        return $this->module->relationMeta($relation)[$key] ?? null;
+    }
+
+    /**
      * Build the model's relation methods.
      *
      * @return array{0: list<string>, 1: string} [relation imports, methods block]
@@ -304,9 +330,14 @@ trait BuildsModuleCode
             $name = Str::camel(Str::singular($relation->related ?? ''));
 
             $signature = $related.'::class';
+            $ownerKey = $belongsTo['ownerKey'] ?? null;
 
-            if ($relation->foreignKey !== null && $relation->foreignKey !== $belongsTo['column']) {
-                $signature .= ", '".$belongsTo['column']."'";
+            if ($belongsTo['foreignKey'] !== null || $ownerKey !== null) {
+                $signature .= ', '.var_export($belongsTo['column'], true);
+
+                if ($ownerKey !== null) {
+                    $signature .= ', '.var_export($ownerKey, true);
+                }
             }
 
             $blocks[] = '    public function '.$name.'(): BelongsTo'
@@ -322,6 +353,11 @@ trait BuildsModuleCode
             $related = Str::studly($relation->related ?? '');
 
             $signature = $related.'::class';
+            $pivotTable = $this->relationKey($relation, 'pivotTable');
+
+            if ($pivotTable !== null) {
+                $signature .= ', '.var_export($pivotTable, true);
+            }
 
             $extra = '';
 
@@ -344,9 +380,19 @@ trait BuildsModuleCode
             $name = Str::camel($isOne ? $related : Str::pluralStudly($related));
 
             $signature = $related.'::class';
+            $foreignKey = $this->relationKey($relation, 'foreignKey');
+            $localKey = $this->relationKey($relation, 'localKey');
 
-            if ($relation->foreignKey !== null) {
-                $signature .= ", '".$relation->foreignKey."'";
+            if ($foreignKey === null && $localKey !== null) {
+                $foreignKey = Str::snake($this->module->module).'_id';
+            }
+
+            if ($foreignKey !== null) {
+                $signature .= ', '.var_export($foreignKey, true);
+            }
+
+            if ($localKey !== null) {
+                $signature .= ', '.var_export($localKey, true);
             }
 
             $blocks[] = '    public function '.$name.'(): '.($isOne ? 'HasOne' : 'HasMany')
@@ -364,9 +410,25 @@ trait BuildsModuleCode
             $through = Str::studly($relation->through ?? '');
             $name = Str::camel($isOne ? $related : Str::pluralStudly($related));
 
+            $signature = $related.'::class, '.$through.'::class';
+            $firstKey = $this->relationKey($relation, 'firstKey');
+            $secondKey = $this->relationKey($relation, 'secondKey');
+
+            if ($firstKey === null && $secondKey !== null) {
+                $firstKey = Str::snake($through).'_id';
+            }
+
+            if ($firstKey !== null) {
+                $signature .= ', '.var_export($firstKey, true);
+            }
+
+            if ($secondKey !== null) {
+                $signature .= ', '.var_export($secondKey, true);
+            }
+
             $blocks[] = '    public function '.$name.'(): '.($isOne ? 'HasOneThrough' : 'HasManyThrough')
                 ."\n    {\n        return \$this->".($isOne ? 'hasOneThrough' : 'hasManyThrough')
-                .'('.$related.'::class, '.$through.'::class);'."\n    }";
+                .'('.$signature.');'."\n    }";
         }
 
         foreach ($this->module->morphToMany as $morph) {
@@ -382,9 +444,15 @@ trait BuildsModuleCode
                 $extra .= "->withPivot(['".implode("', '", $morph['withPivot'])."'])";
             }
 
+            $signature = $related.'::class, '.var_export($morph['morphName'], true);
+            $pivotTable = $this->relationKey($relation, 'pivotTable');
+
+            if ($pivotTable !== null) {
+                $signature .= ', '.var_export($pivotTable, true);
+            }
+
             $blocks[] = '    public function '.$name.'(): MorphToMany'
-                ."\n    {\n        return \$this->morphToMany(".$related.'::class, '
-                .var_export($morph['morphName'], true).')'.$extra."->withTimestamps();\n    }";
+                ."\n    {\n        return \$this->morphToMany(".$signature.')'.$extra."->withTimestamps();\n    }";
         }
 
         foreach ($this->module->morphedByMany as $morph) {
@@ -394,9 +462,15 @@ trait BuildsModuleCode
             $related = Str::studly($relation->related ?? '');
             $name = $relation->field ?? Str::camel(Str::pluralStudly($related));
 
+            $signature = $related.'::class, '.var_export($morph['morphName'], true);
+            $pivotTable = $this->relationKey($relation, 'pivotTable');
+
+            if ($pivotTable !== null) {
+                $signature .= ', '.var_export($pivotTable, true);
+            }
+
             $blocks[] = '    public function '.$name.'(): MorphToMany'
-                ."\n    {\n        return \$this->morphedByMany(".$related.'::class, '
-                .var_export($morph['morphName'], true).");\n    }";
+                ."\n    {\n        return \$this->morphedByMany(".$signature.");\n    }";
         }
 
         foreach ($this->module->morphMany as $relation) {
@@ -410,16 +484,28 @@ trait BuildsModuleCode
             $name = Str::camel($isOne ? $related : Str::pluralStudly($related));
             $morphName = strval($relation->name ?? Str::snake($related));
 
+            $signature = $related.'::class, '.var_export($morphName, true);
+            $morphType = $this->relationKey($relation, 'morphType');
+
+            if ($morphType !== null) {
+                $signature .= ', '.var_export($morphType, true);
+            }
+
             $blocks[] = '    public function '.$name.'(): '.($isOne ? 'MorphOne' : 'MorphMany')
-                ."\n    {\n        return \$this->".($isOne ? 'morphOne' : 'morphMany').'('.$related.'::class, '
-                .var_export($morphName, true).');'."\n    }";
+                ."\n    {\n        return \$this->".($isOne ? 'morphOne' : 'morphMany').'('.$signature.');'."\n    }";
         }
 
         foreach ($this->module->morphTo as $relation) {
             $addUse('Illuminate\Database\Eloquent\Relations\MorphTo');
 
-            $blocks[] = '    public function '.Str::camel($relation->name ?? 'morphable').'(): MorphTo'
-                ."\n    {\n        return \$this->morphTo();\n    }";
+            $morphName = Str::camel($relation->name ?? 'morphable');
+            $morphType = $this->relationKey($relation, 'morphType');
+            $call = $morphType === null
+                ? '$this->morphTo()'
+                : '$this->morphTo('.var_export(strval($relation->name), true).', '.var_export($morphType, true).')';
+
+            $blocks[] = '    public function '.$morphName.'(): MorphTo'
+                ."\n    {\n        return ".$call.";\n    }";
         }
 
         if ($blocks === []) {
@@ -946,6 +1032,14 @@ trait BuildsModuleCode
             $relation = $belongsToMany['relation'];
 
             $names[] = $relation->field ?? Str::camel(Str::pluralStudly($relation->related ?? ''));
+        }
+
+        // `with` declares eager-load paths directly on this model. They may be
+        // nested (project.owner) and apply to list, show and API queries.
+        foreach ($this->module->definition->relations as $relation) {
+            foreach ($relation->with as $path) {
+                $names[] = $path;
+            }
         }
 
         return array_values(array_unique($names));
