@@ -28,9 +28,10 @@ This guide covers every package, installation, the full blueprint format, the fr
 16. [The PRO package](#16-the-pro-package)
 17. [Deployment](#17-deployment)
 18. [Troubleshooting](#18-troubleshooting)
-19. [FAQ](#19-faq)
-20. [Pricing and licensing](#20-pricing-and-licensing)
-21. [Documentation map](#21-documentation-map)
+19. [Q&A scenarios](#19-qa-scenarios)
+20. [FAQ](#20-faq)
+21. [Pricing and licensing](#21-pricing-and-licensing)
+22. [Documentation map](#22-documentation-map)
 
 ---
 
@@ -1157,7 +1158,449 @@ php artisan view:cache
 
 ---
 
-## 19. FAQ
+## 19. Q&A scenarios
+
+Format: **Problem/Question → Fix → Builder UI or terminal?** “UI” means the UI Builder at `/craft-builder`; every terminal command below is run from the root of the host Laravel app.
+
+**Golden rule:** the UI writes `craft.yaml` and `craft/modules/*.yaml` and can call `craft:validate`, `craft:generate`, `craft:schema --force` and `craft:delete-module` for you. `composer`, `npm`, theme publishing, stack switching, cache clearing, license activation, token issuing and recovery from generated-file conflicts are terminal jobs.
+
+- **UI only:** editing fields/relations (including pivot columns and `quickCreate`), blueprint validation, conflict-free generation, database sync, deleting a module, and switching the table engine to DataTables.
+- **Both:** changing the theme, stack or project settings — the UI writes the value, the terminal installs/publishes/builds it.
+- **Terminal only:** package installs, Vite builds, `craft:install --force`, `--force` on generate, `--fresh`/`--drop-only`, caches, database permissions, licensing, `storage:link`, and cleanup of files left by an old stack.
+
+### Q1: I want to switch themes from `asil` to `adminlte4` (or back)
+
+**Problem/Question:** I changed `project.theme` but the panel looks unchanged, or Tailwind is still visible after choosing AdminLTE.
+
+**Cause:** the UI only writes `craft.yaml`. Theme assets are published into `resources/views/craft/` and `public/vendor/craft/` by `craft:install --force`, and Vite needs a fresh build.
+
+**Fix:**
+
+```bash
+php artisan craft:install --stack=blade --theme=adminlte4 --force
+npm ci && npm run build
+php artisan optimize:clear
+```
+
+Use `--stack=livewire` if that is your project. A theme switch alone does not need `craft:generate`; themes restyle the stable `craft-*` hooks. Back up any manual edits inside theme files before `--force`, because republishing overwrites them.
+
+**Where:** both (partly) — the UI sets the theme name; the terminal publishes assets and builds Vite.
+
+### Q2: I want to switch between the `livewire`, `blade` and `api` stacks
+
+**Problem/Question:** I want to run the same blueprint on another stack, or `/craft/projects` returns 404 after switching to API.
+
+**Cause:** the stack determines the **code shape**, not the theme files. Install the new stack package, then re-run `craft:install` and `craft:generate`. The `api` stack serves `/api/craft/...` and publishes no theme or Vite assets.
+
+**Fix:**
+
+```bash
+composer require craftpanel/stack-blade craftpanel/themes
+# Change project.stack to blade in the UI or in craft.yaml
+php artisan craft:install --stack=blade
+php artisan craft:generate
+php artisan craft:status
+php artisan craft:diff
+```
+
+For API, use `composer require craftpanel/stack-api` and `php artisan craft:install --stack=api`. Old-stack files are not removed automatically: check `.craft/manifest.json` and delete unused ones by hand. API ignores `project.tables` and `project.pro`, so PRO licensing is not required to generate it.
+
+**Where:** both (partly) — the UI can change `stack` and generate; `composer require`, `craft:install` and old-file cleanup are terminal-only.
+
+### Q3: I want to install every package together and then switch between them
+
+**Problem/Question:** Will installing core, all stacks, themes, UI Builder and PRO at once conflict? How do I pick one?
+
+**Cause:** there is no install conflict — Composer discovers every provider — but a project has exactly **one active stack**, `project.stack`. Extra packages do not generate extra panels.
+
+**Fix:**
+
+```bash
+composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
+composer require craftpanel/core craftpanel/stack-livewire craftpanel/stack-blade \
+  craftpanel/stack-api craftpanel/themes craftpanel/ui-builder craftpanel/pro
+php artisan craft:status
+```
+
+Omit `craftpanel/pro` unless you are licensed; PRO also needs `ext-sodium`. Then run `craft:install --stack=...` once for the chosen stack — do not run install once per stack. UI Builder pulls in Livewire itself; themes are only needed by the two visual stacks.
+
+**Where:** terminal for the `composer` chain; the UI is used afterwards to edit and generate.
+
+### Q4: `craft:*` commands are missing or the provider is not discovered
+
+**Problem/Question:** `php artisan craft:status` says “command not found”, or panel routes are not loaded even though packages are installed.
+
+**Cause:** the package is not in `composer.json`, discovery is disabled, `App\Providers\CraftPanelServiceProvider` is not registered, or the cache is stale.
+
+**Fix:**
+
+```bash
+composer show craftpanel/core
+composer dump-autoload
+php artisan package:discover
+php artisan craft:install
+php artisan optimize:clear
+```
+
+Check that `bootstrap/providers.php` contains `App\Providers\CraftPanelServiceProvider::class` and that `composer.json` does not disable `laravel.discover`. The UI cannot install packages or repair autoloading.
+
+**Where:** terminal only.
+
+### Q5: 404 on `/craft/...` or `/api/craft/...`
+
+**Problem/Question:** the page is missing after generation or after switching stacks.
+
+**Cause:** `routes/craft/*.php` are loaded by `CraftPanelServiceProvider`; the provider may be unregistered, the route cache stale, or the prefix may belong to the other stack.
+
+**Fix:**
+
+```bash
+php artisan craft:install
+php artisan route:clear
+php artisan route:list --path=craft
+```
+
+Visual stacks use `/craft/...`; API uses `/api/craft/...`. If the commands themselves are missing, apply Q4 first.
+
+**Where:** terminal only.
+
+### Q6: 403 or “you do not have permission”
+
+**Problem/Question:** the user is logged in but blocked, or the error appeared after adding a module.
+
+**Cause:** Spatie roles/permissions were never seeded, the role lacks the action permission, or the permission cache is stale.
+
+**Fix:**
+
+```bash
+php artisan db:seed --class=CraftPermissionsSeeder --force
+php artisan tinker --execute="App\Models\User::first()->assignRole('admin')"
+php artisan permission:cache-reset
+```
+
+After adding a module, regenerate and seed again. The UI can edit a module's `permissions` list, but it cannot seed database rows or assign roles.
+
+**Where:** both (partly) — the UI declares permissions in the blueprint; the terminal seeds and assigns them.
+
+### Q7: An unstyled page, or theme/DataTables assets return 404
+
+**Problem/Question:** the panel renders as plain text, or `public/vendor/craft/...` assets are missing.
+
+**Cause:** Vite was not built, theme assets were not published, or the table engine was enabled without regenerating.
+
+**Fix:**
+
+```bash
+npm ci && npm run build
+php artisan craft:install --stack=blade --theme=asil --force
+php artisan craft:generate
+php artisan view:clear
+```
+
+Check `public/build/manifest.json`, `public/vendor/craft/adminlte4/` for AdminLTE and `public/vendor/craft/datatables/` for DataTables. The UI can toggle the table engine but cannot build Vite or publish theme assets.
+
+**Where:** terminal only.
+
+### Q8: Settings changed but the app still uses old values
+
+**Problem/Question:** I changed the theme, `CRAFT_BUILDER_ENABLED` or `.env` variables and saw no effect.
+
+**Cause:** `config:cache`, `route:cache` and `view:cache` kept the old values.
+
+**Fix:**
+
+```bash
+php artisan optimize:clear
+# or targeted:
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+```
+
+Only re-run `php artisan config:cache` once the new values are final. The UI cannot clear Laravel caches.
+
+**Where:** terminal only.
+
+### Q9: `craft:generate --force` conflicts and `.bak` files
+
+**Problem/Question:** generation refuses to write because a `GENERATED` file was edited by hand.
+
+**Cause:** `HYBRID` files preserve edits inside `@craft:custom start/end`; `GENERATED` files are treated as conflicts.
+
+**Fix:**
+
+```bash
+php artisan craft:status
+php artisan craft:diff
+# Move your change into @craft:custom where possible
+php artisan craft:generate --force
+```
+
+Compare each `.bak` with the new file before deleting the backup. The UI Builder shows the conflict message, but its generate button does not pass `--force`; final recovery is terminal-only.
+
+**Where:** detectable in the UI, resolved in the terminal.
+
+### Q10: I edited a field or relation but the database did not change
+
+**Problem/Question:** I added a field, a `belongsToMany` relation with pivot columns, or enabled `quickCreate`, but the page/table stayed the same.
+
+**Cause:** saving the blueprint is not enough — you must regenerate and rebuild the schema. A failing `unique` check on update also means the field is not marked `unique: true`.
+
+**Fix:**
+
+```bash
+php artisan craft:validate
+php artisan craft:generate
+php artisan craft:schema --force
+```
+
+Or in the UI: open the module, edit the field/relation, then **Save & generate** followed by **Sync database**. The UI supports pivot columns and `quickCreate` and preserves existing image `conversions`.
+
+**Where:** both — the UI is enough in normal cases; the terminal helps with manual validation and conflict recovery (Q9).
+
+### Q11: What is the difference between deleting the blueprint, `craft:rollback` and `craft:delete-module`?
+
+**Problem/Question:** I deleted the YAML file but the files and table remained, or I want to delete a module without losing its data.
+
+**Cause:** each action removes something different:
+
+| Action | Result |
+|---|---|
+| Delete `craft/modules/module.yaml` only | Generated files become orphans and are reported by `craft:status` |
+| `craft:rollback Module` | Deletes generated files with `.bak` backups; blueprint, table and permissions remain |
+| `craft:delete-module Module --force` | Full cleanup: blueprint, files, sidebar links, permissions, table, migration records and `craft.yaml` references |
+| `craft:delete-module Module --force --keep-table` | Same cleanup, but the table and its data are kept |
+
+```bash
+php artisan craft:status
+php artisan craft:rollback Module
+php artisan craft:delete-module Module --force
+```
+
+The UI delete button runs `craft:delete-module --force`, so deleting a module in the UI **also drops its table and data**. `--keep-table` is terminal-only.
+
+**Where:** both — the UI performs the full delete; the terminal offers precise options and orphan cleanup.
+
+### Q12: How do I rebuild a table after a blueprint change without writing SQL?
+
+**Problem/Question:** I added/removed columns or renamed a table/relation and need to update the database while keeping rows.
+
+**Cause:** `craft:schema` regenerates create migrations, drops affected Craft tables with foreign keys disabled, replays them and restores rows that fit the new columns.
+
+**Fix:**
+
+```bash
+php artisan craft:schema --dry-run
+php artisan craft:schema --force
+php artisan craft:schema Module --force
+php artisan craft:schema --fresh --force          # intentionally discards data
+php artisan craft:schema --drop-only --force      # drops tables and migration records only
+```
+
+The default preserves common rows. `--fresh` loses data; `--drop-only` removes the tables and their `migrations` records. The UI **Sync database** button runs the default mode only.
+
+**Where:** both — the UI handles normal sync; the terminal provides `--dry-run`, `--fresh`, `--drop-only` and `--all`.
+
+### Q13: The UI Builder is disabled or unavailable
+
+**Problem/Question:** `/craft-builder` returns 404 or “Builder disabled”.
+
+**Cause:** the builder is enabled by default only in `local`, or the cached config still holds the old value.
+
+**Fix:**
+
+```bash
+# In .env, development only:
+CRAFT_BUILDER_ENABLED=true
+php artisan config:clear
+php artisan craft:ui --serve
+# open http://127.0.0.1:8000/craft-builder
+```
+
+Do not leave it enabled in production; add auth middleware in `config/craft-builder.php` before exposing it on a network.
+
+**Where:** terminal/`.env` only — the UI cannot enable itself.
+
+### Q14: PRO license warnings or key activation fails
+
+**Problem/Question:** `craft:generate` warns about a missing/expired license, or rejects a PRO key.
+
+**Cause:** no key, an invalid key, or missing `sodium`. Verification is fully local via Ed25519 — no network call. After expiry there is a 14-day offline grace window, and alpha enforcement is soft (warnings).
+
+**Fix:**
+
+```bash
+php artisan craft:license --status
+php artisan craft:license --key="CPRO1...."
+php artisan craft:license --status
+# or: CRAFTPANEL_PRO_LICENSE_KEY=CPRO1....
+```
+
+The `api` stack ignores `project.pro` entirely, and generated PRO files have no runtime dependency on the package. The UI preserves `pro` keys when saving the blueprint, but it cannot activate a license.
+
+**Where:** terminal only for activation and status.
+
+### Q15: `Class "App\Http\Middleware\ResolveTenant" not found`
+
+**Problem/Question:** I enabled `project.pro.tenancy` and the panel now throws this error.
+
+**Cause:** the middleware file is written by `craft:generate`, while registration into the `web` group happens in `craft:install`. Running install before generation means the provider cannot see the class yet.
+
+**Fix:**
+
+```bash
+php artisan craft:generate
+php artisan craft:install --stack=blade
+composer dump-autoload
+php artisan optimize:clear
+```
+
+Keep the order: enable tenancy → generate → install → clear caches. The UI can flip the setting, but it cannot register middleware or run dump-autoload.
+
+**Where:** both (partly) — the setting in the UI, the registration and repair in the terminal.
+
+### Q16: DataTables does not appear, or there are two pagers
+
+**Problem/Question:** I enabled the table engine but the table looks identical, or a second pager appeared.
+
+**Cause:** `project.tables.engine` needs regeneration to write the local bundle and Blade partial. Searching, filtering and pagination stay authoritative on the server, and `paging: false` is the default to avoid a second pager.
+
+**Fix:**
+
+```bash
+# In the UI: Project settings → tables_engine = datatables, then Save & generate
+php artisan craft:generate
+php artisan view:clear
+```
+
+Assets are written locally to `public/vendor/craft/datatables/` — no jQuery and no CDN. The UI preserves `page_length` and the other `tables` keys when switching engines. API ignores this setting; `builtin` remains the default.
+
+**Where:** both — the toggle and generation in the UI, manual generation or asset restoration in the terminal.
+
+### Q17: API returns 401
+
+**Problem/Question:** `/api/craft/projects` is rejected even though the data is correct.
+
+**Cause:** routes are guarded by `auth:sanctum` and there is no valid token or the header is wrong.
+
+**Fix:**
+
+```bash
+php artisan tinker --execute="echo App\Models\User::first()->createToken('panel')->plainTextToken;"
+curl -H "Authorization: Bearer YOUR_TOKEN" http://127.0.0.1:8000/api/craft/projects
+```
+
+Check that `laravel/sanctum` is installed and `App\Models\User` uses `HasApiTokens` (added by `craft:install --stack=api`). The UI cannot issue tokens.
+
+**Where:** terminal only.
+
+### Q18: Livewire is missing even though I chose the `livewire` stack
+
+**Problem/Question:** Livewire errors or blank pages after generation.
+
+**Cause:** `stack-blade` or `stack-api` was installed instead of `stack-livewire`, or the package is missing in the host app.
+
+**Fix:**
+
+```bash
+composer require craftpanel/stack-livewire
+php artisan craft:install --stack=livewire --force
+php artisan craft:generate
+```
+
+If you are on the `blade` stack, Livewire is not needed at all — this is expected, not a bug. The UI cannot run `composer require`.
+
+**Where:** terminal only.
+
+### Q19: A sidebar parent group stays collapsed/expanded, or quick-create does nothing
+
+**Problem/Question:** a nav group stays in the wrong state, or a `quickCreate` button does not open its dialog.
+
+**Cause:** both are behaviors of the generated theme assets: group state comes from `aria-expanded`, and quick-create uses delegated click listeners. An old `craft.js`/CSS copy or a manual edit to generated views breaks them.
+
+**Fix:**
+
+```bash
+php artisan craft:generate
+php artisan craft:install --stack=blade --theme=asil --force
+npm ci && npm run build
+php artisan view:clear
+```
+
+You can set `navigation.parent` and the icon in the module editor and regenerate, but do not hand-edit generated views — move custom code into `@craft:custom`.
+
+**Where:** both — settings in the UI, theme republishing and Vite build in the terminal.
+
+### Q20: Images 404 or thumbnails are missing
+
+**Problem/Question:** the upload succeeds but the image URL 404s, or no `thumb` derivative exists.
+
+**Cause:** the public `@storage` link is missing, or conversions need GD. Without GD, conversions are silently skipped and the original file is still stored and displayed.
+
+**Fix:**
+
+```bash
+php artisan storage:link
+```
+
+On an `image` field:
+
+```yaml
+conversions:
+  thumb: { width: 320, height: 240 }
+```
+
+The UI preserves existing `conversions` when editing a module, but creating a new conversion field or installing GD happens in the file/terminal.
+
+**Where:** both — the UI preserves conversions; the terminal handles `storage:link` and GD.
+
+### Q21: `craft:validate` rejects a key, or a duplicate migration appears
+
+**Problem/Question:** an unsupported key is reported, or duplicate migrations appear after generating on another day.
+
+**Cause:** a YAML typo/unsupported key, or a generated migration name changed by hand. Commands print the file and line; `.craft/manifest.json` records migration dates.
+
+**Fix:**
+
+```bash
+php artisan craft:validate
+php artisan craft:status
+php artisan craft:schema --force
+```
+
+Do not rename generated migrations. The UI shows validation errors before generation and restricts field types, but manual YAML fixes and manifest restoration from Git are terminal jobs.
+
+**Where:** both — validation in the UI, file/manifest repair in the terminal.
+
+### Q22: Why are Font Awesome icons visible in the UI but not in my generated panel?
+
+**Problem/Question:** icons differ between `/craft-builder` and the generated panel.
+
+**Cause:** by design: the UI Builder uses a locally bundled Font Awesome Free subset (no CDN), while the generated app uses inline SVG icons via `CraftPanel\Support\Icons` so it stays dependency-free.
+
+**Fix:** none needed. Do not add Font Awesome to the generated app unless you want to.
+
+**Where:** neither — intentional behavior.
+
+### Q23: Can I remove CraftPanel packages after generation?
+
+**Problem/Question:** I want to deploy without the generator packages and worry about breaking runtime.
+
+**Cause:** generated code is ordinary Laravel with no runtime reference to `craftpanel/*`; even generated PRO files are standalone. The E2E suite disables the providers after generation and all tests still pass.
+
+**Fix:**
+
+```bash
+composer remove craftpanel/core craftpanel/stack-blade craftpanel/themes
+```
+
+Keep the packages in development if you plan to regenerate, and review `composer.json` and `.craft/manifest.json` first. The UI cannot edit `composer.json`.
+
+**Where:** terminal only.
+
+---
+
+## 20. FAQ
 
 **Do I need CraftPanel after generation?**
 No. The generated code is ordinary Laravel with no runtime dependency on `craftpanel/*`. Keep the packages only if you will generate/regenerate later.
@@ -1193,7 +1636,7 @@ Yes. PRO's multi-tenancy isolates data per tenant inside one app. For full isola
 
 ---
 
-## 20. Pricing and licensing
+## 21. Pricing and licensing
 
 | Plan | Price | Includes |
 |---|---|---|
@@ -1209,7 +1652,7 @@ Yes. PRO's multi-tenancy isolates data per tenant inside one app. For full isola
 
 ---
 
-## 21. Documentation map
+## 22. Documentation map
 
 | File | Content |
 |---|---|

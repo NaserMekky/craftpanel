@@ -109,9 +109,10 @@ footer p{margin:.4rem 0}
 <li><a href="#16-حزمة-pro">حزمة PRO</a></li>
 <li><a href="#17-النشر-للإنتاج">النشر للإنتاج</a></li>
 <li><a href="#18-استكشاف-الأخطاء">استكشاف الأخطاء</a></li>
-<li><a href="#19-الأسئلة-الشائعة">الأسئلة الشائعة</a></li>
-<li><a href="#20-الترخيص-والتسعير">الترخيص والتسعير</a></li>
-<li><a href="#21-خريطة-التوثيق">خريطة التوثيق</a></li>
+<li><a href="#19-سيناريوهات-سؤال-وجواب">سيناريوهات سؤال وجواب</a></li>
+<li><a href="#20-الأسئلة-الشائعة">الأسئلة الشائعة</a></li>
+<li><a href="#21-الترخيص-والتسعير">الترخيص والتسعير</a></li>
+<li><a href="#22-خريطة-التوثيق">خريطة التوثيق</a></li>
 </ol>
 <hr>
 <h2 id="1-نظرة-عامة">1. نظرة عامة</h2>
@@ -1839,7 +1840,282 @@ php artisan view:cache
 </tbody>
 </table>
 <hr>
-<h2 id="19-الأسئلة-الشائعة">19. الأسئلة الشائعة</h2>
+<h2 id="19-سيناريوهات-سؤال-وجواب">19. سيناريوهات سؤال وجواب</h2>
+<p>الصيغة في هذا القسم: <strong>المشكلة/السؤال → الحل → هل تُحل من الواجهة أم التيرمنال</strong>. المقصود بالـ«واجهة» هو UI Builder على <code>/craft-builder</code>، وجميع أوامر التيرمنال تُنفَّذ من جذر تطبيق Laravel.</p>
+<p><strong>قاعدة ذهبية سريعة:</strong> الواجهة تحرّر ملفات <code>craft.yaml</code> و<code>craft/modules/*.yaml</code>، وتستطيع استدعاء <code>craft:validate</code> و<code>craft:generate</code> و<code>craft:schema --force</code> و<code>craft:delete-module</code>. أمّا <code>composer</code> و<code>npm</code>، ونشر أصول الثيم، وتبديل الستاك، ومسح الكاش، وتفعيل الترخيص، وإصدار التوكنات، واستعادة الملفات المتعارضة فهي مهام تيرمنال.</p>
+<ul>
+<li><strong>تُحل بالكامل من الواجهة:</strong> تعديل الحقول والعلاقات (بما فيها أعمدة pivot و<code>quickCreate</code>)، التحقق من الـ Blueprint، التوليد الخالي من التعارضات، مزامنة قاعدة البيانات، حذف موديول، وتبديل محرك الجداول إلى DataTables.</li>
+<li><strong>الاثنان معًا:</strong> تغيير الثيم أو الستاك أو إعدادات المشروع (الواجهة تكتب القيمة، والتيرمنال ينفّذ التثبيت/البناء).</li>
+<li><strong>التيرمنال فقط:</strong> تثبيت الحزم، بناء Vite، <code>craft:install --force</code>، <code>--force</code> عند التعارض، <code>--fresh</code>/<code>--drop-only</code>، الكاش، الصلاحيات في قاعدة البيانات، الترخيص، <code>storage:link</code>، وتنظيف ملفات الستاك القديم.</li>
+</ul>
+<h3 id="س1-أريد-تبديل-الثيم-من-asil-إلى-adminlte4-أو-العكس">س1: أريد تبديل الثيم من <code>asil</code> إلى <code>adminlte4</code> (أو العكس)</h3>
+<p><strong>المشكلة/السؤال:</strong> غيّرت <code>project.theme</code> لكن شكل اللوحة لم يتغير، أو ما زلت ترى تنسيق Tailwind بعد اختيار AdminLTE.</p>
+<p><strong>السبب:</strong> الواجهة تكتب <code>craft.yaml</code> فقط. أصول الثيم تُنسخ إلى <code>resources/views/craft/</code> و<code>public/vendor/craft/</code> عبر <code>craft:install --force</code>، ثم يحتاج Vite إلى بناء جديد.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan craft:install --stack=blade --theme=adminlte4 --force
+npm ci &amp;&amp; npm run build
+php artisan optimize:clear
+</code></pre>
+<p>استبدل <code>blade</code> بـ <code>livewire</code> إن كان مشروعك كذلك. لا تحتاج <code>craft:generate</code> لمجرد تبديل المظهر؛ الثيم يعمل عبر أصناف <code>craft-*</code> الثابتة. خذ نسخة من أي تعديل يدوي داخل ملفات الثيم قبل <code>--force</code> لأن إعادة النشر ستستبدلها.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان جزئيًا — الواجهة تضبط اسم الثيم في Project settings، والتيرمنال ينشر الأصول ويبني Vite.</p>
+<h3 id="س2-أريد-التبديل-بين-الستاكات-livewire-blade-api">س2: أريد التبديل بين الستاكات <code>livewire</code> / <code>blade</code> / <code>api</code></h3>
+<p><strong>المشكلة/السؤال:</strong> أريد تشغيل نفس الـ Blueprint على ستاك آخر، أو أنصفح <code>/craft/projects</code> فأجد 404 بعد التبديل إلى API.</p>
+<p><strong>السبب:</strong> الستاك يحدد <strong>شكل الكود</strong>، وليس ملفات الثيم. ثبّت حزمة الستاك الجديد ثم أعد <code>craft:install</code> و<code>craft:generate</code>. ستاك <code>api</code> يضع مساراته تحت <code>/api/craft</code> ولا ينشر ثيمًا أو أصول Vite.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">composer require craftpanel/stack-blade craftpanel/themes
+# غيّر project.stack إلى blade من الواجهة أو في craft.yaml
+php artisan craft:install --stack=blade
+php artisan craft:generate
+php artisan craft:status
+php artisan craft:diff
+</code></pre>
+<p>للتبديل إلى API استخدم <code>composer require craftpanel/stack-api</code> ثم <code>php artisan craft:install --stack=api</code>. ملفات الستاك القديم لا تُحذف تلقائيًا؛ راجع <code>.craft/manifest.json</code> واحذف غير المستخدم يدويًا. ستاك <code>api</code> يتجاهل <code>project.tables</code> و<code>project.pro</code>، فلا تشترط ترخيص PRO لتوليده.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان جزئيًا — الواجهة تستطيع تغيير حقل <code>stack</code> والتوليد، لكن <code>composer require</code> و<code>craft:install</code> وتنظيف الملفات القديمة من التيرمنال.</p>
+<h3 id="س3-أريد-تثبيت-كل-الحزم-معًا-ثم-التبديل-بينها">س3: أريد تثبيت كل الحزم معًا ثم التبديل بينها</h3>
+<p><strong>المشكلة/السؤال:</strong> هل يسبب تثبيت <code>core</code> وكل الستاكات والثيمات وUI Builder وPRO تعارضًا؟ وكيف أختار واحدًا؟</p>
+<p><strong>السبب:</strong> لا تعارض في التثبيت؛ كل الحزم تُكتشف تلقائيًا عبر Composer، لكن مشروعًا واحدًا يستخدم <strong>ستاكًا واحدًا نشطًا</strong> هو <code>project.stack</code>. وجود حزم إضافية لا يعني توليدها كلها.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
+composer require craftpanel/core craftpanel/stack-livewire craftpanel/stack-blade \
+  craftpanel/stack-api craftpanel/themes craftpanel/ui-builder craftpanel/pro
+php artisan craft:status
+</code></pre>
+<p>احذف <code>craftpanel/pro</code> من الأمر إن لم تكن مرخصًا؛ وتتطلب حزمة PRO إضافة <code>ext-sodium</code>. ثم شغّل <code>craft:install --stack=...</code> مرة واحدة للستاك المختار، ولا تشغّل install لكل ستاك على حدة. واجهة UI Builder تحتاج Livewire (تجلبه الحزمة)، والثيمات مطلوبة للستاكين البصريين فقط.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط لسلسلة <code>composer</code>؛ الواجهة تُستخدم بعد ذلك لتحرير المشروع وتوليده.</p>
+<h3 id="س4-أمر-craft-غير-موجود-أو-الـ-provider-غير-مكتشف">س4: أمر <code>craft:*</code> غير موجود أو الـ Provider غير مكتشف</h3>
+<p><strong>المشكلة/السؤال:</strong> <code>php artisan craft:status</code> يعيد «command not found»، أو لا تُحمّل مسارات اللوحة رغم تثبيت الحزم.</p>
+<p><strong>السبب:</strong> الحزمة غير مطلوبة في <code>composer.json</code>، أو discovery معطّل، أو <code>App\Providers\CraftPanelServiceProvider</code> غير مسجّل، أو الكاش قديم.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">composer show craftpanel/core
+composer dump-autoload
+php artisan package:discover
+php artisan craft:install
+php artisan optimize:clear
+</code></pre>
+<p>تحقق من وجود <code>App\Providers\CraftPanelServiceProvider::class</code> في <code>bootstrap/providers.php</code>، ومن أن <code>composer.json</code> لا يعطّل <code>laravel.discover</code>. الواجهة لا تستطيع تثبيت الحزم ولا إصلاح autoload.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط.</p>
+<h3 id="س5-404-على-craft-أو-apicraft">س5: 404 على <code>/craft/...</code> أو <code>/api/craft/...</code></h3>
+<p><strong>المشكلة/السؤال:</strong> الصفحة غير موجودة بعد التوليد أو بعد تغيير الستاك.</p>
+<p><strong>السبب:</strong> ملفات <code>routes/craft/*.php</code> تُحمّل عبر <code>CraftPanelServiceProvider</code>، وقد يكون الـ provider غير مسجّل أو route cache قديمًا. كما أن بادئة المسار تختلف حسب الستاك.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan craft:install
+php artisan route:clear
+php artisan route:list --path=craft
+</code></pre>
+<p>الستاكان البصريان يستخدمان <code>/craft/...</code>، وستاك API يستخدم <code>/api/craft/...</code>. إن كانت الأوامر نفسها مفقودة فطبّق س4 أولًا.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط.</p>
+<h3 id="س6-403-أو-ليس-لديك-صلاحية">س6: 403 أو «ليس لديك صلاحية»</h3>
+<p><strong>المشكلة/السؤال:</strong> المستخدم مسجّل الدخول لكنه ممنوع من صفحة اللوحة، أو ظهر الخطأ بعد إضافة موديول جديد.</p>
+<p><strong>السبب:</strong> أدوار وصلاحيات Spatie غير مزروعة في قاعدة البيانات، أو دور المستخدم لا يملك صلاحية الفعل، أو كاش الصلاحيات قديم.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan db:seed --class=CraftPermissionsSeeder --force
+php artisan tinker --execute="App\Models\User::first()-&gt;assignRole('admin')"
+php artisan permission:cache-reset
+</code></pre>
+<p>بعد إضافة موديول أعد التوليد وزرع الصلاحيات مرة أخرى. الواجهة تستطيع تعديل قائمة <code>permissions</code> في الموديول، لكنها لا تزرع الصفوف في قاعدة البيانات ولا تُسند الأدوار.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان جزئيًا — الواجهة تضبط الصلاحيات في الـ Blueprint، والتيرمنال ينفّذ <code>db:seed</code> و<code>assignRole</code>.</p>
+<h3 id="س7-صفحة-بدون-تنسيق-أو-أصول-الثيمdatatables-تعطي-404">س7: صفحة بدون تنسيق أو أصول الثيم/DataTables تعطي 404</h3>
+<p><strong>المشكلة/السؤال:</strong> اللوحة تظهر كنص عادي، أو ملفات CSS/JS و<code>public/vendor/craft/...</code> غير موجودة.</p>
+<p><strong>السبب:</strong> لم يُبنَ Vite، أو أصول الثيم لم تُنشر، أو محرك الجداول فُعّل دون إعادة التوليد.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">npm ci &amp;&amp; npm run build
+php artisan craft:install --stack=blade --theme=asil --force
+php artisan craft:generate
+php artisan view:clear
+</code></pre>
+<p>تحقق من <code>public/build/manifest.json</code>، ومن <code>public/vendor/craft/adminlte4/</code> عند استخدام AdminLTE، ومن <code>public/vendor/craft/datatables/</code> عند تفعيل DataTables. الواجهة تستطيع تبديل محرك الجداول لكنها لا تبني Vite ولا تنشر أصول الثيم.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط.</p>
+<h3 id="س8-تغيّرت-الإعدادات-لكن-التطبيق-ما-زال-يستخدم-القيم-القديمة">س8: تغيّرت الإعدادات لكن التطبيق ما زال يستخدم القيم القديمة</h3>
+<p><strong>المشكلة/السؤال:</strong> غيّرت الثيم أو <code>CRAFT_BUILDER_ENABLED</code> أو متغيرات <code>.env</code> ولم يظهر الأثر.</p>
+<p><strong>السبب:</strong> <code>config:cache</code> و<code>route:cache</code> و<code>view:cache</code> تحتفظ بالقيم القديمة.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan optimize:clear
+# أو بشكل محدد:
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+</code></pre>
+<p>أعد <code>php artisan config:cache</code> فقط بعد استقرار القيم الجديدة. الواجهة لا تمسح كاش Laravel.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط.</p>
+<h3 id="س9-تعارض-عند-craftgenerate---force-وملفات-bak">س9: تعارض عند <code>craft:generate --force</code> وملفات <code>.bak</code></h3>
+<p><strong>المشكلة/السؤال:</strong> يرفض المولد الكتابة ويخبرك بوجود تعديلات يدوية في ملف <code>GENERATED</code>.</p>
+<p><strong>السبب:</strong> عدّلت ملفًا يملكه المولد. الملفات <code>HYBRID</code> تحفظ تعديلاتك داخل <code>@craft:custom start/end</code>، أمّا <code>GENERATED</code> فتُعتبر تضاربًا.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan craft:status
+php artisan craft:diff
+# انقل تعديلك إلى @craft:custom إن أمكن
+php artisan craft:generate --force
+</code></pre>
+<p>قارن كل ملف <code>.bak</code> بالجديد قبل حذف النسخة الاحتياطية. واجهة UI Builder تعرض رسالة التعارض لكن زر التوليد لا يمرّر <code>--force</code>، لذا الاستعادة النهائية من التيرمنال.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاكتشاف من الواجهة، والحل النهائي من التيرمنال.</p>
+<h3 id="س10-عدّلت-حقلًا-أو-علاقة-فلم-يظهر-التغيير-في-قاعدة-البيانات">س10: عدّلت حقلًا أو علاقة فلم يظهر التغيير في قاعدة البيانات</h3>
+<p><strong>المشكلة/السؤال:</strong> أضفت حقلًا، أو علاقة <code>belongsToMany</code> بأعمدة pivot، أو فعّلت <code>quickCreate</code>، لكن الصفحة أو الجدول لم يتغير.</p>
+<p><strong>السبب:</strong> حفظ الـ Blueprint وحده لا يكفي؛ يجب التوليد ثم إعادة بناء مخطط قاعدة البيانات. كذلك فشل تحقق <code>unique</code> عند التعديل يعني أن الحقل غير معلَّم <code>unique: true</code>.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan craft:validate
+php artisan craft:generate
+php artisan craft:schema --force
+</code></pre>
+<p>أو من الواجهة: افتح الموديول، عدّل الحقل/العلاقة، ثم <strong>Save &amp; generate</strong> ثم <strong>Sync database</strong>. الواجهة تدعم أعمدة pivot و<code>quickCreate</code> وتحفظ تحويلات الصور <code>conversions</code> الموجودة.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان — الواجهة تكفي في الحالات العادية، والتيرمنال مفيد للتحقق اليدوي وللتعافي من التعارضات (س9).</p>
+<h3 id="س11-ما-الفرق-بين-حذف-الـ-blueprint-وcraftrollback-وcraftdelete-module">س11: ما الفرق بين حذف الـ Blueprint و<code>craft:rollback</code> و<code>craft:delete-module</code>؟</h3>
+<p><strong>المشكلة/السؤال:</strong> حذفت ملف YAML للموديول فبقيت الملفات والجدول، أو أردت حذف الموديول دون فقدان بياناته.</p>
+<p><strong>السبب:</strong> كل إجراء يحذف شيئًا مختلفًا:</p>
+<table>
+<thead>
+<tr>
+<th>الإجراء</th>
+<th>النتيجة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>حذف <code>craft/modules/module.yaml</code> فقط</td>
+<td>الملفات المولّدة تصبح يتيمة ويُبلغ عنها <code>craft:status</code></td>
+</tr>
+<tr>
+<td><code>craft:rollback Module</code></td>
+<td>يحذف الملفات المولّدة مع <code>.bak</code>، ويبقى الـ Blueprint والجدول والصلاحيات</td>
+</tr>
+<tr>
+<td><code>craft:delete-module Module --force</code></td>
+<td>تنظيف كامل: Blueprint، ملفات، روابط شريط، صلاحيات، جدول وسجلات ميجريشن، ومراجع <code>craft.yaml</code></td>
+</tr>
+<tr>
+<td><code>craft:delete-module Module --force --keep-table</code></td>
+<td>نفس التنظيف مع الإبقاء على الجدول وبياناته</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">php artisan craft:status
+php artisan craft:rollback Module
+php artisan craft:delete-module Module --force
+</code></pre>
+<p>زر الحذف في الواجهة ينفّذ <code>craft:delete-module --force</code>، أي أن حذف الموديول من الواجهة <strong>يشمل حذف الجدول وبياناته</strong>. خيار <code>--keep-table</code> متاح من التيرمنال فقط.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان — الواجهة تنفّذ الحذف الكامل، والتيرمنال للخيارات الدقيقة ولتنظيف الملفات اليتيمة.</p>
+<h3 id="س12-كيف-أعيد-بناء-الجدول-بعد-تغيير-المخطط-بدون-sql-يدوي">س12: كيف أعيد بناء الجدول بعد تغيير المخطط بدون SQL يدوي؟</h3>
+<p><strong>المشكلة/السؤال:</strong> أضفت/حذفت أعمدة أو غيّرت اسم جدول أو علاقة، وتريد تحديث قاعدة البيانات مع الحفاظ على البيانات.</p>
+<p><strong>السبب:</strong> <code>craft:schema</code> يعيد توليد ميجريشنات الإنشاء، ويحذف جداول Craft المعنية مع تعطيل قيود Foreign Keys، ثم يُعيد تشغيلها ويستعيد الصفوف التي تناسب الأعمدة الجديدة.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan craft:schema --dry-run
+php artisan craft:schema --force
+php artisan craft:schema Module --force
+php artisan craft:schema --fresh --force          # يتجاهل البيانات عمدًا
+php artisan craft:schema --drop-only --force      # يحذف الجداول وسجلات الميجريشن دون إعادة إنشاء
+</code></pre>
+<p>الافتراضي يحفظ الصفوف المشتركة. <code>--fresh</code> يُفقد البيانات، و<code>--drop-only</code> يُزيل الجداول وسجلاتها من <code>migrations</code>. زر <strong>Sync database</strong> في الواجهة ينفّذ الوضع الافتراضي فقط.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان — الواجهة للمزامنة المعتادة، والتيرمنال لـ <code>--dry-run</code> و<code>--fresh</code> و<code>--drop-only</code> و<code>--all</code>.</p>
+<h3 id="س13-ui-builder-معطّل-أو-صفحته-غير-متاحة">س13: UI Builder معطّل أو صفحته غير متاحة</h3>
+<p><strong>المشكلة/السؤال:</strong> <code>/craft-builder</code> يعطي 404 أو رسالة «Builder disabled».</p>
+<p><strong>السبب:</strong> الواجهة مفعّلة افتراضيًا في بيئة <code>local</code> فقط، أو أن الكاش يحمل القيمة القديمة.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash"># في .env أثناء التطوير فقط:
+CRAFT_BUILDER_ENABLED=true
+php artisan config:clear
+php artisan craft:ui --serve
+# افتح http://127.0.0.1:8000/craft-builder
+</code></pre>
+<p>لا تُبقِه مفعّلًا في الإنتاج؛ أضف middleware للمصادقة في <code>config/craft-builder.php</code> قبل عرضه على الشبكة.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال/<code>.env</code> فقط — الواجهة لا تستطيع تفعيل نفسها.</p>
+<h3 id="س14-تحذيرات-ترخيص-pro-أو-فشل-تفعيل-المفتاح">س14: تحذيرات ترخيص PRO أو فشل تفعيل المفتاح</h3>
+<p><strong>المشكلة/السؤال:</strong> <code>craft:generate</code> يحذّر من غياب الترخيص أو انتهائه، أو يرفض مفتاح PRO.</p>
+<p><strong>السبب:</strong> المفتاح غير مضبوط، أو غير صالح، أو أن إضافة <code>sodium</code> غير مثبّتة. التحقق محلي بالكامل عبر Ed25519 ولا يوجد اتصال بالإنترنت؛ بعد الانتهاء هناك مهلة سماح 14 يومًا، والتحقق في ألفا تحذيري (Soft).</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan craft:license --status
+php artisan craft:license --key="CPRO1...."
+php artisan craft:license --status
+# أو: CRAFTPANEL_PRO_LICENSE_KEY=CPRO1....
+</code></pre>
+<p>ستاك <code>api</code> يتجاهل <code>project.pro</code> بالكامل، والملفات المولّدة لا تحتاج حزمة PRO وقت التشغيل. الواجهة تحفظ مفاتيح <code>pro</code> في الـ Blueprint ولا تُسقطها عند الحفظ، لكنها لا تُفعّل الترخيص.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط للتفعيل والفحص.</p>
+<h3 id="س15-خطأ-class-apphttpmiddlewareresolvetenant-not-found">س15: خطأ <code>Class "App\Http\Middleware\ResolveTenant" not found</code></h3>
+<p><strong>المشكلة/السؤال:</strong> فعّلت <code>project.pro.tenancy</code> ثم ظهر الخطأ عند فتح اللوحة.</p>
+<p><strong>السبب:</strong> ملف الـ middleware يُولَّد مع <code>craft:generate</code>، بينما تسجيله في مجموعة <code>web</code> يحدث في <code>craft:install</code>. إن نُفّذ install قبل التوليد فسيجد الـ provider أن الصنف غير موجود بعد.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan craft:generate
+php artisan craft:install --stack=blade
+composer dump-autoload
+php artisan optimize:clear
+</code></pre>
+<p>احتفظ بالترتيب: فعّل tenancy → ولّد → شغّل install → امسح الكاش. الواجهة تستطيع تفعيل المفتاح في إعدادات المشروع، لكنها لا تستطيع تسجيل middleware ولا تشغيل dump-autoload.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان جزئيًا — الإعداد من الواجهة، والتسجيل والإصلاح من التيرمنال.</p>
+<h3 id="س16-datatables-لا-يظهر-أو-يوجد-شريط-صفحات-مكرر">س16: DataTables لا يظهر أو يوجد شريط صفحات مكرر</h3>
+<p><strong>المشكلة/السؤال:</strong> فعلت محرك الجداول لكن الجدول لم يتغير، أو ظهر pager ثانٍ أسفل الجدول.</p>
+<p><strong>السبب:</strong> <code>project.tables.engine</code> يحتاج إعادة توليد ليكتب الملفات المحلية وpartial الخاص بـ DataTables. البحث والفرز والصفحات تُدار في الخادم من جانب CraftPanel، و<code>paging: false</code> هو الافتراضي لتفادي pager ثانٍ.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash"># من الواجهة: Project settings → tables_engine = datatables ثم Save &amp; generate
+php artisan craft:generate
+php artisan view:clear
+</code></pre>
+<p>تُكتب الأصول محليًا في <code>public/vendor/craft/datatables/</code> بدون jQuery أو CDN. الواجهة تحفظ <code>page_length</code> وبقية مفاتيح <code>tables</code> عند تبديل المحرك. ستاك <code>api</code> يتجاهل هذا الإعداد تمامًا، والمحرك <code>builtin</code> يبقى الافتراضي.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان — التبديل والتوليد من الواجهة، والتيرمنال للتوليد اليدوي أو استعادة الأصول.</p>
+<h3 id="س17-api-يعيد-401">س17: API يعيد 401</h3>
+<p><strong>المشكلة/السؤال:</strong> طلب <code>/api/craft/projects</code> مرفوض رغم صحة البيانات.</p>
+<p><strong>السبب:</strong> المسارات محمية بـ <code>auth:sanctum</code>، ولا يوجد توكن صالح أو الترويسة خاطئة.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan tinker --execute="echo App\Models\User::first()-&gt;createToken('panel')-&gt;plainTextToken;"
+curl -H "Authorization: Bearer YOUR_TOKEN" http://127.0.0.1:8000/api/craft/projects
+</code></pre>
+<p>تحقق من تثبيت <code>laravel/sanctum</code> ومن أن <code>App\Models\User</code> يستخدم <code>HasApiTokens</code> (يضيفه <code>craft:install --stack=api</code>). الواجهة لا تُصدر توكنات.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط.</p>
+<h3 id="س18-livewire-غير-موجود-رغم-اختيار-ستاك-livewire">س18: Livewire غير موجود رغم اختيار ستاك <code>livewire</code></h3>
+<p><strong>المشكلة/السؤال:</strong> أخطاء <code>Livewire</code> أو صفحات فارغة بعد التوليد.</p>
+<p><strong>السبب:</strong> ثبّت <code>stack-blade</code> أو <code>stack-api</code> بدل <code>stack-livewire</code>، أو أن الحزمة لم تُثبّت في التطبيق المضيف.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">composer require craftpanel/stack-livewire
+php artisan craft:install --stack=livewire --force
+php artisan craft:generate
+</code></pre>
+<p>إن كنت تستخدم ستاك <code>blade</code> فلا تحتاج Livewire إطلاقًا؛ هذه ليست مشكلة بل سلوك متوقع. الواجهة لا تستطيع تنفيذ <code>composer require</code>.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط.</p>
+<h3 id="س19-مجموعة-الشريط-الجانبي-لا-تُفتح-أو-زر-الإنشاء-السريع-لا-يستجيب">س19: مجموعة الشريط الجانبي لا تُفتح، أو زر الإنشاء السريع لا يستجيب</h3>
+<p><strong>المشكلة/السؤال:</strong> ظلّت مجموعة القائمة مغلقة/مفتوحة خطأً، أو أن زر <code>quickCreate</code> لا يفتح النافذة.</p>
+<p><strong>السبب:</strong> هذه سلوكيات في ملفات الثيم المولَّدة: حالة المجموعة تُقرأ من <code>aria-expanded</code>، وأزرار الإنشاء السريع تستخدم مستمع أحداث مُفوَّض (delegated). نسخة قديمة من <code>craft.js</code>/CSS أو تعديل يدوي في الملفات المولَّدة يكسر السلوك.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan craft:generate
+php artisan craft:install --stack=blade --theme=asil --force
+npm ci &amp;&amp; npm run build
+php artisan view:clear
+</code></pre>
+<p>يمكنك ضبط <code>navigation.parent</code> والأيقونة من محرر الموديول ثم التوليد، لكن لا تعدّل الـ views المولَّدة يدويًا؛ انقل تعديلك إلى <code>@craft:custom</code>.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان — الإعداد من الواجهة، ونشر أصول الثيم وبناء Vite من التيرمنال.</p>
+<h3 id="س20-الصور-لا-تظهر-أو-تحويلات-المصغّرات-thumbnails-غير-موجودة">س20: الصور لا تظهر أو تحويلات المصغّرات (thumbnails) غير موجودة</h3>
+<p><strong>المشكلة/السؤال:</strong> رفع الصورة ناجح لكن رابطها يعطي 404، أو لا توجد نسخة <code>thumb</code>.</p>
+<p><strong>السبب:</strong> الرابط العام <code>@storage</code> يحتاج <code>storage:link</code>، والتحويلات تحتاج امتداد GD. غياب GD يعني أن التحويلات تُتجاهل بصمت ويبقى الملف الأصلي معروضًا.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan storage:link
+</code></pre>
+<p>أضف في حقل <code>image</code>:</p>
+<pre><code class="language-yaml">conversions:
+  thumb: { width: 320, height: 240 }
+</code></pre>
+<p>الواجهة تحفظ <code>conversions</code> الموجودة في الحقل ولا تُسقطها عند تعديل الموديول، لكن创建 حقل تحويل جديد أو تثبيت GD يتم من الملف/التيرمنال.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان — الواجهة تحفظ التحويلات، والتيرمنال لـ <code>storage:link</code> ولتثبيت GD.</p>
+<h3 id="س21-craftvalidate-يرفض-مفتاحًا-أو-يظهر-ميجريشن-مكرر">س21: <code>craft:validate</code> يرفض مفتاحًا أو يظهر ميجريشن مكرر</h3>
+<p><strong>المشكلة/السؤال:</strong> رسالة تقول إن مفتاحًا غير مدعوم، أو تظهر ميجريشنات مكررة بعد التوليد في يوم آخر.</p>
+<p><strong>السبب:</strong> خطأ إملائي في الـ YAML أو مفتاح غير مدعوم، أو أن اسم ميجريشن مولَّد غيّره شخص يدويًا. الأوامر تعرض اسم الملف ورقم السطر.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">php artisan craft:validate
+php artisan craft:status
+php artisan craft:schema --force
+</code></pre>
+<p>لا تُغيّر أسماء الميجريشنات المولَّدة؛ <code>.craft/manifest.json</code> هو سجل التواريخ. الواجهة تعرض أخطاء التحقق قبل التوليد وتمنع أنواع الحقول غير المدعومة، لكن إصلاح YAML يدويًا أو استعادة manifest من Git يتم من التيرمنال.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> الاثنان — الواجهة للتحقق، والتيرمنال لإصلاح الملفات واستعادة السجل.</p>
+<h3 id="س22-لماذا-تظهر-أيقونات-font-awesome-في-الواجهة-ولا-تظهر-في-التطبيق-المولَّد">س22: لماذا تظهر أيقونات Font Awesome في الواجهة ولا تظهر في التطبيق المولَّد؟</h3>
+<p><strong>المشكلة/السؤال:</strong> الأيقونات مختلفة بين <code>/craft-builder</code> واللوحة الناتجة.</p>
+<p><strong>السبب:</strong> سلوك متوقع: UI Builder يستخدم نسخة محلية من Font Awesome Free (مغلفة في الحزمة، بلا CDN)، أمّا التطبيق المولَّد فيستخدم أيقونات SVG مضمّنة عبر <code>CraftPanel\Support\Icons</code> ليبقى بلا أي اعتماد خارجي.</p>
+<p><strong>الحل:</strong> لا يوجد إصلاح مطلوب. لا تحمّل FontAwesome في التطبيق المولَّد إلا إن أردت ذلك بنفسك.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> لا شيء — سلوك تصميمي مقصود.</p>
+<h3 id="س23-هل-يمكن-حذف-حزم-craftpanel-بعد-التوليد">س23: هل يمكن حذف حزم CraftPanel بعد التوليد؟</h3>
+<p><strong>المشكلة/السؤال:</strong> تريد نشر التطبيق بدون حزم المولد وتتخوف من كسره وقت التشغيل.</p>
+<p><strong>السبب:</strong> الكود المولَّد Laravel عادي، ولا يشير إلى <code>craftpanel/*</code> وقت التشغيل؛ حتى ملفات PRO المولَّدة مستقلة. اختبارات E2E تعطّل الـ providers بعد التوليد وتُمرّر كل الاختبارات.</p>
+<p><strong>الحل:</strong></p>
+<pre><code class="language-bash">composer remove craftpanel/core craftpanel/stack-blade craftpanel/themes
+</code></pre>
+<p>احتفظ بالحزم في بيئة التطوير إن كنت ستعيد التوليد، وراجع <code>composer.json</code> و<code>.craft/manifest.json</code> قبل الحذف. الواجهة لا تستطيع تعديل <code>composer.json</code>.</p>
+<p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط.</p>
+<hr>
+<h2 id="20-الأسئلة-الشائعة">20. الأسئلة الشائعة</h2>
 <p><strong>هل أحتاج CraftPanel بعد التوليد؟</strong>
 لا. الكود المولَّد Laravel عادي وبدون أي اعتماد على <code>craftpanel/*</code> وقت التشغيل. احتفظ بالحزم فقط إن كنت ستولّد/تعيد التوليد لاحقًا.</p>
 <p><strong>ما الفرق بين <code>stack</code> و<code>theme</code>؟</strong>
@@ -1859,7 +2135,7 @@ php artisan view:cache
 <p><strong>هل يمكن استخدامه لعدة مشاريع/مستأجرين؟</strong>
 نعم. Multi-Tenancy في PRO يعزل البيانات لكل مستأجر داخل نفس التطبيق. لفصل كامل، شغّل نسخة تطبيق لكل عميل.</p>
 <hr>
-<h2 id="20-الترخيص-والتسعير">20. الترخيص والتسعير</h2>
+<h2 id="21-الترخيص-والتسعير">21. الترخيص والتسعير</h2>
 <table>
 <thead>
 <tr>
@@ -1898,7 +2174,7 @@ php artisan view:cache
 <li>التفاصيل الكاملة: <a href="../pro/pricing-licensing.md"><code>docs/pro/pricing-licensing.md</code></a>.</li>
 </ul>
 <hr>
-<h2 id="21-خريطة-التوثيق">21. خريطة التوثيق</h2>
+<h2 id="22-خريطة-التوثيق">22. خريطة التوثيق</h2>
 <table>
 <thead>
 <tr>
