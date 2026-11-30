@@ -1867,6 +1867,31 @@ Generated apps have no runtime dependency on CraftPanel, so you can remove <code
 <li><strong>Both:</strong> changing the theme, stack or project settings — the UI writes the value, the terminal installs/publishes/builds it.</li>
 <li><strong>Terminal only:</strong> package installs, Vite builds, <code>craft:install --force</code>, <code>--force</code> on generate, <code>--fresh</code>/<code>--drop-only</code>, caches, database permissions, licensing, <code>storage:link</code>, and cleanup of files left by an old stack.</li>
 </ul>
+<h3 id="before-any-scenario-check-your-current-state">Before any scenario: check your current state</h3>
+<p>A <strong>Status</strong> screen is available in the UI Builder at <code>/craft-builder/status</code>; it is backed by the same data as:</p>
+<pre><code class="language-bash">php artisan craft:status
+php artisan craft:status --json
+</code></pre>
+<p>The screen shows three layers side by side:</p>
+<ol>
+<li><strong>Configured in <code>craft.yaml</code>:</strong> name, stack, theme, locales, table engine and PRO/tenancy flags.</li>
+<li><strong>Actually generated:</strong> the stack recorded in <code>.craft/manifest.json</code>, last generation time, tracked files, conflicts, missing files, pending blueprint changes and orphans.</li>
+<li><strong>Actually published on disk:</strong> the theme detected from the published theme files (not just the YAML value), Vite inputs, AdminLTE/DataTables assets, the service provider, panel routes and <code>public/storage</code>.</li>
+</ol>
+<p>Every check shows <strong>expected / actual</strong>, severity, the next fix and where it must be done: <code>UI</code>, <code>TERMINAL</code> or <code>BOTH</code>. For example, if <code>craft.yaml</code> says <code>adminlte4</code> but files matching <code>asil</code> are published, the <code>theme-active</code> check shows actual <code>asil</code> and the fix <code>craft:install --theme=adminlte4 --force</code> in the terminal. If DataTables is enabled but its assets are missing, the fix is <strong>Save &amp; generate</strong> in the UI or <code>craft:generate</code> in the terminal.</p>
+<p>In JSON, everything lives under <code>diagnostics</code>:</p>
+<pre><code class="language-bash">php artisan craft:status --json | grep -A 20 '"diagnostics"'
+</code></pre>
+<pre><code class="language-json">{
+  "settings": { "stack": "blade", "theme": "asil", "tables_engine": "builtin" },
+  "published": { "theme": { "expected": "asil", "detected": "asil", "matches": true } },
+  "checks": [{ "id": "theme-active", "ok": true, "where": "terminal" }],
+  "capabilities": [{ "where": "ui" }, { "where": "both" }, { "where": "terminal" }]
+}
+</code></pre>
+<blockquote>
+<p>Note: “Everything is up to date.” means <strong>generated files</strong> are current. There may still be checks that need terminal install/publishing; read the checks table before deploying.</p>
+</blockquote>
 <h3 id="q1-i-want-to-switch-themes-from-asil-to-adminlte4-or-back">Q1: I want to switch themes from <code>asil</code> to <code>adminlte4</code> (or back)</h3>
 <p><strong>Problem/Question:</strong> I changed <code>project.theme</code> but the panel looks unchanged, or Tailwind is still visible after choosing AdminLTE.</p>
 <p><strong>Cause:</strong> the UI only writes <code>craft.yaml</code>. Theme assets are published into <code>resources/views/craft/</code> and <code>public/vendor/craft/</code> by <code>craft:install --force</code>, and Vite needs a fresh build.</p>
@@ -2133,6 +2158,83 @@ php artisan craft:schema --force
 </code></pre>
 <p>Keep the packages in development if you plan to regenerate, and review <code>composer.json</code> and <code>.craft/manifest.json</code> first. The UI cannot edit <code>composer.json</code>.</p>
 <p><strong>Where:</strong> terminal only.</p>
+<h3 id="suggested-improvements-proposed-roadmap-not-implemented-yet">Suggested improvements (proposed roadmap, not implemented yet)</h3>
+<p>The goal stays the same: <strong>local-first</strong>, with a generated app that has no runtime dependency on CraftPanel. Every library below is installed and bundled locally where needed; nothing is loaded from a CDN.</p>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Proposal</th>
+<th>Benefit</th>
+<th>Suggested local library</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0</td>
+<td><strong>Diff the real database schema against the blueprint</strong> and generate safe <code>ALTER</code> statements instead of rebuilding tables</td>
+<td>Less data loss, no need for <code>--fresh</code></td>
+<td><code>doctrine/dbal</code> as a development-time tool inside the package</td>
+</tr>
+<tr>
+<td>P0</td>
+<td><strong>Restore a <code>.bak</code> file from the UI</strong> with a diff preview before restoring</td>
+<td>Resolve generation conflicts without the terminal</td>
+<td><code>diff2html</code> bundled locally</td>
+</tr>
+<tr>
+<td>P0</td>
+<td><strong>Local audit log of UI Builder actions</strong> (who changed what and when) in <code>.craft/audit.log</code></td>
+<td>Traceability for teams</td>
+<td>No library needed; a local JSONL file</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><strong>YAML editor with autocomplete and instant validation</strong> in the UI</td>
+<td>Fewer wrong keys and typos</td>
+<td><code>CodeMirror 6</code> or <code>Monaco</code>, bundled locally</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><strong>Project JSON Schema generator</strong> (<code>craft:schema-json</code>) for IDE IntelliSense</td>
+<td>Catch mistakes before running commands</td>
+<td>Existing <code>symfony/yaml</code> plus a generated JSON Schema</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><strong>Smart fix buttons on the Status screen</strong> that run <code>craft:install</code>/<code>craft:generate</code> after confirmation</td>
+<td>Less switching between UI and terminal</td>
+<td><code>symfony/process</code> (already used by <code>craft:ui</code>)</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><strong>Quality check for the generated app</strong>: Pint + PHPStan + smoke tests at the click of a button</td>
+<td>Higher quality before release</td>
+<td><code>laravel/pint</code> and <code>larastan</code> as local dev tools</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>Professional UI Builder theme</strong> consistent with the generated panel</td>
+<td>Better developer experience</td>
+<td><code>Tabler</code> or <code>AdminLTE</code>, bundled locally</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>Local module/template gallery</strong> (CRUD, Blog, Inventory) importable as a blueprint</td>
+<td>Faster starting point</td>
+<td>YAML templates + local SVG icons</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>PDF/print export of the Status report</strong></td>
+<td>Share state with a client</td>
+<td><code>dompdf</code> bundled locally, or browser printing as already used in the docs</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Every proposal respects the rule: no CDN, no external service, and no runtime dependency in the generated app. The suggested libraries are used only inside development/build tooling.</p>
+</blockquote>
 <hr>
 <h2 id="20-faq">20. FAQ</h2>
 <p><strong>Do I need CraftPanel after generation?</strong>

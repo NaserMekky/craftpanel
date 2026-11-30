@@ -11,7 +11,9 @@ use CraftPanel\Commands\CraftRollbackCommand;
 use CraftPanel\Commands\CraftSchemaCommand;
 use CraftPanel\Commands\CraftStatusCommand;
 use CraftPanel\Commands\CraftValidateCommand;
+use CraftPanel\Diagnostics\ProjectInspector;
 use CraftPanel\Fields\FieldRegistry;
+use CraftPanel\Manifest\ManifestStore;
 use CraftPanel\Support\StackRegistry;
 use CraftPanel\Tables\DataTableExtension;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +27,10 @@ class CraftServiceProvider extends ServiceProvider
         $this->app->singleton(FieldRegistry::class);
         $this->app->singleton(StackRegistry::class);
         $this->app->singleton(DataTableExtension::class);
+        $this->app->singleton(ProjectInspector::class);
+        $this->app->singleton(ManifestStore::class, static fn ($app): ManifestStore => new ManifestStore(
+            base_path(strval($app['config']->get('craft.paths.manifest', '.craft/manifest.json'))),
+        ));
         $this->app->tag([DataTableExtension::class], 'craftpanel.extensions');
     }
 

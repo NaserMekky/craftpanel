@@ -198,6 +198,15 @@
         .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
         .badge.ok { background: #ecfdf5; color: var(--ok); }
         .badge.bad { background: #fef2f2; color: var(--danger); }
+        .badge.warn { background: #fffbeb; color: #b45309; }
+        .badge.where { background: var(--bg); color: var(--muted); text-transform: uppercase; }
+
+        .status-checks .card-body { display: grid; gap: 10px; }
+        .check-row { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+        .check-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+        .check-fix { margin-top: 6px; font-size: 12px; }
+        .cap-head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13px; }
+        .cap-list { margin: 0 0 14px; padding-left: 20px; color: var(--muted); font-size: 12px; }
 
         .flash {
             border: 1px solid #c7d2fe;
@@ -244,6 +253,9 @@
             </a>
             <a href="{{ route('craft-builder.settings') }}" class="{{ request()->routeIs('craft-builder.settings') ? 'active' : '' }}">
                 <i class="fa-solid fa-gear"></i> Project
+            </a>
+            <a href="{{ route('craft-builder.status') }}" class="{{ request()->routeIs('craft-builder.status') ? 'active' : '' }}">
+                <i class="fa-solid fa-circle-check"></i> Status
             </a>
         </nav>
         <span class="env"><i class="fa-solid fa-house-laptop"></i> local tool · writes YAML</span>

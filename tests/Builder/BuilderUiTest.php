@@ -3,6 +3,7 @@
 use CraftPanel\Builder\Livewire\ModuleEditor;
 use CraftPanel\Builder\Livewire\Modules;
 use CraftPanel\Builder\Livewire\ProjectSettings;
+use CraftPanel\Builder\Livewire\Status;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -97,6 +98,7 @@ afterEach(function () {
         'database/seeders/CraftPermissionsSeeder.php',
         'resources/views/craft',
         'resources/views/livewire',
+        'public/vendor/craft',
         'routes/craft',
         'tests/Feature/Craft',
         'tests/Craft',
@@ -120,6 +122,38 @@ it('renders the builder dashboard', function () {
         ->assertSee('Blueprints')
         ->assertSee('Project')
         ->assertSee('Tag');
+});
+
+it('renders the diagnostics screen with the active theme and fix locations', function () {
+    @mkdir(base_path('resources/css'), 0777, true);
+    copy(
+        dirname(__DIR__, 2).'/packages/themes/resources/asil/css/craft.css',
+        base_path('resources/css/craft.css'),
+    );
+
+    $this->get(route('craft-builder.status'))
+        ->assertOk()
+        ->assertSee('Status &amp; diagnostics', false)
+        ->assertSee('Checks &amp; conflicts', false)
+        ->assertSee('active: asil')
+        ->assertSee('TERMINAL')
+        ->assertSee('php artisan storage:link', false);
+});
+
+it('refreshes diagnostics from the blueprint and published files', function () {
+    @mkdir(base_path('resources/css'), 0777, true);
+    copy(
+        dirname(__DIR__, 2).'/packages/themes/resources/asil/css/craft.css',
+        base_path('resources/css/craft.css'),
+    );
+
+    Livewire::test(Status::class)
+        ->assertSet('report.settings.stack', 'livewire')
+        ->assertSet('report.published.theme.detected', 'asil')
+        ->assertSet('report.status_available', true)
+        ->call('refresh')
+        ->assertSet('report.published.theme.detected', 'asil')
+        ->assertHasNoErrors();
 });
 
 it('serves the bundled Font Awesome assets locally', function () {

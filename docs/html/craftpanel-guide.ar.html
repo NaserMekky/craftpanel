@@ -604,9 +604,14 @@ CSV والنسخ الأعمدة والصفوف الظاهرة فقط، وتخف�
     ordering: true       # اختياري، الافتراضي true
     info: false          # اختياري، الافتراضي false
 </code></pre>
-<p>عندها يكتب <code>⁦craft:generate⁩ نسخة **محلية مرخّصة MIT من DataTables 3** داخل </code>⁦public/vendor/craft/datatables/⁩ (بدون CDN وخطوة npm وjQuery)، مع جزء Blade صغير
-يهيّئها على <code>⁦[data-craft-table]⁩. تُولَّد سلاسل اللغة لكل لغة مُهيّأة في </code>⁦lang/{locale}/craft/datatables.php⁩، وتحصل صفحات <code>⁦dir="rtl"⁩ على تخطيط RTL ومحاذاة يمين لمربع البحث. جداول Livewire تُدمّر وتُعاد تهيئتها بعد كل تحديث DOM. يبقى البحث والترشيح والترقيم في جهة السيرفر هو المرجع، لذا إعداد </code>⁦paging⁩<code>يظل</code>⁦false⁩` افتراضيًا لتجنب ترقيم ثانٍ داخل الصفحة الواحدة.</p>
-<p>ستاك <code>⁦api⁩ يتجاهل </code>⁦project.tables⁩ تمامًا، فيمكن لملف blueprint واحد أن يولّد
+<p>عندها يكتب <code>craft:generate</code> نسخة <strong>محلية مرخّصة MIT من DataTables 3</strong> داخل
+<code>public/vendor/craft/datatables/</code> (بدون CDN وخطوة npm و jQuery)، مع جزء Blade صغير
+يهيّئها على <code>[data-craft-table]</code>. تُولَّد سلاسل اللغة لكل لغة مُهيّأة في
+<code>lang/{locale}/craft/datatables.php</code>، وتحصل صفحات <code>dir="rtl"</code> على تخطيط RTL
+ومحاذاة يمين لمربع البحث. جداول Livewire تُدمّر وتُعاد تهيئتها بعد كل تحديث DOM.
+يبقى البحث والترشيح والترقيم في جهة السيرفر هو المرجع، لذا إعداد <code>paging</code> يظل
+<code>false</code> افتراضيًا لتجنب ترقيم ثانٍ داخل الصفحة الواحدة.</p>
+<p>ستاك <code>api</code> يتجاهل <code>project.tables</code> تمامًا، فيمكن لملف blueprint واحد أن يولّد
 الستاكات الثلاثة. التطبيق المولّد يملك الملفات المنسوخة ويستمر في العمل بعد إلغاء
 تثبيت CraftPanel.</p>
 <hr>
@@ -1848,6 +1853,31 @@ php artisan view:cache
 <li><strong>الاثنان معًا:</strong> تغيير الثيم أو الستاك أو إعدادات المشروع (الواجهة تكتب القيمة، والتيرمنال ينفّذ التثبيت/البناء).</li>
 <li><strong>التيرمنال فقط:</strong> تثبيت الحزم، بناء Vite، <code>craft:install --force</code>، <code>--force</code> عند التعارض، <code>--fresh</code>/<code>--drop-only</code>، الكاش، الصلاحيات في قاعدة البيانات، الترخيص، <code>storage:link</code>، وتنظيف ملفات الستاك القديم.</li>
 </ul>
+<h3 id="قبل-أي-سيناريو-تحقّق-من-حالتك-الحالية">قبل أي سيناريو: تحقّق من حالتك الحالية</h3>
+<p>أضفنا شاشة <strong>Status</strong> داخل UI Builder على <code>/craft-builder/status</code>، وهي نفس بيانات الأمر:</p>
+<pre><code class="language-bash">php artisan craft:status
+php artisan craft:status --json
+</code></pre>
+<p>تعرض الشاشة ثلاث طبقات جنبًا إلى جنب:</p>
+<ol>
+<li><strong>ما المضبوط في <code>craft.yaml</code>:</strong> الاسم، الستاك، الثيم، اللغات، محرك الجداول، وحالة PRO/tenancy.</li>
+<li><strong>ما المولَّد فعليًا:</strong> الستاك المسجّل في <code>.craft/manifest.json</code>، وقت آخر توليد، الملفات المتعقَّبة، التعارضات، الملفات الناقصة، التغييرات غير المولَّدة، والملفات اليتيمة.</li>
+<li><strong>ما المنشور فعليًا على القرص:</strong> الثيم المُكتشَف من ملفات الثيم نفسها (وليس من قيمة الـ YAML فقط)، مداخل Vite، أصول AdminLTE/DataTables، الـ provider، مسارات اللوحة، و<code>public/storage</code>.</li>
+</ol>
+<p>كل فحص في الجدول يوضّح <strong>المتوقع / الفعلي</strong>، وخطورة المشكلة، والخطوة التالية، ومكان الإصلاح: <code>UI</code> أو <code>TERMINAL</code> أو <code>BOTH</code>. مثال: إن كان <code>craft.yaml</code> يقول <code>adminlte4</code> لكن الملفات المطابقة لـ <code>asil</code> منشورة، يظهر فحص <code>theme-active</code> بالقيمة الفعلية <code>asil</code> والحل <code>craft:install --theme=adminlte4 --force</code> من التيرمنال. وإن كان محرك DataTables مفعّلًا لكن الأصول غير موجودة، يظهر الحل <code>Save &amp; generate</code> من الواجهة أو <code>craft:generate</code> من التيرمنال.</p>
+<p>في صيغة JSON تجد كل ذلك تحت <code>diagnostics</code>:</p>
+<pre><code class="language-bash">php artisan craft:status --json | grep -A 20 '"diagnostics"'
+</code></pre>
+<pre><code class="language-json">{
+  "settings": { "stack": "blade", "theme": "asil", "tables_engine": "builtin" },
+  "published": { "theme": { "expected": "asil", "detected": "asil", "matches": true } },
+  "checks": [{ "id": "theme-active", "ok": true, "where": "terminal" }],
+  "capabilities": [{ "where": "ui" }, { "where": "both" }, { "where": "terminal" }]
+}
+</code></pre>
+<blockquote>
+<p>ملاحظة: رسالة «Everything is up to date.» تعني أن <strong>الملفات المولَّدة</strong> محدثة. قد تظل هناك تحذيرات في جدول الفحوصات تحتاج install/publish من التيرمنال؛ اقرأ الجدول قبل النشر.</p>
+</blockquote>
 <h3 id="س1-أريد-تبديل-الثيم-من-asil-إلى-adminlte4-أو-العكس">س1: أريد تبديل الثيم من <code>asil</code> إلى <code>adminlte4</code> (أو العكس)</h3>
 <p><strong>المشكلة/السؤال:</strong> غيّرت <code>project.theme</code> لكن شكل اللوحة لم يتغير، أو ما زلت ترى تنسيق Tailwind بعد اختيار AdminLTE.</p>
 <p><strong>السبب:</strong> الواجهة تكتب <code>craft.yaml</code> فقط. أصول الثيم تُنسخ إلى <code>resources/views/craft/</code> و<code>public/vendor/craft/</code> عبر <code>craft:install --force</code>، ثم يحتاج Vite إلى بناء جديد.</p>
@@ -2114,6 +2144,83 @@ php artisan craft:schema --force
 </code></pre>
 <p>احتفظ بالحزم في بيئة التطوير إن كنت ستعيد التوليد، وراجع <code>composer.json</code> و<code>.craft/manifest.json</code> قبل الحذف. الواجهة لا تستطيع تعديل <code>composer.json</code>.</p>
 <p><strong>الواجهة أم التيرمنال:</strong> التيرمنال فقط.</p>
+<h3 id="مقترحات-لتطوير-الحزمة-خارطة-طريق-مقترحة-غير-مطبقة-بعد">مقترحات لتطوير الحزمة (خارطة طريق مقترحة، غير مطبقة بعد)</h3>
+<p>الهدف هو نفس الهدف الحالي: <strong>local-first</strong>، والتطبيق المولَّد يبقى بلا اعتماد وقت التشغيل. كل مكتبة أدناه تُثبَّت وتُضمَّن محليًا إن لزم الأمر، ولا تُحمَّل من CDN.</p>
+<table>
+<thead>
+<tr>
+<th>الأولوية</th>
+<th>المقترح</th>
+<th>الفائدة</th>
+<th>مكتبة محلية مقترحة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0</td>
+<td><strong>مقارنة مخطط قاعدة البيانات الفعلي بالـ Blueprint</strong> وتوليد <code>ALTER</code> آمن بدل إعادة بناء الجدول</td>
+<td>تقليل فقدان البيانات وتجنّب <code>--fresh</code></td>
+<td><code>doctrine/dbal</code> كأداة وقت تطوير داخل الحزمة</td>
+</tr>
+<tr>
+<td>P0</td>
+<td><strong>استعادة نسخة <code>.bak</code> من الواجهة</strong> مع معاينة الفرق قبل الاستعادة</td>
+<td>حل تعارضات التوليد دون التيرمنال</td>
+<td><code>diff2html</code> مضمّن محليًا لعرض الفروق</td>
+</tr>
+<tr>
+<td>P0</td>
+<td><strong>سجل تدقيق محلي لأفعال UI Builder</strong> (من غيّر ماذا ومتى) في <code>.craft/audit.log</code></td>
+<td>قابلية التتبع في الفرق</td>
+<td>لا يحتاج مكتبة؛ ملف JSONL محلي</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><strong>محرر YAML ذو إكمال تلقائي وتحقق فوري</strong> داخل الواجهة</td>
+<td>تقليل أخطاء المفاتيح</td>
+<td><code>CodeMirror 6</code> أو <code>Monaco</code> مضمّنان محليًا</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><strong>مولّد JSON Schema للمشروع</strong> (<code>craft:schema-json</code>) لإعطاء IntelliSense في IDE</td>
+<td>اكتشاف الخطأ قبل تشغيل الأوامر</td>
+<td><code>symfony/yaml</code> الحالية + مخطط JSON مولَّد</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><strong>أزرار إصلاح ذكية في شاشة Status</strong> تنفّذ <code>craft:install</code>/<code>craft:generate</code> بعد تأكيد</td>
+<td>تقليل التنقل بين الواجهة والتيرمنال</td>
+<td><code>symfony/process</code> (موجود فعليًا في <code>craft:ui</code>)</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><strong>فحص جودة للتطبيق المولَّد</strong>: Pint + PHPStan + اختبارات الدخان بضغطة زر</td>
+<td>جودة أعلى قبل النشر</td>
+<td><code>laravel/pint</code> و<code>larastan</code> كأدوات تطوير محلية</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>ثيم واجهة_builder احترافي</strong> بواجهة موحّدة مع اللوحة المولَّدة</td>
+<td>تجربة مستخدم أفضل للمطور</td>
+<td><code>Tabler</code> أو <code>AdminLTE</code> مضمّن محليًا</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>معرض موديولات/قوالب محلي</strong> (CRUD، Blog، Inventory) يُستورد كـ Blueprint</td>
+<td>تسريع البداية</td>
+<td>قوالب YAML + أيقونات SVG محلية</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>تصدير تقرير حالة PDF/طباعة</strong> من شاشة Status</td>
+<td>مشاركة الحالة مع العميل</td>
+<td><code>dompdf</code> مضمّن محليًا، أو طباعة المتصفح كما هو معمول به في التوثيق</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>كل المقترحات تحترم القاعدة: لا CDN، ولا خدمة خارجية، ولا اعتماد وقت التشغيل في التطبيق المولَّد. المكتبات المقترحة تُستخدم داخل أدوات التطوير/البناء فقط.</p>
+</blockquote>
 <hr>
 <h2 id="20-الأسئلة-الشائعة">20. الأسئلة الشائعة</h2>
 <p><strong>هل أحتاج CraftPanel بعد التوليد؟</strong>

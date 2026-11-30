@@ -115,7 +115,10 @@
             <section class="card">
                 <div class="card-head">
                     <h2>Project</h2>
-                    <a class="btn btn-sm" href="{{ route('craft-builder.settings') }}">Edit</a>
+                    <span class="actions">
+                        <a class="btn btn-sm" href="{{ route('craft-builder.status') }}">Status</a>
+                        <a class="btn btn-sm" href="{{ route('craft-builder.settings') }}">Edit</a>
+                    </span>
                 </div>
                 <div class="card-body">
                     <dl class="meta">

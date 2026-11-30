@@ -7,6 +7,7 @@ use CraftPanel\Builder\Commands\CraftUiCommand;
 use CraftPanel\Builder\Livewire\ModuleEditor;
 use CraftPanel\Builder\Livewire\Modules;
 use CraftPanel\Builder\Livewire\ProjectSettings;
+use CraftPanel\Builder\Livewire\Status;
 use CraftPanel\Fields\FieldRegistry;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -37,6 +38,7 @@ class BuilderServiceProvider extends ServiceProvider
         Livewire::component('craft-builder.modules', Modules::class);
         Livewire::component('craft-builder.module-editor', ModuleEditor::class);
         Livewire::component('craft-builder.settings', ProjectSettings::class);
+        Livewire::component('craft-builder.status', Status::class);
 
         $this->registerRoutes();
 

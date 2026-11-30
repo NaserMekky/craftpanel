@@ -210,6 +210,14 @@ runtime dependency.
   stack, per-module file/permission/relation counts, manual edits that would
   conflict, missing files, blueprint changes not yet generated, and orphaned
   files from removed modules. `--json` makes it CI-friendly.
+- **Status diagnostics** — a shared `ProjectInspector` adds expected/actual
+  checks for the active stack, the theme actually published on disk (detected
+  from file hashes, not only from `craft.yaml`), Vite inputs, panel provider and
+  routes, DataTables assets, the storage link and generated-file health. Every
+  check names the fix and whether it belongs to the **UI**, the **terminal** or
+  **both**. The same data is available in `craft:status --json` under
+  `diagnostics` and in the Builder's new `/craft-builder/status` screen, so the
+  CLI and browser never disagree.
 - **Kitchen-sink E2E** — a throwaway Laravel app is generated, migrated, seeded,
   tested, and then booted with the CraftPanel providers disabled to prove the
   Zero-Runtime promise. The runner takes a stack argument.

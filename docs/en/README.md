@@ -1168,6 +1168,40 @@ Format: **Problem/Question → Fix → Builder UI or terminal?** “UI” means 
 - **Both:** changing the theme, stack or project settings — the UI writes the value, the terminal installs/publishes/builds it.
 - **Terminal only:** package installs, Vite builds, `craft:install --force`, `--force` on generate, `--fresh`/`--drop-only`, caches, database permissions, licensing, `storage:link`, and cleanup of files left by an old stack.
 
+### Before any scenario: check your current state
+
+A **Status** screen is available in the UI Builder at `/craft-builder/status`; it is backed by the same data as:
+
+```bash
+php artisan craft:status
+php artisan craft:status --json
+```
+
+The screen shows three layers side by side:
+
+1. **Configured in `craft.yaml`:** name, stack, theme, locales, table engine and PRO/tenancy flags.
+2. **Actually generated:** the stack recorded in `.craft/manifest.json`, last generation time, tracked files, conflicts, missing files, pending blueprint changes and orphans.
+3. **Actually published on disk:** the theme detected from the published theme files (not just the YAML value), Vite inputs, AdminLTE/DataTables assets, the service provider, panel routes and `public/storage`.
+
+Every check shows **expected / actual**, severity, the next fix and where it must be done: `UI`, `TERMINAL` or `BOTH`. For example, if `craft.yaml` says `adminlte4` but files matching `asil` are published, the `theme-active` check shows actual `asil` and the fix `craft:install --theme=adminlte4 --force` in the terminal. If DataTables is enabled but its assets are missing, the fix is **Save & generate** in the UI or `craft:generate` in the terminal.
+
+In JSON, everything lives under `diagnostics`:
+
+```bash
+php artisan craft:status --json | grep -A 20 '"diagnostics"'
+```
+
+```json
+{
+  "settings": { "stack": "blade", "theme": "asil", "tables_engine": "builtin" },
+  "published": { "theme": { "expected": "asil", "detected": "asil", "matches": true } },
+  "checks": [{ "id": "theme-active", "ok": true, "where": "terminal" }],
+  "capabilities": [{ "where": "ui" }, { "where": "both" }, { "where": "terminal" }]
+}
+```
+
+> Note: “Everything is up to date.” means **generated files** are current. There may still be checks that need terminal install/publishing; read the checks table before deploying.
+
 ### Q1: I want to switch themes from `asil` to `adminlte4` (or back)
 
 **Problem/Question:** I changed `project.theme` but the panel looks unchanged, or Tailwind is still visible after choosing AdminLTE.
@@ -1597,6 +1631,25 @@ composer remove craftpanel/core craftpanel/stack-blade craftpanel/themes
 Keep the packages in development if you plan to regenerate, and review `composer.json` and `.craft/manifest.json` first. The UI cannot edit `composer.json`.
 
 **Where:** terminal only.
+
+### Suggested improvements (proposed roadmap, not implemented yet)
+
+The goal stays the same: **local-first**, with a generated app that has no runtime dependency on CraftPanel. Every library below is installed and bundled locally where needed; nothing is loaded from a CDN.
+
+| Priority | Proposal | Benefit | Suggested local library |
+|---|---|---|---|
+| P0 | **Diff the real database schema against the blueprint** and generate safe `ALTER` statements instead of rebuilding tables | Less data loss, no need for `--fresh` | `doctrine/dbal` as a development-time tool inside the package |
+| P0 | **Restore a `.bak` file from the UI** with a diff preview before restoring | Resolve generation conflicts without the terminal | `diff2html` bundled locally |
+| P0 | **Local audit log of UI Builder actions** (who changed what and when) in `.craft/audit.log` | Traceability for teams | No library needed; a local JSONL file |
+| P1 | **YAML editor with autocomplete and instant validation** in the UI | Fewer wrong keys and typos | `CodeMirror 6` or `Monaco`, bundled locally |
+| P1 | **Project JSON Schema generator** (`craft:schema-json`) for IDE IntelliSense | Catch mistakes before running commands | Existing `symfony/yaml` plus a generated JSON Schema |
+| P1 | **Smart fix buttons on the Status screen** that run `craft:install`/`craft:generate` after confirmation | Less switching between UI and terminal | `symfony/process` (already used by `craft:ui`) |
+| P1 | **Quality check for the generated app**: Pint + PHPStan + smoke tests at the click of a button | Higher quality before release | `laravel/pint` and `larastan` as local dev tools |
+| P2 | **Professional UI Builder theme** consistent with the generated panel | Better developer experience | `Tabler` or `AdminLTE`, bundled locally |
+| P2 | **Local module/template gallery** (CRUD, Blog, Inventory) importable as a blueprint | Faster starting point | YAML templates + local SVG icons |
+| P2 | **PDF/print export of the Status report** | Share state with a client | `dompdf` bundled locally, or browser printing as already used in the docs |
+
+> Every proposal respects the rule: no CDN, no external service, and no runtime dependency in the generated app. The suggested libraries are used only inside development/build tooling.
 
 ---
 

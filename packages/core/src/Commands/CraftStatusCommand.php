@@ -3,6 +3,7 @@
 namespace CraftPanel\Commands;
 
 use CraftPanel\Blueprint\BlueprintException;
+use CraftPanel\Diagnostics\ProjectInspector;
 use CraftPanel\Manifest\ManifestStore;
 use CraftPanel\Plan\FileOperation;
 use CraftPanel\Render\ProtectedRegions;
@@ -16,7 +17,7 @@ final class CraftStatusCommand extends CraftCommand
 
     protected $description = 'Show panel health: modules, last generation, manual edits and pending changes';
 
-    public function handle(StackRegistry $stacks): int
+    public function handle(StackRegistry $stacks, ProjectInspector $inspector): int
     {
         $paths = $this->craftPaths();
 
@@ -154,6 +155,8 @@ final class CraftStatusCommand extends CraftCommand
             ];
         }
 
+        $report['diagnostics'] = $inspector->inspect($config, $state, $report);
+
         if ($this->option('json')) {
             $this->line(json_encode(
                 $report,
@@ -210,14 +213,28 @@ final class CraftStatusCommand extends CraftCommand
             $stack .= ' (generated with: '.$report['generated_stack'].' — regenerate)';
         }
 
+        $diagnostics = (array) ($report['diagnostics'] ?? []);
+        $settings = (array) ($diagnostics['settings'] ?? []);
+        $published = (array) ($diagnostics['published'] ?? []);
+        $activeTheme = (array) ($published['theme'] ?? []);
+        $detectedTheme = strval($activeTheme['detected'] ?? 'unknown');
+        $themeLine = strval($report['theme']);
+
+        if ($detectedTheme !== $themeLine) {
+            $themeLine .= ' (published: '.$detectedTheme.')';
+        }
+
         $this->table(['Setting', 'Value'], [
-            ['Blueprint', $report['blueprint']],
+            ['Blueprint', strval($report['blueprint'])],
             ['Modules', (string) count($report['modules'])],
             ['Stack', $stack],
-            ['Theme', (string) $report['theme']],
-            ['Last generated', $report['generated_at'] !== '' ? $report['generated_at'] : 'never'],
+            ['Theme', $themeLine],
+            ['Table engine', strval($settings['tables_engine'] ?? 'builtin')],
+            ['Last generated', strval($report['generated_at']) !== '' ? strval($report['generated_at']) : 'never'],
             ['Tracked files', (string) $report['tracked_files']],
         ]);
+
+        $this->checks((array) ($diagnostics['checks'] ?? []));
 
         $this->table(
             ['Module', 'Files', 'Permissions', 'Relations', 'Soft deletes', 'Status'],
@@ -265,6 +282,32 @@ final class CraftStatusCommand extends CraftCommand
             $modules = array_values(array_unique(array_column($report['orphans'], 'module')));
             $this->line('  php artisan craft:rollback {'.implode('|', $modules).'}   # remove files for deleted modules');
         }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $checks
+     */
+    protected function checks(array $checks): void
+    {
+        if ($checks === []) {
+            return;
+        }
+
+        $this->newLine();
+        $this->components->info('Checks (what is actually active)');
+
+        $this->table(
+            ['Check', 'Expected / actual', 'State', 'Where', 'Fix'],
+            array_map(static fn (array $check): array => [
+                strval($check['label'] ?? ''),
+                strval($check['expected'] ?? '').' / '.strval($check['actual'] ?? ''),
+                ($check['ok'] ?? false) === true
+                    ? 'ok'
+                    : strtoupper(strval($check['severity'] ?? 'warning')),
+                strtoupper(strval($check['where'] ?? 'terminal')),
+                ($check['ok'] ?? false) === true ? '—' : strval($check['fix'] ?? ''),
+            ], $checks),
+        );
     }
 
     /**

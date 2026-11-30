@@ -234,6 +234,7 @@ it('reports a clean panel status', function () {
 
     $this->artisan('craft:status')
         ->expectsOutputToContain('Everything is up to date.')
+        ->expectsOutputToContain('Checks (what is actually active)')
         ->assertExitCode(0);
 });
 
@@ -287,6 +288,62 @@ it('reports status as json', function () {
         ->and($json['orphans'])->toBe([])
         ->and($json['modules'])->toHaveCount(2)
         ->and(array_column($json['modules'], 'status'))->each->toBe('clean');
+});
+
+it('exposes diagnostics and checks in status json', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    Artisan::call('craft:status', ['--json' => true]);
+    $json = json_decode(Artisan::output(), true);
+
+    expect($json)->toHaveKey('diagnostics')
+        ->and($json['diagnostics']['settings']['stack'])->toBe('livewire')
+        ->and($json['diagnostics']['settings']['tables_engine'])->toBe('builtin')
+        ->and($json['diagnostics']['installed_stacks'])->toContain('livewire')
+        ->and($json['diagnostics']['checks'])->not->toBeEmpty();
+
+    $ids = array_column($json['diagnostics']['checks'], 'id');
+
+    expect($ids)->toContain(
+        'stack-installed',
+        'theme-active',
+        'panel-provider',
+        'blueprint-conflicts',
+        'blueprint-missing',
+        'blueprint-pending',
+        'blueprint-orphans',
+    );
+
+    foreach ($json['diagnostics']['checks'] as $check) {
+        expect($check)->toHaveKeys(['id', 'label', 'expected', 'actual', 'ok', 'severity', 'fix', 'where']);
+    }
+});
+
+it('detects a published theme that differs from craft.yaml', function () {
+    $this->artisan('craft:generate')->assertExitCode(0);
+
+    @mkdir(base_path('resources/css'), 0777, true);
+    copy(
+        dirname(__DIR__, 2).'/packages/themes/resources/asil/css/craft.css',
+        base_path('resources/css/craft.css'),
+    );
+
+    $this->writeProjectConfig(base_path(), ['name' => 'Command App', 'theme' => 'adminlte4']);
+
+    Artisan::call('craft:status', ['--json' => true]);
+    $json = json_decode(Artisan::output(), true);
+    $theme = $json['diagnostics']['published']['theme'];
+
+    expect($theme['detected'])->toBe('asil')
+        ->and($theme['matches'])->toBeFalse()
+        ->and($theme['evidence'])->toContain('css matches bundled asil');
+
+    $check = collect($json['diagnostics']['checks'])->firstWhere('id', 'theme-active');
+
+    expect($check['ok'])->toBeFalse()
+        ->and($check['actual'])->toBe('asil')
+        ->and($check['fix'])->toContain('--theme=adminlte4 --force')
+        ->and($check['where'])->toBe('terminal');
 });
 
 it('previews the plan via craft:diff', function () {
