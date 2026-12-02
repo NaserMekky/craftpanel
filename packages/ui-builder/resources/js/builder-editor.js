@@ -210,11 +210,17 @@
 
         var tile = event.target.closest ? event.target.closest('[data-icon-tile]') : null;
 
-        if (tile && ICON_TARGET && window.Livewire) {
-            window.Livewire.dispatch('craft-icon-chosen', {
-                field: ICON_TARGET,
-                icon: tile.getAttribute('data-icon-class') || ''
-            });
+        if (tile && ICON_TARGET) {
+            var field = ICON_TARGET;
+            var icon = tile.getAttribute('data-icon-class') || '';
+            var root = tile.closest('[wire\\:id]');
+
+            if (root && window.Livewire && window.Livewire.find) {
+                window.Livewire.find(root.getAttribute('wire:id')).call('chooseIcon', field, icon);
+            } else if (window.Livewire && window.Livewire.dispatch) {
+                window.Livewire.dispatch('craft-icon-chosen', { field: field, icon: icon });
+            }
+
             closeIconPicker();
         }
     }

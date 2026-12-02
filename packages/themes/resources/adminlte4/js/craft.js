@@ -3,13 +3,13 @@
     Published into your app as resources/js/craft.js — it is yours now.
 
     Dependency-free progressive enhancement:
-    - opens/closes the mobile sidebar through AdminLTE's body.sidebar-open
-      class (works without AdminLTE's own JS, so the panel stays light),
+    - toggles the sidebar on mobile through body.sidebar-open and on desktop
+      through body.sidebar-collapse (works without AdminLTE's own JS),
     - dismisses flash messages and removes them from the DOM after 4s,
     - exposes a tiny `craft:*` event surface for app-specific scripts.
 
-    The panel is fully usable if this file is removed; only the mobile
-    sidebar toggle and flash auto-dismiss are lost.
+    The panel is fully usable if this file is removed; only the sidebar
+    toggle and flash auto-dismiss are lost.
 */
 (() => {
     'use strict';
@@ -17,16 +17,40 @@
     const toggles = document.querySelectorAll('[data-craft-sidebar-toggle]');
     const backdrop = document.querySelector('[data-craft-sidebar-backdrop]');
 
-    const isOpen = () => document.body.classList.contains('sidebar-open');
+    const breakpoints = { sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1400 };
 
-    const setSidebarOpen = (open) => {
-        document.body.classList.toggle('sidebar-open', open);
+    const sidebarBreakpoint = () => {
+        const match = document.body.className.match(/sidebar-expand-(sm|md|lg|xl|xxl)/);
+
+        return match ? breakpoints[match[1]] : 992;
+    };
+
+    const isMobile = () => window.innerWidth < sidebarBreakpoint();
+
+    const isOpen = () => isMobile()
+        ? document.body.classList.contains('sidebar-open')
+        : !document.body.classList.contains('sidebar-collapse');
+
+    const syncAria = () => {
+        const open = isOpen();
 
         toggles.forEach((toggle) => {
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
 
         document.documentElement.classList.toggle('craft-sidebar-is-open', open);
+    };
+
+    const setSidebarOpen = (open) => {
+        if (isMobile()) {
+            document.body.classList.toggle('sidebar-open', open);
+            document.body.classList.remove('sidebar-collapse');
+        } else {
+            document.body.classList.toggle('sidebar-collapse', !open);
+            document.body.classList.remove('sidebar-open');
+        }
+
+        syncAria();
     };
 
     toggles.forEach((toggle) => {
@@ -36,18 +60,28 @@
     backdrop?.addEventListener('click', () => setSidebarOpen(false));
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && document.body.classList.contains('sidebar-open')) {
             setSidebarOpen(false);
         }
     });
 
     // A same-document navigation (Livewire, bfcache) must not leave the
     // mobile drawer open on top of the next page.
-    window.addEventListener('pageshow', () => setSidebarOpen(false));
+    window.addEventListener('pageshow', () => {
+        document.body.classList.remove('sidebar-open');
+        syncAria();
+    });
+
+    window.addEventListener('resize', syncAria);
+    syncAria();
 
     // Tapping a module link on a phone should close the drawer.
     document.querySelectorAll('[data-craft-sidebar] a[href]').forEach((link) => {
-        link.addEventListener('click', () => setSidebarOpen(false));
+        link.addEventListener('click', () => {
+            if (isMobile()) {
+                setSidebarOpen(false);
+            }
+        });
     });
 
     // Parent/child navigation: the first render comes from Blade (so the

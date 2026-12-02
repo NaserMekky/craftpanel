@@ -35,7 +35,7 @@
         @includeIf('craft.partials.livewire-styles')
     </head>
 
-    <body class="craft-app layout-fixed sidebar-expand-lg bg-body-tertiary">
+    <body class="craft-app layout-fixed sidebar-expand-lg sidebar-mini bg-body-tertiary">
         <div class="app-wrapper craft-shell">
             {{-- Mobile overlay (AdminLTE toggles it via body.sidebar-open) --}}
             <div

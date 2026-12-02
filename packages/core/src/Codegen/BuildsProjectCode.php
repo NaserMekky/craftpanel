@@ -211,7 +211,17 @@ trait BuildsProjectCode
 
             $first = $children[0];
             $parentKey = strtolower(strval($parent));
-            $parentIcon = strval($first['parentIcon']);
+            $parentIcon = '';
+
+            foreach ($children as $child) {
+                $candidate = strval($child['parentIcon'] ?? '');
+
+                if ($candidate !== '') {
+                    $parentIcon = $candidate;
+                    break;
+                }
+            }
+
             $routeIs = 'request()->routeIs('.implode(', ', array_map(
                 static fn (string $pattern): string => var_export($pattern, true),
                 $patterns,
