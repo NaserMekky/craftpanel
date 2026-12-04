@@ -12,7 +12,23 @@ final class StubRenderer
     public function render(string $stubPath, array $data): string
     {
         if (! is_file($stubPath)) {
-            throw new \RuntimeException("Stub [{$stubPath}] does not exist.");
+            // Defensive fallback: some callers may prepend a stack stub
+            // directory to an already-absolute stub path.
+            $resolved = null;
+
+            if (preg_match('#(//.+)$#', $stubPath, $matches) === 1) {
+                $candidate = substr($matches[1], 1); // drop one slash -> absolute path
+
+                if (is_file($candidate)) {
+                    $resolved = $candidate;
+                }
+            }
+
+            if ($resolved !== null) {
+                $stubPath = $resolved;
+            } else {
+                throw new \RuntimeException("Stub [{$stubPath}] does not exist.");
+            }
         }
 
         $content = (string) file_get_contents($stubPath);

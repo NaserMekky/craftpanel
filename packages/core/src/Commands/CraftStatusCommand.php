@@ -81,8 +81,12 @@ final class CraftStatusCommand extends CraftCommand
             $target = base_path($operation->path);
             $module = $operation->module;
 
+            $stub = str_starts_with($operation->stub, '/') || is_file($operation->stub)
+                ? $operation->stub
+                : $stack->stubPath().DIRECTORY_SEPARATOR.$operation->stub;
+
             $rendered = $renderer->render(
-                $stack->stubPath().DIRECTORY_SEPARATOR.$operation->stub,
+                $stub,
                 $operation->data,
             );
 

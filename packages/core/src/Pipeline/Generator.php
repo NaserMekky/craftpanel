@@ -185,7 +185,7 @@ final class Generator
         foreach ($operations as $operation) {
             $target = $basePath.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $operation->path);
 
-            $stub = $this->isAbsoluteStub($operation->stub)
+            $stub = $this->isAbsoluteStub($operation->stub) || is_file($operation->stub)
                 ? $operation->stub
                 : $stack->stubPath().DIRECTORY_SEPARATOR.$operation->stub;
 
