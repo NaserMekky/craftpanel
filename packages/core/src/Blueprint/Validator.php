@@ -191,19 +191,18 @@ final class Validator
         }
 
         foreach (['icon', 'parent_icon'] as $key) {
-            $icon = strval($navigation[$key] ?? '');
+            $icon = trim(strval($navigation[$key] ?? ''));
 
-            if ($icon !== '' && ! Icons::has($icon)) {
+            if ($icon !== '' && ! Icons::has($icon) && ! Icons::isFaClass($icon)) {
                 $errors[] = new ValidationError(
                     $file,
                     LineFinder::find($file, "{$key}:"),
-                    "navigation {$key} [{$icon}] in module [{$module->module}] is unknown; use: ".implode(', ', Icons::names()).'.',
+                    "navigation {$key} [{$icon}] in module [{$module->module}] must be a known icon key or a Font Awesome class like [fa-solid fa-house].",
                 );
             }
         }
 
-        // The builder's local Font Awesome picker stores a class here for its
-        // own chrome only. Generated panels still use the SVG icon registry.
+        // Font Awesome class picked by the builder (also accepted in icon/parent_icon).
         foreach (['fa_icon', 'parent_fa_icon'] as $key) {
             $class = trim(strval($navigation[$key] ?? ''));
 

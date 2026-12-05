@@ -16,6 +16,16 @@
                                         </button>
                                     @endcan
                                 @else
+                                    @can('view', ${{ variable }})
+                                        <a
+                                            href="{{ route('craft.{{ pluralSnake }}.show', ${{ variable }}) }}"
+                                            class="craft-icon-btn craft-icon-btn-sm"
+                                            aria-label="{{ __('craft/global.view') }}"
+                                            title="{{ __('craft/global.view') }}"
+                                        >
+                                            {{ viewIcon }}
+                                        </a>
+                                    @endcan
                                     @can('update', ${{ variable }})
                                         <a
                                             href="{{ route('craft.{{ pluralSnake }}.edit', ${{ variable }}) }}"

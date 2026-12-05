@@ -1,0 +1,46 @@
+<div>
+    <div class="craft-page-header mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <p class="craft-page-eyebrow text-sm font-medium text-gray-500">{{ __('craft/{{ pluralSnake }}.title') }}</p>
+            <h1 class="craft-page-title text-2xl font-bold text-gray-900">
+                {{ __('craft/{{ pluralSnake }}.title_singular') }} #{{ ${{ variable }}->id }}
+            </h1>
+        </div>
+
+        <div class="craft-page-actions flex flex-wrap items-center gap-2">
+            <a
+                href="{{ route('craft.{{ pluralSnake }}.index') }}"
+                class="craft-link craft-link-muted text-sm font-medium text-gray-500 transition hover:text-gray-700"
+            >
+                ← {{ __('craft/global.cancel') }}
+            </a>
+
+            @can('update', ${{ variable }})
+                <a
+                    href="{{ route('craft.{{ pluralSnake }}.edit', ${{ variable }}) }}"
+                    class="craft-btn craft-btn-primary rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+                >
+                    {{ __('craft/global.edit') }}
+                </a>
+            @endcan
+
+            @can('delete', ${{ variable }})
+                <button
+                    type="button"
+                    wire:click="delete"
+                    wire:confirm="{{ __('craft/global.confirm_delete') }}"
+                    class="craft-btn craft-btn-danger rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                >
+                    {{ __('craft/global.delete') }}
+                </button>
+            @endcan
+        </div>
+    </div>
+
+    <div class="craft-card craft-detail-card rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+        <dl>
+{{ showFields }}
+        </dl>
+    </div>
+{{ relatedPanels }}
+</div>

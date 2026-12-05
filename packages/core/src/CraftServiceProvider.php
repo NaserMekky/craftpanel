@@ -20,6 +20,7 @@ use CraftPanel\Fields\FieldRegistry;
 use CraftPanel\Manifest\ManifestStore;
 use CraftPanel\Support\StackRegistry;
 use CraftPanel\Tables\DataTableExtension;
+use CraftPanel\Tables\FontAwesomeExtension;
 use Illuminate\Support\ServiceProvider;
 
 class CraftServiceProvider extends ServiceProvider
@@ -31,12 +32,13 @@ class CraftServiceProvider extends ServiceProvider
         $this->app->singleton(FieldRegistry::class);
         $this->app->singleton(StackRegistry::class);
         $this->app->singleton(DataTableExtension::class);
+        $this->app->singleton(FontAwesomeExtension::class);
         $this->app->singleton(ProjectInspector::class);
         $this->app->singleton(AuditLog::class);
         $this->app->singleton(ManifestStore::class, static fn ($app): ManifestStore => new ManifestStore(
             base_path(strval($app['config']->get('craft.paths.manifest', '.craft/manifest.json'))),
         ));
-        $this->app->tag([DataTableExtension::class], 'craftpanel.extensions');
+        $this->app->tag([DataTableExtension::class, FontAwesomeExtension::class], 'craftpanel.extensions');
     }
 
     public function boot(): void
@@ -63,6 +65,10 @@ class CraftServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../config/craft.php' => $this->app->configPath('craft.php'),
             ], 'craft-config');
+
+            $this->publishes([
+                __DIR__.'/../resources/fontawesome' => public_path('vendor/craft/fontawesome'),
+            ], 'craft-fontawesome');
         }
     }
 }

@@ -169,11 +169,11 @@ trait BuildsProjectCode
             $item = [
                 'pluralSnake' => $pluralSnake,
                 'label' => "{{ __('craft/{$pluralSnake}.title') }}",
-                'icon' => Icons::has($icon) ? $icon : 'folder',
+                'icon' => ($icon !== '' && (Icons::has($icon) || Icons::isFaClass($icon))) ? $icon : 'folder',
                 'extraClass' => '',
                 'order' => $order,
                 'parent' => $parent,
-                'parentIcon' => strval($navigation['parent_icon'] ?? ''),
+                'parentIcon' => trim(strval($navigation['parent_icon'] ?? '')),
             ];
 
             if ($parent === '') {
@@ -214,9 +214,9 @@ trait BuildsProjectCode
             $parentIcon = '';
 
             foreach ($children as $child) {
-                $candidate = strval($child['parentIcon'] ?? '');
+                $candidate = trim(strval($child['parentIcon'] ?? ''));
 
-                if ($candidate !== '') {
+                if ($candidate !== '' && (Icons::has($candidate) || Icons::isFaClass($candidate))) {
                     $parentIcon = $candidate;
                     break;
                 }
@@ -235,7 +235,7 @@ trait BuildsProjectCode
                 'label' => isset($moduleKeys[$parentKey])
                     ? "{{ __('craft/{$moduleKeys[$parentKey]}.title') }}"
                     : '{{ '.var_export(strval($parent), true).' }}',
-                'parentIcon' => Icons::svg(Icons::has($parentIcon) ? $parentIcon : 'folder'),
+                'parentIcon' => Icons::svg(($parentIcon !== '' && (Icons::has($parentIcon) || Icons::isFaClass($parentIcon))) ? $parentIcon : 'folder'),
                 'expanded' => '{{ '.$routeIs." ? 'true' : 'false' }}",
                 'groupClass' => '{{ '.$routeIs." ? 'craft-nav-group-open' : '' }}",
                 'links' => implode("\n", array_map(

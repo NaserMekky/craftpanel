@@ -83,26 +83,26 @@ it('renders the local picker without any CDN asset', function () {
         ->assertSee('data-icon-modal', false);
 });
 
-it('stores the chosen Font Awesome class and keeps a generated-panel SVG twin', function () {
+it('stores the chosen Font Awesome class for both builder and generated panel', function () {
     Livewire::test(ModuleEditor::class, ['name' => 'project'])
         ->call('chooseIcon', 'icon', 'fa-solid fa-house')
         ->assertSet('module.navigation.fa_icon', 'fa-solid fa-house')
-        ->assertSet('module.navigation.icon', 'home')
+        ->assertSet('module.navigation.icon', 'fa-solid fa-house')
         ->call('save')
         ->assertSet('blueprintErrors', []);
 
     $raw = Yaml::parseFile(base_path('craft/modules/project.yaml'));
 
     expect($raw['navigation']['fa_icon'])->toBe('fa-solid fa-house')
-        ->and($raw['navigation']['icon'])->toBe('home');
+        ->and($raw['navigation']['icon'])->toBe('fa-solid fa-house');
 });
 
-it('keeps builder-only glyphs out of the generated icon key', function () {
+it('stores any selected Font Awesome glyph in the navigation icon key', function () {
     Livewire::test(ModuleEditor::class, ['name' => 'project'])
         ->set('module.navigation.parent_icon', 'briefcase')
         ->call('chooseIcon', 'parent_icon', 'fa-solid fa-horse')
         ->assertSet('module.navigation.parent_fa_icon', 'fa-solid fa-horse')
-        ->assertSet('module.navigation.parent_icon', 'briefcase')
+        ->assertSet('module.navigation.parent_icon', 'fa-solid fa-horse')
         ->call('clearIcon', 'parent_icon')
         ->assertSet('module.navigation.parent_fa_icon', null)
         ->assertSet('module.navigation.parent_icon', null);

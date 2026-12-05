@@ -223,7 +223,8 @@ it('renders grouped icon navigation on the Blade stack', function () {
         ->toContain('craft-nav-link-child')
         ->toContain("aria-expanded=\"{{ request()->routeIs('craft.clients.*') ? 'true' : 'false' }}\"")
         ->not->toContain('craft-nav-group-links mt-1 flex flex-col')
-        ->toContain('<svg class="craft-icon');
+        ->toContain('<i class="fa-solid')
+        ->toContain('craft-icon');
 });
 
 it('generates dependency-free table tools and icon-only row actions', function () {

@@ -76,9 +76,21 @@
             document.addEventListener('DOMContentLoaded', boot);
             // Livewire replaces the table body after each update, so release
             // the old instance before the morph and bind a fresh one after it.
+            // v2 events kept for compatibility; v3 hooks used when available.
             document.addEventListener('livewire:update', destroy);
             document.addEventListener('livewire:updated', boot);
             document.addEventListener('turbo:load', boot);
+            document.addEventListener('livewire:navigated', boot);
+
+            document.addEventListener('livewire:init', () => {
+                if (window.Livewire && typeof window.Livewire.hook === 'function') {
+                    window.Livewire.hook('morph.updating', destroy);
+                    window.Livewire.hook('morphed', boot);
+                    window.Livewire.hook('commit', ({ succeed }) => {
+                        succeed(() => boot());
+                    });
+                }
+            });
 
             if (document.readyState !== 'loading') {
                 boot();

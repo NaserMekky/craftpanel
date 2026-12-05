@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\{{ pluralStudly }}\Form;
+use App\Livewire\{{ pluralStudly }}\Show;
 use App\Livewire\{{ pluralStudly }}\Table;
 use App\Models\{{ module }};
 {{ imports }}use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -58,6 +59,14 @@ it('deletes a {{ variable }}', function () {
     expect({{ module }}::find(${{ variable }}->id))->toBeNull();
 });
 {{ restoreTest }}{{ quickCreateTest }}
+it('shows a {{ variable }}', function () {
+    ${{ variable }} = {{ module }}::factory()->create();
+
+    Livewire::actingAs(CraftTestSupport::user('{{ permission }}.view'))
+        ->test(Show::class, ['{{ variable }}' => ${{ variable }}])
+        ->assertOk();
+});
+
 it('blocks guests from the panel', function () {
     {{ module }}::factory()->create();
 

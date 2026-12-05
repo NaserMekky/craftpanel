@@ -448,8 +448,8 @@ it('renders read-only panels for reverse relations on the form', function () {
 
     expect($view)
         ->toContain('$relatedItems = $project->tasks')
-        ->toContain("route('craft.tasks.index', \$item)")
-        ->toContain("route('craft.comments.index', \$item)")
+        ->toContain("route('craft.tasks.show', \$item)")
+        ->toContain("route('craft.comments.show', \$item)")
         ->toContain("__('craft/global.no_results')");
 });
 
@@ -501,7 +501,8 @@ it('bakes navigation links for every module', function () {
         ->toContain("request()->routeIs('craft.projects.*', 'craft.tasks.*', 'craft.tags.*')")
         ->toContain("aria-expanded=\"{{ request()->routeIs('craft.clients.*') ? 'true' : 'false' }}\"")
         ->not->toContain('craft-nav-group-links mt-1 flex flex-col')
-        ->toContain('<svg class="craft-icon');
+        ->toContain('<i class="fa-solid')
+        ->toContain('craft-icon');
 });
 
 it('generates dependency-free table tools and icon-only row actions', function () {

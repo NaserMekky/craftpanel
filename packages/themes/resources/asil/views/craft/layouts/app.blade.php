@@ -22,6 +22,7 @@
         <title>@hasSection('title')@yield('title') — @endif{{ config('app.name', 'Craft Panel') }}</title>
 
         @vite(['resources/css/craft.css', 'resources/js/craft.js'])
+        <link rel="stylesheet" href="{{ asset('vendor/craft/fontawesome/css/all.min.css') }}">
 
         @includeIf('craft.partials.livewire-styles')
     </head>

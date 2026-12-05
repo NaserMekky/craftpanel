@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\{{ pluralStudly }}\Form;
+use App\Livewire\{{ pluralStudly }}\Show;
 use App\Livewire\{{ pluralStudly }}\Table;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,9 @@ Route::middleware(['auth', 'permission:{{ permission }}.view'])
         Route::get('/create', Form::class)
             ->name('create')
             ->middleware('permission:{{ permission }}.create');
+
+        Route::get('/{{ routeParam }}', Show::class)
+            ->name('show');
 
         Route::get('/{{ routeParam }}/edit', Form::class)
             ->name('edit')

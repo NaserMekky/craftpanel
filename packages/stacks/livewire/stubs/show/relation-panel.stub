@@ -16,7 +16,7 @@
                 <ul class="craft-related-list divide-y divide-gray-100">
                     @foreach ($relatedItems as $item)
                         <li class="py-2 text-sm">
-                            <a href="{{ route('craft.{{ relatedPlural }}.index', $item) }}" class="craft-link text-indigo-600 hover:underline">
+                            <a href="{{ route('craft.{{ relatedPlural }}.show', $item) }}" class="craft-link text-indigo-600 hover:underline">
                                 {{ $item->{{ display }} ?? '#'.$item->id }}
                             </a>
                         </li>

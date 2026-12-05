@@ -101,6 +101,20 @@ final class ModuleFileSet
                 classification: FileOperation::HYBRID,
                 module: $module,
             ),
+            new FileOperation(
+                path: 'app/Livewire/'.$this->pluralStudly().'/Show.php',
+                stub: 'show-component.stub',
+                data: $this->showComponentData(),
+                classification: FileOperation::HYBRID,
+                module: $module,
+            ),
+            new FileOperation(
+                path: 'resources/views/livewire/'.$this->pluralSnake().'/show.blade.php',
+                stub: 'show-view.stub',
+                data: $this->showViewData(),
+                classification: FileOperation::HYBRID,
+                module: $module,
+            ),
             ...($this->quickCreateRelations() === [] ? [] : [new FileOperation(
                 path: 'resources/views/livewire/'.$this->pluralSnake().'/quick-create.blade.php',
                 stub: 'quick-create-view.stub',
@@ -1086,6 +1100,126 @@ final class ModuleFileSet
     /**
      * @return array<string, string|bool>
      */
+    /**
+     * @return array<string, string>
+     */
+    protected function showComponentData(): array
+    {
+        $showEagerNames = $this->showEagerLoadNames();
+        $showEagerList = implode(', ', array_map(static fn (string $name): string => var_export($name, true), $showEagerNames));
+
+        return [
+            'module' => $this->module->module,
+            'variable' => $this->module->variable,
+            'pluralStudly' => $this->pluralStudly(),
+            'pluralSnake' => $this->pluralSnake(),
+            'loadLine' => $showEagerNames === []
+                ? ''
+                : "\n        \$this->".$this->module->variable."->load([".$showEagerList."]);\n",
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function showViewData(): array
+    {
+        $rows = [];
+
+        foreach ($this->module->fields as $field) {
+            if ($field->migrationLine === null) {
+                continue;
+            }
+
+            $rows[] = $this->renderer->renderSub($this->stubPath.'/show/field.stub', [
+                'label' => $this->langKey($field->definition->name),
+                'value' => $this->showValue($field),
+            ]);
+        }
+
+        foreach ($this->module->belongsTo as $belongsTo) {
+            $related = Str::studly($belongsTo['relation']->related ?? '');
+
+            $rows[] = $this->renderer->renderSub($this->stubPath.'/show/field.stub', [
+                'label' => $this->langKey($belongsTo['column']),
+                'value' => '{{ $'.$this->module->variable.'->'.Str::camel(Str::singular($related)).'?->'.$belongsTo['display'].' }}',
+            ]);
+        }
+
+        foreach ($this->module->belongsToMany as $belongsToMany) {
+            $relation = $belongsToMany['relation'];
+            $related = Str::studly($relation->related ?? '');
+
+            $field = $relation->field ?? Str::camel(Str::pluralStudly($related));
+
+            $rows[] = $this->renderer->renderSub($this->stubPath.'/show/field.stub', [
+                'label' => $this->langKey($field),
+                'value' => '{{ $'.$this->module->variable.'->'.$field.'->pluck('.var_export($relation->display ?? 'name', true).')->implode(\', \') }}',
+            ]);
+        }
+
+        $panels = [];
+
+        foreach ($this->reverseRelations() as $panel) {
+            $panels[] = $this->renderer->renderSub($this->stubPath.'/show/relation-panel.stub', [
+                'variable' => $this->module->variable,
+                'name' => $panel['name'],
+                'display' => $panel['display'],
+                'relatedPlural' => $panel['pluralSnake'],
+            ]);
+        }
+
+        return [
+            'module' => $this->module->module,
+            'variable' => $this->module->variable,
+            'pluralSnake' => $this->pluralSnake(),
+            'showFields' => implode("\n", $rows),
+            'relatedPanels' => implode("\n", $panels),
+        ];
+    }
+
+    protected function showValue(ResolvedField $field): string
+    {
+        $model = '$'.$this->module->variable;
+        $name = $field->definition->name;
+
+        if ($field->type->isMedia()) {
+            $image = $field->definition->type === 'image' ? 'true' : 'false';
+            $conversions = $this->conversionsViewArgument($field);
+
+            if ($field->definition->multiple) {
+                return '@foreach (('.$model.'->'.$name." ?? []) as \$path)\n                @include('craft.partials.media', ['path' => \$path, 'image' => ".$image.$conversions."])\n            @endforeach";
+            }
+
+            return "@include('craft.partials.media', ['path' => ".$model.'->'.$name.", 'image' => ".$image.$conversions.'])';
+        }
+
+        if ($field->translatable) {
+            $translation = $model.'->getTranslation('.var_export($name, true).')';
+
+            if (in_array($field->definition->type, ['text', 'rich-editor', 'markdown'], true)) {
+                return '{!! nl2br(e('.$translation.' ?? \'\')) !!}';
+            }
+
+            return '{{ '.$translation.' }}';
+        }
+
+        if (in_array($field->definition->type, ['text', 'rich-editor', 'markdown'], true)) {
+            return '{!! nl2br(e('.$model.'->'.$name.' ?? \'\')) !!}';
+        }
+
+        $expression = match ($field->definition->type) {
+            'boolean' => $model.'->'.$name.' ? \'✓\' : \'✗\'',
+            'date' => $model.'->'.$name.'?->format(\'Y-m-d\')',
+            'datetime' => $model.'->'.$name.'?->format(\'Y-m-d H:i\')',
+            'currency', 'decimal' => 'number_format((float) ('.$model.'->'.$name.' ?? 0), 2)',
+            'enum' => $model.'->'.$name.'?->value',
+            default => $model.'->'.$name,
+        };
+
+        return '{{ '.$expression.' }}';
+    }
+
     protected function testData(): array
     {
         $module = $this->module;

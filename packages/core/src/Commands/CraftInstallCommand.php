@@ -69,6 +69,7 @@ final class CraftInstallCommand extends CraftCommand
             }
 
             $this->call('vendor:publish', $publish);
+            $this->call('vendor:publish', ['--tag' => 'craft-fontawesome', '--force' => (bool) $this->option('force')]);
 
             if (! is_file(resource_path('views/craft/layouts/app.blade.php'))) {
                 $this->components->warn(

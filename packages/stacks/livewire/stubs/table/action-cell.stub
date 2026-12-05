@@ -1,5 +1,15 @@
                         <td class="craft-td craft-td-actions whitespace-nowrap px-4 py-3 text-end">
                             <div class="craft-row-actions inline-flex items-center gap-1">
+                                @can('view', ${{ variable }})
+                                    <a
+                                        href="{{ route('craft.{{ pluralSnake }}.show', ${{ variable }}) }}"
+                                        class="craft-icon-btn craft-icon-btn-sm"
+                                        aria-label="{{ __('craft/global.view') }}"
+                                        title="{{ __('craft/global.view') }}"
+                                    >
+                                        {{ viewIcon }}
+                                    </a>
+                                @endcan
                                 @can('update', ${{ variable }})
                                     <a
                                         href="{{ route('craft.{{ pluralSnake }}.edit', ${{ variable }}) }}"

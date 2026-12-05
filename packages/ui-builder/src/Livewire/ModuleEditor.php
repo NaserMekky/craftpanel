@@ -70,9 +70,8 @@ class ModuleEditor extends Component
 
     /**
      * Called by the local Font Awesome picker with a class such as
-     * `fa-solid fa-horse`. The builder can display any bundled glyph; when the
-     * glyph also has an inline SVG twin, we keep that twin in the blueprint so
-     * the generated panel stays dependency-free.
+     * `fa-solid fa-horse`. The icon is stored as a Font Awesome class so the
+     * builder and the generated panel use the same local icon set.
      */
     #[On('craft-icon-chosen')]
     public function chooseIcon(string $field, string $icon): void
@@ -89,15 +88,8 @@ class ModuleEditor extends Component
 
         $faKey = $field === 'icon' ? 'fa_icon' : 'parent_fa_icon';
         $this->module['navigation'][$faKey] = $class;
-
-        $core = BuilderIcons::coreFor($class);
-
-        if ($core !== null) {
-            $this->module['navigation'][$field] = $core;
-            $this->flash = 'Icon selected — the generated panel uses its bundled SVG twin.';
-        } else {
-            $this->flash = 'Icon selected for the builder only — the generated panel keeps its SVG icon.';
-        }
+        $this->module['navigation'][$field] = $class;
+        $this->flash = 'تم اختيار الأيقونة (Font Awesome).';
     }
 
     public function clearIcon(string $field): void

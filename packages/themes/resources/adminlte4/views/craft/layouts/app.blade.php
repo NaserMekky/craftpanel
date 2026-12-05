@@ -29,6 +29,7 @@
 
         {{-- AdminLTE 4 (Bootstrap 5 + AdminLTE), published with the theme. --}}
         <link rel="stylesheet" href="{{ asset('vendor/craft/adminlte4/css/'.$adminlte) }}">
+        <link rel="stylesheet" href="{{ asset('vendor/craft/fontawesome/css/all.min.css') }}">
 
         @vite(['resources/css/craft.css', 'resources/js/craft.js'])
 
