@@ -774,7 +774,11 @@ final class ModuleFileSet
         }
 
         if ($field->definition->default !== null) {
-            return var_export(strval($field->definition->default), true);
+            return match ($field->definition->type) {
+                'integer', 'biginteger', 'smallinteger', 'tinyinteger', 'unsignedinteger', 'unsignedbiginteger', 'unsignedsmallinteger', 'unsignedtinyinteger' => var_export((int) $field->definition->default, true),
+                'decimal', 'float', 'double' => var_export((float) $field->definition->default, true),
+                default => var_export(strval($field->definition->default), true),
+            };
         }
 
         if (! $field->nullable && in_array($field->definition->type, ['enum', 'select'], true)) {
