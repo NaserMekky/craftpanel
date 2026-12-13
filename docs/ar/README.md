@@ -1,6 +1,6 @@
 # دليل CraftPanel الشامل
 
-> **الإصدار:** `0.1.0-alpha.1` — نسخة ألفا محلية.
+> **الإصدار:** `0.1.0` (alpha) — نسخة محلية؛ رقم الحزم في Composer هو `0.1.0`.
 > **الترخيص:** النواة والستاكات والثيمات وUI Builder بترخيص MIT، وحزمة `craftpanel/pro` تجارية.
 > **الفكرة:** تصف الموديولات في YAML، فيولّد CraftPanel لوحة إدارة Laravel كاملة — بكود عادي تملكه أنت، وبدون أي اعتماد على CraftPanel بعد التوليد.
 
@@ -115,31 +115,87 @@ e2e/               # سيناريو التوليد والاختبار الكام
 
 ### 4.1 من الريبو الحالي (نسخة ألفا)
 
-الحزم **لم تُنشر على Packagist بعد**. ثبّتها من نسخة محلية من الريبو عبر Composer path repositories:
+الحزم **لم تُنشر على Packagist بعد**، والإصدار المحلي الحالي هو `0.1.0`.
+ثبّتها من نسخة محلية من الريبو عبر Composer path repositories، مع تثبيت
+الإصدارات حتى لا يعتمد الأمر على اسم فرع Git.
+
+**أ) أضف مستودعَي المسار إلى `composer.json` في تطبيقك:**
+
+```json
+"repositories": [
+    {
+        "type": "path",
+        "url": "/path/to/craftpanel/packages/*",
+        "options": {
+            "symlink": true,
+            "versions": {
+                "craftpanel/core": "0.1.0",
+                "craftpanel/themes": "0.1.0",
+                "craftpanel/ui-builder": "0.1.0",
+                "craftpanel/pro": "0.1.0"
+            }
+        }
+    },
+    {
+        "type": "path",
+        "url": "/path/to/craftpanel/packages/stacks/*",
+        "options": {
+            "symlink": true,
+            "versions": {
+                "craftpanel/stack-livewire": "0.1.0",
+                "craftpanel/stack-blade": "0.1.0",
+                "craftpanel/stack-api": "0.1.0"
+            }
+        }
+    }
+]
+```
+
+> إذا كان لديك `repositories` مسبقًا، أضف العنصرين إلى نفس المصفوفة. وإذا
+> أردت نسخًا مباشرًا بدل symlink، اجعل `symlink` بقيمة `false`.
+
+**ب) اختر ستاكًا واحدًا وثبّته بإصداره:**
 
 ```bash
-# داخل تطبيق Laravel الذي تريد إضافة اللوحة إليه
-composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
-
-# اختر ستاكًا واحدًا + الثيمات للستاكين البصريين
-composer require craftpanel/stack-livewire craftpanel/themes
+composer require "craftpanel/stack-livewire:^0.1" "craftpanel/themes:^0.1"
 # أو
-composer require craftpanel/stack-blade craftpanel/themes
+composer require "craftpanel/stack-blade:^0.1" "craftpanel/themes:^0.1"
 # أو (بدون واجهات)
-composer require craftpanel/stack-api
+composer require "craftpanel/stack-api:^0.1"
 ```
+
+`craftpanel/core` يُثبّت تلقائيًا كاعتماد لكل ستاك، فلا تحتاج إلى طلبه في
+الأمر. وتحتاج حزمة `craftpanel/themes` إلى الستاكين البصريين فقط.
 
 اختياريًا:
 
 ```bash
-composer require craftpanel/ui-builder   # المحرر المحلي
-composer require craftpanel/pro          # للمرخصين فقط
+composer require "craftpanel/ui-builder:^0.1"   # المحرر المحلي
+composer require "craftpanel/pro:^0.1"          # للمرخصين فقط (يتطلب ext-sodium)
 ```
+
+> **بديل سريع بدون تثبيت إصدار:** استخدم `:@dev` مع الحزم، مثل
+> `composer require craftpanel/stack-livewire:@dev craftpanel/themes:@dev`.
+> هذا يثبّتها من فرع الريبو الحالي بدلًا من رقم إصدار محدد.
+
+| الحزمة | الإصدار الحالي | ملاحظة |
+|---|---|---|
+| `craftpanel/core` | `0.1.0` | يُثبّت تلقائيًا |
+| `craftpanel/stack-livewire` | `0.1.0` | يتطلب Livewire 3.5+ |
+| `craftpanel/stack-blade` | `0.1.0` | بدون Livewire |
+| `craftpanel/stack-api` | `0.1.0` | يتطلب Sanctum 4+ |
+| `craftpanel/themes` | `0.1.0` | للستاكين البصريين |
+| `craftpanel/ui-builder` | `0.1.0` | اختياري |
+| `craftpanel/pro` | `0.1.0` | تجاري، للمرخصين |
+
+**ج) إن ظهر خطأ «Could not find a version»:** تأكد أن كتلة `options.versions`
+أعلاه موجودة فعلًا في `composer.json` (أو استخدم `:@dev`)، ثم أعد أمر
+`composer require` نفسه (أو `composer update --no-interaction`).
 
 ### 4.2 بعد النشر على Packagist (لاحقًا)
 
 ```bash
-composer require craftpanel/stack-blade craftpanel/themes
+composer require "craftpanel/stack-blade:^0.1" "craftpanel/themes:^0.1"
 php artisan craft:install --stack=blade --theme=asil
 ```
 
@@ -966,7 +1022,7 @@ php artisan craft:schema Tag --drop-only --force
 محرر محلي يكتب نفس ملفات YAML:
 
 ```bash
-composer require craftpanel/ui-builder
+composer require "craftpanel/ui-builder:^0.1"
 php artisan craft:ui --serve
 # → http://127.0.0.1:8000/craft-builder
 ```
@@ -1028,9 +1084,8 @@ php artisan craft:rollback Client   # احذف ملفات موديول (بعد �
 ### 16.1 التثبيت
 
 ```bash
-# من الريبو الحالي (للمرخصين)
-composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
-composer require craftpanel/pro
+# من الريبو الحالي (للمرخصين) — أضف مستودع المسار أولًا كما في 4.1
+composer require "craftpanel/pro:^0.1"
 
 # لتفعيل tenancy: أعد تشغيل install لتسجيل middleware
 php artisan craft:install
@@ -1264,7 +1319,7 @@ php artisan optimize:clear
 **الحل:**
 
 ```bash
-composer require craftpanel/stack-blade craftpanel/themes
+composer require "craftpanel/stack-blade:^0.1" "craftpanel/themes:^0.1"
 # غيّر project.stack إلى blade من الواجهة أو في craft.yaml
 php artisan craft:install --stack=blade
 php artisan craft:generate
@@ -1272,7 +1327,7 @@ php artisan craft:status
 php artisan craft:diff
 ```
 
-للتبديل إلى API استخدم `composer require craftpanel/stack-api` ثم `php artisan craft:install --stack=api`. ملفات الستاك القديم لا تُحذف تلقائيًا؛ راجع `.craft/manifest.json` واحذف غير المستخدم يدويًا. ستاك `api` يتجاهل `project.tables` و`project.pro`، فلا تشترط ترخيص PRO لتوليده.
+للتبديل إلى API استخدم `composer require "craftpanel/stack-api:^0.1"` ثم `php artisan craft:install --stack=api`. ملفات الستاك القديم لا تُحذف تلقائيًا؛ راجع `.craft/manifest.json` واحذف غير المستخدم يدويًا. ستاك `api` يتجاهل `project.tables` و`project.pro`، فلا تشترط ترخيص PRO لتوليده.
 
 **الواجهة أم التيرمنال:** الاثنان جزئيًا — الواجهة تستطيع تغيير حقل `stack` والتوليد، لكن `composer require` و`craft:install` وتنظيف الملفات القديمة من التيرمنال.
 
@@ -1285,9 +1340,14 @@ php artisan craft:diff
 **الحل:**
 
 ```bash
-composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
-composer require craftpanel/core craftpanel/stack-livewire craftpanel/stack-blade \
-  craftpanel/stack-api craftpanel/themes craftpanel/ui-builder craftpanel/pro
+# بعد إضافة مستودع المسار كما في 4.1
+composer require \
+  "craftpanel/stack-livewire:^0.1" \
+  "craftpanel/stack-blade:^0.1" \
+  "craftpanel/stack-api:^0.1" \
+  "craftpanel/themes:^0.1" \
+  "craftpanel/ui-builder:^0.1" \
+  "craftpanel/pro:^0.1"
 php artisan craft:status
 ```
 
@@ -1572,7 +1632,7 @@ curl -H "Authorization: Bearer YOUR_TOKEN" http://127.0.0.1:8000/api/craft/proje
 **الحل:**
 
 ```bash
-composer require craftpanel/stack-livewire
+composer require "craftpanel/stack-livewire:^0.1"
 php artisan craft:install --stack=livewire --force
 php artisan craft:generate
 ```

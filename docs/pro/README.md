@@ -24,7 +24,7 @@ receive ordinary Laravel code.
 ## Install
 
 ```bash
-composer require craftpanel/pro
+composer require "craftpanel/pro:^0.1"
 ```
 
 Laravel package discovery registers `CraftPanel\Pro\ProServiceProvider`, which
@@ -38,7 +38,7 @@ authenticate with the license credentials supplied at purchase time:
 
 ```bash
 composer config repositories.craftpanel-pro composer https://repo.craftpanel.dev/pro
-composer require craftpanel/pro
+composer require "craftpanel/pro:^0.1"
 ```
 
 > The package is proprietary. See

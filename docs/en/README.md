@@ -1,6 +1,6 @@
 # CraftPanel — Complete Guide
 
-> **Version:** `0.1.0-alpha.1` — local alpha.
+> **Version:** `0.1.0` (alpha) — local build; the Composer package version is `0.1.0`.
 > **License:** the core, stacks, themes and UI Builder are MIT; `craftpanel/pro` is commercial.
 > **Idea:** describe your modules in YAML and CraftPanel generates a complete Laravel admin panel — plain code you own, with **zero runtime dependency** on CraftPanel after generation.
 
@@ -115,31 +115,89 @@ e2e/               # full generate → migrate → test scenario
 
 ### 4.1 From this repository (alpha)
 
-The packages are **not on Packagist yet**. Install them from a local clone with Composer path repositories:
+The packages are **not on Packagist yet**, and the current local version is
+`0.1.0`. Install them from a local clone with Composer path repositories, and
+pin the versions so the install does not depend on a Git branch name.
+
+**a) Add both path repositories to your app's `composer.json`:**
+
+```json
+"repositories": [
+    {
+        "type": "path",
+        "url": "/path/to/craftpanel/packages/*",
+        "options": {
+            "symlink": true,
+            "versions": {
+                "craftpanel/core": "0.1.0",
+                "craftpanel/themes": "0.1.0",
+                "craftpanel/ui-builder": "0.1.0",
+                "craftpanel/pro": "0.1.0"
+            }
+        }
+    },
+    {
+        "type": "path",
+        "url": "/path/to/craftpanel/packages/stacks/*",
+        "options": {
+            "symlink": true,
+            "versions": {
+                "craftpanel/stack-livewire": "0.1.0",
+                "craftpanel/stack-blade": "0.1.0",
+                "craftpanel/stack-api": "0.1.0"
+            }
+        }
+    }
+]
+```
+
+> If you already have `repositories`, append both entries to the same array. Set
+> `symlink` to `false` to copy instead of symlink during development.
+
+**b) Pick one stack and install it with a version:**
 
 ```bash
-# Inside the Laravel app that will host the panel
-composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
-
-# Pick one stack + themes for a visual stack
-composer require craftpanel/stack-livewire craftpanel/themes
+composer require "craftpanel/stack-livewire:^0.1" "craftpanel/themes:^0.1"
 # or
-composer require craftpanel/stack-blade craftpanel/themes
+composer require "craftpanel/stack-blade:^0.1" "craftpanel/themes:^0.1"
 # or (headless)
-composer require craftpanel/stack-api
+composer require "craftpanel/stack-api:^0.1"
 ```
+
+`craftpanel/core` is installed automatically as a dependency of every stack,
+so you do not need to require it explicitly. `craftpanel/themes` is only
+needed by the visual stacks.
 
 Optional:
 
 ```bash
-composer require craftpanel/ui-builder   # local visual editor
-composer require craftpanel/pro          # licensees only
+composer require "craftpanel/ui-builder:^0.1"   # local visual editor
+composer require "craftpanel/pro:^0.1"          # licensees only (requires ext-sodium)
 ```
+
+> **Quick alternative without pinning:** use `:@dev` on the packages, for
+> example `composer require craftpanel/stack-livewire:@dev craftpanel/themes:@dev`.
+> That installs from the current branch instead of a version tag.
+
+| Package | Current version | Notes |
+|---|---|---|
+| `craftpanel/core` | `0.1.0` | installed automatically |
+| `craftpanel/stack-livewire` | `0.1.0` | needs Livewire 3.5+ |
+| `craftpanel/stack-blade` | `0.1.0` | no Livewire |
+| `craftpanel/stack-api` | `0.1.0` | needs Sanctum 4+ |
+| `craftpanel/themes` | `0.1.0` | visual stacks only |
+| `craftpanel/ui-builder` | `0.1.0` | optional |
+| `craftpanel/pro` | `0.1.0` | commercial, licensees only |
+
+**c) If Composer reports "Could not find a version":** make sure the
+`options.versions` block above is present in `composer.json` (or use `:@dev`),
+then run the same `composer require` command again (or
+`composer update --no-interaction`).
 
 ### 4.2 Once published on Packagist
 
 ```bash
-composer require craftpanel/stack-blade craftpanel/themes
+composer require "craftpanel/stack-blade:^0.1" "craftpanel/themes:^0.1"
 php artisan craft:install --stack=blade --theme=asil
 ```
 
@@ -980,7 +1038,7 @@ their common rows preserved. Omit `--force` to confirm interactively; pass
 A local editor that writes the same YAML files:
 
 ```bash
-composer require craftpanel/ui-builder
+composer require "craftpanel/ui-builder:^0.1"
 php artisan craft:ui --serve
 # → http://127.0.0.1:8000/craft-builder
 ```
@@ -1043,9 +1101,8 @@ php artisan craft:rollback Client   # delete a module's generated files
 ### 16.1 Install
 
 ```bash
-# From this repository (licensees)
-composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
-composer require craftpanel/pro
+# From this repository (licensees) — add the path repository as in 4.1 first
+composer require "craftpanel/pro:^0.1"
 
 # For tenancy: rerun install to register the middleware
 php artisan craft:install
@@ -1287,7 +1344,7 @@ Use `--stack=livewire` if that is your project. A theme switch alone does not ne
 **Fix:**
 
 ```bash
-composer require craftpanel/stack-blade craftpanel/themes
+composer require "craftpanel/stack-blade:^0.1" "craftpanel/themes:^0.1"
 # Change project.stack to blade in the UI or in craft.yaml
 php artisan craft:install --stack=blade
 php artisan craft:generate
@@ -1295,7 +1352,7 @@ php artisan craft:status
 php artisan craft:diff
 ```
 
-For API, use `composer require craftpanel/stack-api` and `php artisan craft:install --stack=api`. Old-stack files are not removed automatically: check `.craft/manifest.json` and delete unused ones by hand. API ignores `project.tables` and `project.pro`, so PRO licensing is not required to generate it.
+For API, use `composer require "craftpanel/stack-api:^0.1"` and `php artisan craft:install --stack=api`. Old-stack files are not removed automatically: check `.craft/manifest.json` and delete unused ones by hand. API ignores `project.tables` and `project.pro`, so PRO licensing is not required to generate it.
 
 **Where:** both (partly) — the UI can change `stack` and generate; `composer require`, `craft:install` and old-file cleanup are terminal-only.
 
@@ -1308,9 +1365,14 @@ For API, use `composer require craftpanel/stack-api` and `php artisan craft:inst
 **Fix:**
 
 ```bash
-composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
-composer require craftpanel/core craftpanel/stack-livewire craftpanel/stack-blade \
-  craftpanel/stack-api craftpanel/themes craftpanel/ui-builder craftpanel/pro
+# After adding the path repository as in 4.1
+composer require \
+  "craftpanel/stack-livewire:^0.1" \
+  "craftpanel/stack-blade:^0.1" \
+  "craftpanel/stack-api:^0.1" \
+  "craftpanel/themes:^0.1" \
+  "craftpanel/ui-builder:^0.1" \
+  "craftpanel/pro:^0.1"
 php artisan craft:status
 ```
 
@@ -1595,7 +1657,7 @@ Check that `laravel/sanctum` is installed and `App\Models\User` uses `HasApiToke
 **Fix:**
 
 ```bash
-composer require craftpanel/stack-livewire
+composer require "craftpanel/stack-livewire:^0.1"
 php artisan craft:install --stack=livewire --force
 php artisan craft:generate
 ```

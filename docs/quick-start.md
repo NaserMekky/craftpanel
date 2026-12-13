@@ -27,14 +27,59 @@ Three stacks ship in the alpha:
 
 ## 1. Install
 
+The packages are not on Packagist yet. The current local version is `0.1.0`,
+so add Composer path repositories that pin it. Put these inside the app's
+`composer.json` (merge them into an existing `repositories` array if you
+already have one):
+
+```json
+"repositories": [
+    {
+        "type": "path",
+        "url": "/path/to/craftpanel/packages/*",
+        "options": {
+            "symlink": true,
+            "versions": {
+                "craftpanel/core": "0.1.0",
+                "craftpanel/themes": "0.1.0",
+                "craftpanel/ui-builder": "0.1.0",
+                "craftpanel/pro": "0.1.0"
+            }
+        }
+    },
+    {
+        "type": "path",
+        "url": "/path/to/craftpanel/packages/stacks/*",
+        "options": {
+            "symlink": true,
+            "versions": {
+                "craftpanel/stack-livewire": "0.1.0",
+                "craftpanel/stack-blade": "0.1.0",
+                "craftpanel/stack-api": "0.1.0"
+            }
+        }
+    }
+]
+```
+
+Then require the stack you want with its version:
+
 ```bash
 # In the app you want to add a panel to
-composer config repositories.craftpanel path "/path/to/craftpanel/packages/*"
+composer require "craftpanel/stack-livewire:^0.1" "craftpanel/themes:^0.1"
+# or: composer require "craftpanel/stack-blade:^0.1" "craftpanel/themes:^0.1"
+# or: composer require "craftpanel/stack-api:^0.1"
+```
 
-# Pick one stack
-composer require craftpanel/stack-livewire craftpanel/themes
-# or: composer require craftpanel/stack-blade craftpanel/themes
-# or: composer require craftpanel/stack-api
+`craftpanel/core` is pulled in automatically by the stack. If you prefer not
+to pin a version, use `:@dev` instead, for example
+`composer require craftpanel/stack-livewire:@dev craftpanel/themes:@dev`.
+
+Optional packages:
+
+```bash
+composer require "craftpanel/ui-builder:^0.1"   # local visual editor
+composer require "craftpanel/pro:^0.1"          # licensees only
 ```
 
 `craftpanel/stack-livewire` pulls in `livewire/livewire`; every stack package
@@ -143,7 +188,7 @@ relations.
 Prefer a UI? The bundled local builder edits the same files:
 
 ```bash
-composer require craftpanel/ui-builder
+composer require "craftpanel/ui-builder:^0.1"
 php artisan craft:ui --serve
 # → http://127.0.0.1:8000/craft-builder
 ```
@@ -480,7 +525,7 @@ working after you remove the package.
 Install `craftpanel/pro` and opt in under `project.pro` in `craft.yaml`:
 
 ```bash
-composer require craftpanel/pro
+composer require "craftpanel/pro:^0.1"
 php artisan craft:install   # patches the provider for tenant middleware
 ```
 
